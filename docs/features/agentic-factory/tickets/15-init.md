@@ -1,6 +1,6 @@
 # 15: `factory init` et gabarits de projet
 
-Status: ready
+Status: done
 Blocked by: 01, 12
 Spec stories: 9, 10, 11, 12, 13, 18, 25
 Security boundary: no

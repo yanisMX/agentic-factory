@@ -340,6 +340,12 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Les phases 5 et 6 (`final-security.md`, `qa-report.md`) et l'intégration sont menées par le skill, hors d'`advance` : elles portent sur la fonctionnalité, pas sur un ticket. Un défaut bloquant ou un échec d'acceptation devient un nouveau ticket, avec l'accord de l'utilisateur.
 - Un résultat partiel (`maxTurns`) n'est jamais recopié ; `advance` est lancé quand même pour compter le passage refusé.
 
+**Ticket 15 — `init` et gabarits**
+- Gabarits dans `templates/` : architecture de projet (10 sections), architecture de fonctionnalité (6 sections, lien vers la spec en en-tête, bloc `factory-skeleton` dans « Interfaces »), standards de projet, tickets 00 et 01, `Makefile.bootstrap`, et `templates/python/` (Makefile et CI de l'usine, point de départ du ticket 00).
+- **`init` crée un `Makefile` d'amorce** (`lint` qui réussit sans rien vérifier, `test` = pytest) : sans lui, le garde-fou du test writer ne peut pas lancer `make lint` sur le ticket 00. Le ticket 00 le remplace.
+- Projet existant : tout fichier hors `.git`, `.gitignore`, README et licence (un dossier `docs` vide ne compte pas).
+- **Question ouverte (à trancher avec l'élève)** : le ticket 01 « documenter l'existant » n'a ni code ni test, donc ne peut pas suivre le cycle TDD. Il est créé en `draft` et mené par `factory-architect` depuis `factory-run`. Options : (a) le laisser hors cycle comme aujourd'hui (mais la fonctionnalité `socle` ne sera jamais « terminée » pour `next`) ; (b) ajouter une phase « documentation » à la machine (agent architecte, garde-fou : seuls des documents modifiés). Recommandation : (b), petit ticket dédié.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

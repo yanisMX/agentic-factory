@@ -10,6 +10,7 @@ from pathlib import Path
 from factory import __version__
 from factory.advance import advance
 from factory.guards import build_context, check
+from factory.init import init
 from factory.install import InstallRefused, install
 from factory.next_step import Step, next_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
@@ -40,7 +41,21 @@ def build_parser() -> argparse.ArgumentParser:
     ins = sub.add_parser("install", help="liens de l'usine dans ~/.claude, avec sauvegarde")
     ins.add_argument("--dry-run", action="store_true", help="afficher sans rien modifier")
     ins.add_argument("--home", type=Path, default=Path.home())
+    ini = sub.add_parser("init", help="gabarits et tickets du socle, sans jamais écraser")
+    ini.add_argument("--project", type=Path, default=Path.cwd())
     return parser
+
+
+def _print_init(project: Path) -> int:
+    report = init(project.resolve())
+    kind = "existant" if report.existing_project else "nouveau"
+    print(f"Projet {kind} : {project}")
+    for rel in report.created:
+        print(f"  Créé : {rel}")
+    for rel in report.skipped:
+        print(f"  Ignoré : {rel} (existe déjà, jamais écrasé)")
+    print("Suite : relire docs/architecture.md, puis factory next socle.")
+    return 0
 
 
 _KIND_LABEL = {
@@ -126,6 +141,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _print_next(args.project, args.feature)
     if args.command == "advance":
         return _print_advance(args.feature, args.ticket, args.project, args.factory_root)
+    if args.command == "init":
+        return _print_init(args.project)
     if args.command == "install":
         return _print_install(args.home, args.dry_run)
     if args.command == "stats":
