@@ -219,7 +219,7 @@ Premier passage sur un projet existant : « documenter l'existant » par l'archi
 | Intégrateur | lecture, édition, shell | intermédiaire |
 
 - **Sept agents**, pas de designer : la phase de design est menée par la session principale avec un skill dédié.
-- La session principale est l'orchestrateur : un subagent ne lance pas d'autres subagents.
+- La session principale est l'orchestrateur. Claude Code permet par défaut à un subagent d'en lancer d'autres ; l'usine l'interdit en retirant l'outil de lancement d'agents à chacun de ses agents, pour que seule la session principale orchestre.
 - **Aucun subagent ne commite** : ils ne travaillent que dans l'arbre de travail ; `git commit`, `--amend` et toute réécriture d'historique leur sont interdits par leurs consignes et détectés par le garde-fou.
 - Les agents sans écriture renvoient leurs constats dans leur rapport ; l'orchestrateur écrit les fichiers de review et de QA.
 - Chaque agent lit au démarrage : standards de l'usine, standards du projet, architecture du projet, puis les documents de sa phase.

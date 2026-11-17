@@ -1,0 +1,273 @@
+# Architecture : Agentic Factory
+
+Status: approved
+
+> Architecture de fonctionnalité : le **plan des travaux**. Le document de projet `docs/architecture.md`, qui décrit l'usine telle qu'elle existe, sera créé à l'intégration à partir de ce plan et de la section 5.
+
+## 1. Objectif et spec
+
+Spec : `docs/features/agentic-factory/spec.md` (approuvée). Objectif : une usine locale, versionnée, qui fait traverser à chaque ticket un cycle TDD à agents spécialisés, dont les règles sont garanties par des scripts déterministes plutôt que par des consignes.
+
+Principe directeur : **la machine décide, le LLM exécute.** Les transitions, verdicts et commits sont produits par du code testé ; les agents produisent du travail et des rapports.
+
+## 2. Plan
+
+### 2.1 Structure du dépôt
+
+```
+agentic-factory/
+├── factory/                  paquet Python, bibliothèque standard uniquement
+│   ├── cli.py                adaptateur : ligne de commande
+│   ├── hook.py               adaptateur : hooks Claude Code (stdin JSON → code de sortie)
+│   ├── pytest_plugin.py      greffon pytest : issue et type d'exception de chaque test → JSON
+│   ├── state.py              état d'une fonctionnalité (state.json) et instantané
+│   ├── tickets.py            lecture et écriture des fichiers ticket et review
+│   ├── guards/               une règle par agent
+│   │   ├── common.py         instantané inchangé, état non falsifié, usine intacte
+│   │   ├── test_writer.py
+│   │   ├── software_engineer.py
+│   │   └── read_only.py      reviewer, security-reviewer, acceptance-tester
+│   ├── skeleton.py           vérification des squelettes par AST
+│   ├── testdiff.py           nouveaux tests / tests inchangés, test par test
+│   ├── gitops.py             appels à git (seul module qui lance git)
+│   ├── machine.py            machine à états des tickets (pure, sans E/S)
+│   ├── advance.py            guard + commit + statut
+│   ├── next_step.py          étape suivante + brief
+│   ├── stats.py              défauts bloquants par catégorie
+│   ├── init.py               préparation d'un projet
+│   └── install.py            liens, sauvegardes, idempotence
+├── agents/                   factory-*.md (7 agents)
+├── skills/                   skills existants + security-threat-model + factory-run
+├── pipeline/ARTIFACTS.md     contrat
+├── standards.md              standards de l'usine
+├── templates/                architecture projet et fonctionnalité, standards projet, tickets 00 et 01, CI, Makefile, pyproject
+├── tests/                    tests de l'usine
+├── docs/
+├── install.sh                lanceur : python3 -m factory install
+├── Makefile                  make lint / make test / make check
+├── pyproject.toml            outils de développement uniquement
+├── .github/workflows/ci.yml
+├── LICENSES/
+└── README.md
+```
+
+### 2.2 Le cœur : interfaces publiques
+
+Forme indicative, à affiner au codage (prototype).
+
+```python
+# machine.py — pur, sans E/S
+def transition(state: TicketState, event: Event) -> TicketState: ...
+# Event : GuardPassed(agent) | ReviewRead(kind, verdict, targets_tests) | LimitReached(reason)
+
+# guards/
+def check(agent: str, ctx: GuardContext) -> Verdict: ...
+# Verdict(ok: bool, reasons: list[str])
+# GuardContext : racine du projet, fonctionnalité, ticket, état, instantané
+
+# skeleton.py
+def skeleton_violations(before: str | None, after: str, path: str) -> list[Violation]: ...
+
+# testdiff.py
+def classify_tests(project: Path, base_ref: str) -> TestDelta: ...
+# TestDelta(new_or_changed: set[str], unchanged: set[str], results: dict[str, Outcome])
+
+# advance.py
+def advance(project: Path, feature: str, ticket: str) -> AdvanceResult: ...
+
+# next_step.py
+def next_step(project: Path, feature: str) -> Step: ...
+# Step(agent, ticket, phase, brief_paths, then="factory advance <ticket>") | Stop(reason)
+
+# install.py
+def install(repo: Path, home: Path, *, dry_run: bool = False) -> InstallReport: ...
+```
+
+Règle : `machine.py` ne fait aucune E/S ; `gitops.py` est le seul module qui lance `git` ; seuls `cli.py` et `hook.py` lisent l'environnement et parlent au terminal.
+
+### 2.3 Adaptateurs
+
+**CLI** (`python3 -m factory …`) :
+
+| Commande | Rôle |
+|---|---|
+| `install [--dry-run]` | Liens dans `~/.claude`, sauvegarde de l'existant, idempotent |
+| `init` | Gabarits et tickets 00 (et 01 si projet existant), jamais d'écrasement |
+| `next <feature>` | Affiche l'étape suivante et son brief |
+| `guard <agent> <feature> <ticket>` | Verdict seul, sans effet |
+| `advance <feature> <ticket>` | Guard, commit, statut ; le seul chemin de transition |
+| `stats <feature>` | Défauts bloquants par catégorie |
+
+**Hook** (`python3 "$HOME/.claude/agentic-factory/factory/hook.py" <mode> <agent>`), lit le JSON de Claude Code sur l'entrée standard :
+
+| Mode | Événement | Effet |
+|---|---|---|
+| `stop` | `Stop` de l'agent (converti en `SubagentStop`) | Lance le même `check` que `advance` ; échec → code 2, raisons sur la sortie d'erreur |
+| `pre-bash` | `PreToolUse` sur `Bash` | Refuse `git commit`, `reset`, `stash`, `checkout`/`switch` de branche, `rebase`, `merge`, `push` ; code 2 + explication |
+
+Le hook retrouve la fonctionnalité et le ticket en cours via un fichier `current` écrit par `next` dans le dossier d'état du projet.
+
+### 2.4 État d'une fonctionnalité et machine à états
+
+`docs/features/<slug>/state.json`, écrit uniquement par `advance` et `next`, commité avec le travail :
+
+```json
+{
+  "feature": "kanban-etape-1",
+  "branch": "feature/kanban-etape-1",
+  "factory_version": "<commit de l'usine>",
+  "tickets": {
+    "03": {
+      "phase": "code",
+      "red_commit": "a1b2c3d",
+      "last_commit": "a1b2c3d",
+      "stash_fingerprint": "<empreinte>",
+      "review_cycles": 0,
+      "security_cycles": 0,
+      "security_boundary": true
+    }
+  }
+}
+```
+
+```
+ready ──guard test-writer──► code ──guard software-engineer──► review
+review ── clean & !security_boundary ──► done
+review ── clean &  security_boundary ──► security-review
+review / security-review ── blocking ──► tests-fix (défauts dans les tests) ou code (sinon), cycle + 1
+tests-fix ──guard test-writer──► code
+cycle > 2 ou limite atteinte ──► blocked
+```
+
+Correspondance avec le statut du ticket : `ready` → `ready` ; `code`, `tests-fix`, `review`, `security-review` → `in-progress` ; `done` → `done` ; `blocked` → `blocked`. Un statut de ticket qui ne correspond pas à `state.json` est une falsification.
+
+### 2.5 Commits
+
+Créés par `advance` avec `git commit` sur tout l'arbre de travail validé. Message :
+
+```
+factory(03): red — tests écrits
+
+Factory-Agent: factory-test-writer
+Factory-Ticket: 03
+Factory-Phase: red
+```
+
+Phases : `red`, `green`, `review-<n>`, `security-<n>`, `tests-fix-<n>`.
+
+### 2.6 Agents
+
+| Agent | Outils retirés (`disallowedTools`) | Modèle | `maxTurns` initial | Skills préchargés | Hooks |
+|---|---|---|---|---|---|
+| `factory-architect` | Agent | opus | 40 | codebase-design, domain-modeling | pre-bash |
+| `factory-test-writer` | Agent | sonnet | 40 | tdd | stop, pre-bash |
+| `factory-software-engineer` | Agent | sonnet | 60 | tdd | stop, pre-bash |
+| `factory-reviewer` | Agent, Write, Edit, NotebookEdit | opus | 30 | — | stop, pre-bash |
+| `factory-security-reviewer` | Agent, Write, Edit, NotebookEdit | opus | 30 | security-threat-model | stop, pre-bash |
+| `factory-acceptance-tester` | Agent, Write, Edit, NotebookEdit | sonnet | 40 | — | stop, pre-bash |
+| `factory-integrator` | Agent | sonnet | 30 | — | pre-bash |
+
+Communs aux 7 : `omitClaudeMd: true` ; pas de champ `memory` ; `description` commençant par « Agent du pipeline agentic-factory. À n'utiliser que lorsque l'orchestrateur le demande explicitement pour un ticket. » ; consignes de démarrage : lire les standards de l'usine, puis `docs/standards.md` et `docs/architecture.md` du projet, puis le brief ; rapport final au format du contrat.
+
+L'intégrateur n'a pas de hook `stop` : il n'agit pas sur un ticket mais sur la fonctionnalité, et ses actions irréversibles (push, merge) passent par la validation de l'utilisateur ; `pre-bash` lui refuse `push` et `merge`, que l'orchestrateur exécute après accord.
+
+### 2.7 Brief
+
+Produit par `next`, identique pour tous les agents : agent, fonctionnalité, ticket, phase, liste des fichiers à lire (spec, architecture de la fonctionnalité, ticket, reviews du ticket, commit rouge le cas échéant), et rappel du critère de fin. Pas de contenu recopié : uniquement des chemins, pour garder le brief court et toujours à jour.
+
+### 2.8 Déclaration des squelettes
+
+Dans l'architecture de chaque fonctionnalité, un bloc au format fixe, lu par `guards/test_writer.py` :
+
+````
+```factory-skeleton
+chemin/relatif/module.py
+```
+````
+
+Un chemin par ligne, relatif à la racine du projet. Hors de cette liste, le test writer ne peut modifier que des fichiers de test.
+
+### 2.9 Repérage des tests et de leur issue
+
+`pytest_plugin.py`, chargé par `-p`, écrit pour chaque test son identifiant, son issue et le type de l'exception. `testdiff.py` compare la liste et le texte source de chaque test (via AST) entre la référence (`last_commit`) et l'arbre de travail. Nouveaux ou modifiés : rouges, exception `AssertionError` ou `NotImplementedError` uniquement (sauf marqueur justifié `factory_green_ok`). Inchangés : verts.
+
+### 2.10 Installation
+
+`install` crée des liens **élément par élément** :
+
+- `~/.claude/agentic-factory` → dépôt ;
+- `~/.claude/agents/factory-*.md` → `agents/` ;
+- `~/.claude/skills/<skill>` → `skills/<skill>` pour chaque skill de l'usine ;
+- `~/.claude/skills/pipeline` → `pipeline/`.
+
+Tout élément existant non lié au dépôt est déplacé dans `~/.claude/agentic-factory-backup/<horodatage>/`. Jamais touchés : `skills/synced/`, `projects/`, `settings.json`, identifiants. Refuse de s'exécuter sur le vrai dossier personnel quand `FACTORY_TESTING` est défini.
+
+### 2.11 `init`
+
+Détecte projet vide ou existant ; crée `docs/architecture.md`, `docs/standards.md`, `docs/features/socle/` avec le ticket 00 (outillage : `make lint`, `make test`, `make check`, contrats import-linter, configuration gitleaks, CI) et, pour un projet existant, le ticket 01 « documenter l'existant ». Ne crée pas de `CLAUDE.md`. Signale chaque fichier existant au lieu de l'écraser.
+
+### 2.12 Orchestration et mémoire
+
+- Skill `factory-run <feature>` : boucle `next` → lancer l'agent avec le brief → lire le rapport (écrire le fichier de review pour un reviewer) → `advance` → résumé à l'utilisateur. Arrêt sur `blocked`, `needs-input`, fin de fonctionnalité, action irréversible.
+- Phase 7 (rétrospective), dans `factory-run` en fin de fonctionnalité : `stats`, lecture des reviews, proposition des règles (défaut apparu au moins 2 fois) et des retraits ; écriture dans `standards.md` de l'usine ou `docs/standards.md` du projet après validation de l'utilisateur uniquement.
+- Fichier de review : sections « Standards et spec » et « Sécurité » ; chaque défaut porte une catégorie et une sévérité, pour `stats`.
+
+### 2.13 Contrat `ARTIFACTS.md` — modifications
+
+Agents renommés en `factory-*` ; review à deux sections, nommée `reviews/<ticket>-<cycle>.md` et `reviews/final-security.md` ; `state.json` par fonctionnalité ; marqueur `Security boundary: yes|no` dans les tickets ; phase 3 menée par la session principale ; phase 7 rétrospective ; commits créés par `advance` uniquement.
+
+## 3. Seams de test
+
+1. **Cœur** — `pytest` sur de vrais dépôts Git temporaires et de vrais appels à `pytest` : au moins un test de contournement par règle (test modifié par le software engineer, implémentation dans un squelette, champ de modèle dans un squelette, nouveau test vert sans marqueur, échec sur `ImportError`, ancien test cassé, commit ou stash d'agent, fichier modifié par un agent en lecture seule, statut falsifié, usine modifiée), plus les passages honnêtes et toutes les transitions de `machine.py`.
+2. **Adaptateurs** — `hook.py` alimenté par un JSON identique à celui de Claude Code : code de sortie et message ; même verdict que la CLI pour une même situation. `install` sur un faux dossier personnel : liens, sauvegarde, idempotence, `skills/synced/` intact, refus sur le vrai dossier en mode test.
+3. **Projet d'essai** — manuel, avec liste de contrôle des contournements à tenter (critère 26).
+
+Définitions d'agents et skills : validateur d'`authoring-skills`.
+
+## 4. Modèle de menaces
+
+Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt venue du contenu du projet) et l'orchestrateur LLM (oublis). Acteur fiable : l'utilisateur.
+
+| Menace | Parade |
+|---|---|
+| Un agent commite, réécrit, `reset`, `stash` ou change de branche | `pre-bash` (prévention) ; instantané comparé par le guard (détection) |
+| Le software engineer affaiblit un test | Guard : aucun fichier de test modifié depuis `red_commit` |
+| Le test writer écrit l'implémentation | AST sur les squelettes déclarés ; nouveaux tests obligatoirement rouges |
+| Un agent falsifie `state.json` ou un statut de ticket | Guard : ces fichiers ne doivent pas différer de `last_commit` après un passage d'agent |
+| **Un agent modifie l'usine elle-même** (garde-fous, hooks, agents) via le lien `~/.claude/agentic-factory` | Guard : le dépôt de l'usine doit être propre et à son commit enregistré ; sinon, verdict négatif quel que soit le reste |
+| Un agent modifie `.git/hooks` ou la configuration Git du projet | Guard : contrôle des hooks et de la configuration locale de Git ; risque résiduel documenté |
+| Le hook laisse passer après 8 blocages | `advance` rejoue le guard ; seul chemin de transition |
+| L'orchestrateur oublie une vérification | Transitions uniquement par `advance` ; `next` décide de l'étape |
+| Un agent lance d'autres agents | `Agent` retiré à tous |
+| Un secret entre dans un dépôt | gitleaks dans `make check` ; `.gitignore` de l'usine |
+| `install` écrase des fichiers personnels | Liens élément par élément, sauvegarde horodatée, liste d'exclusions |
+| Push, merge ou déploiement non voulus | `pre-bash` les refuse aux agents ; exécution par l'orchestrateur après accord de l'utilisateur |
+| Mémoire empoisonnée | Aucune règle écrite sans validation de l'utilisateur ; pas de champ `memory` |
+
+## 5. Changements d'architecture
+
+*(Rempli ticket par ticket par `factory-software-engineer`.)*
+
+## 6. Questions ouvertes
+
+1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.
+2. Plateformes : macOS et Linux ; Windows hors périmètre.
+3. Construction de l'usine : sans usine pour vérifier l'usine, les premiers tickets (cœur, guards, `advance`) sont faits avec la même discipline (tests d'abord, commits séparés rouge et vert) mais sans garde-fou automatique ; l'usine se vérifie elle-même dès que `advance` existe.
+
+```factory-skeleton
+factory/machine.py
+factory/state.py
+factory/tickets.py
+factory/gitops.py
+factory/skeleton.py
+factory/testdiff.py
+factory/guards/common.py
+factory/guards/test_writer.py
+factory/guards/software_engineer.py
+factory/guards/read_only.py
+factory/advance.py
+factory/next_step.py
+factory/stats.py
+factory/init.py
+factory/install.py
+```
