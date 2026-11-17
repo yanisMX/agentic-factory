@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -67,7 +68,8 @@ def test_un_secret_factice_est_detecte(tmp_path: Path) -> None:
     assert temoin.returncode == 0, temoin.stderr
 
     # Construit à l'exécution : le fichier de test ne contient aucun secret.
-    faux_jeton = "ghp_" + "Zq8" * 12
+    # Entropie élevée mais déterministe : gitleaks ignore les chaînes trop régulières.
+    faux_jeton = "ghp_" + hashlib.sha256(b"agentic-factory").hexdigest()[:36]
     (projet / "config.py").write_text(f'TOKEN = "{faux_jeton}"\n')
     result = _gitleaks(projet, tmp_path / "fuite.json")
     assert result.returncode != 0
