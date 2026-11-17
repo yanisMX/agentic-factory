@@ -1,6 +1,6 @@
 # 20: Garde-fou « configuration des outils inchangée »
 
-Status: ready
+Status: done
 Blocked by: None
 Spec stories: 36, 40
 Security boundary: yes

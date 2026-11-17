@@ -359,6 +359,11 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - `init` crée `docs/features/socle/architecture.md` depuis le gabarit de fonctionnalité : le software engineer du ticket 00 y note ses changements (écart 4).
 - Ligne facultative `Kind: feature | tooling | docs` dans un ticket (`feature` par défaut) ; le ticket 00 généré est `tooling`, le 01 `docs`. Lue par les tickets 18 et 20.
 
+**Ticket 20 — configuration inchangée (écarts 3 et 5)**
+- Le garde-fou du software engineer refuse, depuis le commit rouge, toute modification des fichiers de configuration des contrôles (`Makefile`, `.gitleaks.toml`, `.importlinter`, `ruff.toml`, `mypy.ini`, `pytest.ini`, `setup.cfg`, `tox.ini`, `.pre-commit-config.yaml`, `.github/workflows/*`) et de la table `[tool]` de `pyproject.toml`. Les dépendances (`[project]`) restent libres.
+- Exemption : ticket `Kind: tooling`. Module `guards/config.py`.
+- Le test writer était déjà borné aux tests et aux squelettes ; la règle ne concerne donc que le software engineer.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.
