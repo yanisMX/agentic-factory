@@ -1,6 +1,6 @@
 # 09: Reviews, cycles et statistiques
 
-Status: ready
+Status: done
 Blocked by: 05
 Spec stories: 14, 33, 42, 43, 44, 46, 47, 55
 Security boundary: no

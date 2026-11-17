@@ -24,6 +24,25 @@ class GuardContext:
     allowed_paths: tuple[str, ...] = ()
 
 
+def build_context(
+    project: Path, feature: str, ticket: str, agent: str, factory_root: Path
+) -> GuardContext:
+    """Contexte d'un passage, avec le fichier que l'agent de review a le droit d'écrire."""
+    from factory.reviews import expected_review
+    from factory.state import load_state
+    from factory.tickets import load_tickets
+
+    allowed: tuple[str, ...] = ()
+    fdir = project / "docs" / "features" / feature
+    if (fdir / "tickets").is_dir():
+        record = load_state(fdir, load_tickets(fdir)).tickets.get(ticket)
+        if record is not None:
+            review = expected_review(project, feature, ticket, record.progress)
+            if review is not None:
+                allowed = (str(review.relative_to(project)),)
+    return GuardContext(project, feature, ticket, agent, factory_root, allowed)
+
+
 def combine(*verdicts: Verdict) -> Verdict:
     reasons = [r for v in verdicts for r in v.reasons]
     return Verdict(ok=all(v.ok for v in verdicts), reasons=reasons)

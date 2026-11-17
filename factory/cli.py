@@ -8,9 +8,10 @@ from pathlib import Path
 
 from factory import __version__
 from factory.advance import advance
-from factory.guards import GuardContext, check
+from factory.guards import build_context, check
 from factory.next_step import Step, next_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
+from factory.stats import blocking_defects
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -31,7 +32,24 @@ def build_parser() -> argparse.ArgumentParser:
     adv.add_argument("ticket")
     adv.add_argument("--project", type=Path, default=Path.cwd())
     adv.add_argument("--factory-root", type=Path, default=DEFAULT_FACTORY_ROOT)
+    sts = sub.add_parser("stats", help="défauts bloquants des reviews, par catégorie et par ticket")
+    sts.add_argument("feature")
+    sts.add_argument("--project", type=Path, default=Path.cwd())
     return parser
+
+
+def _print_stats(feature: str, project: Path) -> int:
+    stats = blocking_defects(project.resolve(), feature)
+    print(f"Défauts bloquants — {feature}")
+    print("Par catégorie :")
+    for category, count in sorted(stats.by_category.items(), key=lambda kv: (-kv[1], kv[0])):
+        print(f"  {category} : {count}")
+    print("Par ticket :")
+    for ticket, count in sorted(stats.by_ticket.items()):
+        print(f"  {ticket} : {count}")
+    for name in stats.unreadable:
+        print(f"  (illisible : {name})")
+    return 0
 
 
 def _print_advance(feature: str, ticket: str, project: Path, factory: Path) -> int:
@@ -46,7 +64,7 @@ def _print_advance(feature: str, ticket: str, project: Path, factory: Path) -> i
 
 
 def _print_guard(agent: str, feature: str, ticket: str, project: Path, factory: Path) -> int:
-    ctx = GuardContext(project.resolve(), feature, ticket, agent, factory.resolve())
+    ctx = build_context(project.resolve(), feature, ticket, agent, factory.resolve())
     verdict = check(agent, ctx)
     if verdict.ok:
         print(f"OK : {agent} sur {feature}/{ticket}")
@@ -79,6 +97,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _print_next(args.project, args.feature)
     if args.command == "advance":
         return _print_advance(args.feature, args.ticket, args.project, args.factory_root)
+    if args.command == "stats":
+        return _print_stats(args.feature, args.project)
     if args.command == "guard":
         return _print_guard(args.agent, args.feature, args.ticket, args.project, args.factory_root)
     build_parser().print_help()

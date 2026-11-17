@@ -6,16 +6,37 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from factory import gitops
-from factory.guards import GuardContext, check
-from factory.machine import AttemptFailed, GuardPassed, agent_for, transition
+from factory.guards import Verdict, build_context, check
+from factory.machine import (
+    AttemptFailed,
+    Event,
+    GuardPassed,
+    Progress,
+    ReviewRead,
+    agent_for,
+    transition,
+)
 from factory.next_step import feature_dir
+from factory.reviews import ReviewFormatError, expected_review, parse_review
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 from factory.state import load_state, save_state, status_for
 from factory.tickets import load_tickets, set_status
 
-# Phases dont advance sait sortir, et le nom de la phase inscrit dans le commit.
-_COMMIT_PHASE = {"code": "green", "ready": "red", "tests-fix": "tests-fix"}
-_TITLE = {"green": "implémentation", "red": "tests nouveaux", "tests-fix": "correction des tests"}
+# Phase de travail → libellé de base inscrit dans le commit, et titre du commit.
+_COMMIT_PHASE = {
+    "ready": "red",
+    "tests-fix": "tests-fix",
+    "code": "green",
+    "review": "review",
+    "security-review": "security",
+}
+_TITLE = {
+    "red": "tests nouveaux",
+    "tests-fix": "correction des tests",
+    "green": "implémentation",
+    "review": "review",
+    "security": "review de sécurité",
+}
 
 
 @dataclass(frozen=True)
@@ -56,8 +77,11 @@ def advance(
             False, progress.phase, [f"advance ne gère pas la phase {progress.phase!r}"]
         )
 
-    ctx = GuardContext(project, feature, ticket, agent, factory_root or DEFAULT_FACTORY_ROOT)
+    ctx = build_context(project, feature, ticket, agent, factory_root or DEFAULT_FACTORY_ROOT)
     verdict = check(agent, ctx)
+    event: Event = GuardPassed()
+    if verdict.ok and label in ("review", "security"):
+        verdict, event = _read_review(project, feature, ticket, label, progress)
 
     if not verdict.ok:
         new = transition(progress, AttemptFailed())
@@ -73,20 +97,39 @@ def advance(
         sha = gitops.commit_paths(project, message, paths)
         return AdvanceResult(False, new.phase, verdict.reasons, sha, message.splitlines()[0])
 
-    new = transition(progress, GuardPassed())
+    new = transition(progress, event)
     state.tickets[ticket] = replace(record, progress=new)
     save_state(fdir, state)
     set_status(t.path, status_for(new.phase))
-    body = f"Garde-fou de {agent} validé."
     title = _TITLE[label]
+    body = f"Garde-fou de {agent} validé."
     if label == "tests-fix":
-        done = sum(
-            1 for _, ph in gitops.factory_commits(project, ticket) if ph.startswith("tests-fix")
-        )
+        done = sum(1 for _, ph in gitops.factory_commits(project, ticket) if ph.startswith(label))
         label = f"tests-fix-{done + 1}"
+    elif label == "review":
+        label = f"review-{progress.review_cycles + 1}"
+    elif label == "security":
+        label = f"security-{progress.security_cycles + 1}"
+    if isinstance(event, ReviewRead):
+        body = f"Verdict : {event.verdict} → phase {new.phase}."
     message = _message(ticket, label, title, body, agent)
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new.phase, [], sha, message.splitlines()[0])
+
+
+def _read_review(
+    project: Path, feature: str, ticket: str, kind: str, progress: Progress
+) -> tuple[Verdict, Event]:
+    path = expected_review(project, feature, ticket, progress)
+    assert path is not None
+    if not path.exists():
+        missing = f"fichier de review attendu absent : {_rel(project, path)}"
+        return Verdict(False, [missing]), GuardPassed()
+    try:
+        review = parse_review(path)
+    except ReviewFormatError as exc:
+        return Verdict(False, [str(exc)]), GuardPassed()
+    return Verdict(True), ReviewRead(kind, review.status, review.targets_tests)
 
 
 def _rel(project: Path, path: Path) -> str:

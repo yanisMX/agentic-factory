@@ -302,6 +302,12 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Le garde-fou lit la phase courante dans l'état (`guards.current_phase`), pour que CLI, hook et `advance` donnent le même verdict.
 - **À partir d'ici, le cycle rouge → vert est vérifié par l'usine.** Les tickets suivants l'utilisent à la main sur ce dépôt : `factory next` / `factory advance` ne s'appliquent pas encore à l'usine elle-même (son `state.json` n'existe pas et ses tickets 01 à 07 ont été faits à la main).
 
+**Ticket 09 — reviews et statistiques**
+- Format d'un défaut, une ligne : `- [blocking|minor] [catégorie] [tests]? texte`. `[tests]` sur un défaut bloquant renvoie le ticket en `tests-fix`. Ligne `Status: clean|blocking` obligatoire et cohérente avec les défauts (clean sans bloquant, blocking avec au moins un).
+- Fichiers par passage : `reviews/<ticket>-<n>.md` (review) et `reviews/<ticket>-security-<n>.md` (sécurité d'un ticket marqué). `final-security.md` reste la review de fin de fonctionnalité, menée par `factory-run` (ticket 14), hors d'`advance`.
+- Nouveau module `reviews` (au lieu de `tickets`). `guards.build_context` donne aux agents de review le droit d'écrire leur fichier attendu, pour la CLI, le hook et `advance`.
+- Review absente ou mal formée : tentative comptée, phase inchangée.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.
