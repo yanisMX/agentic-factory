@@ -1,6 +1,6 @@
 # 14: Skill `factory-run` : orchestration et rétrospective
 
-Status: ready
+Status: done
 Blocked by: 03, 09, 13
 Spec stories: 50, 52, 53, 54, 56, 57, 59
 Security boundary: no

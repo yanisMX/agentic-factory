@@ -335,6 +335,11 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Consignes en anglais, comme le contrat ; la phrase de garde de la description reste en français (section 2.6).
 - Les agents lisent les standards de l'usine par `~/.claude/agentic-factory/standards.md` (lien posé par `install`).
 
+**Ticket 14 — `factory-run`**
+- Le skill appelle la CLI par un **lanceur** `~/.claude/agentic-factory-bin/factory`, généré par `install` comme celui du hook : depuis un projet, `python3 -m factory` ne trouve pas le paquet, et le `python3` du système peut être trop ancien. Ajouté à `install` par un cycle de suivi du ticket 11.
+- Les phases 5 et 6 (`final-security.md`, `qa-report.md`) et l'intégration sont menées par le skill, hors d'`advance` : elles portent sur la fonctionnalité, pas sur un ticket. Un défaut bloquant ou un échec d'acceptation devient un nouveau ticket, avec l'accord de l'utilisateur.
+- Un résultat partiel (`maxTurns`) n'est jamais recopié ; `advance` est lancé quand même pour compter le passage refusé.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

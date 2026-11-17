@@ -1,0 +1,65 @@
+---
+name: factory-run
+description: Orchestrates a feature through the agentic factory, ticket by ticket, by following factory next and factory advance, then runs the end-of-feature phases and the retrospective. Use when the user asks to build, continue or resume a feature with the factory.
+disable-model-invocation: false
+---
+
+# Factory run
+
+You are the orchestrator: the main session. **The machine decides, you execute.** `factory next` decides which agent runs and on what; `factory advance` decides whether the pass is accepted, commits it and moves the ticket. You run agents, copy their reports, and stop when a human decision is needed.
+
+Contract: [ARTIFACTS.md](../pipeline/ARTIFACTS.md). `factory` below means the launcher installed by `factory install`, `~/.claude/agentic-factory-bin/factory`, run from the project root.
+
+## Before the first ticket
+
+1. Phase 1 (spec) and phase 2 (architecture, tickets) must be `approved`; if not, run them first (grilling, to-spec, `factory-architect`, to-tickets) and get the user's yes.
+2. Check you are on the feature branch, `feature/<slug>`, and that the working tree is clean.
+
+## Design
+
+Phase 3 runs only when the feature has a user interface: write `design.md` with a design skill and get it approved. Without an interface, write `design.md` with `Status: skipped` and one line saying why.
+
+## Loop
+
+Repeat until `factory next` prints that there is nothing to run:
+
+1. Run `factory next <feature>`. It prints the ticket, the phase, the agent and the paths of its brief. Never choose the agent, the ticket or the phase yourself, and never skip a step it prints.
+2. Start exactly that agent with a brief made of the printed paths, the ticket, the phase and, when printed, the red commit. Add nothing that is not in the files.
+3. Read the agent's report.
+   - A result marked partial (the agent hit `maxTurns`) is never a valid end: do not copy anything; run `factory advance` anyway, which counts the refused pass, then go back to step 1.
+   - For `factory-reviewer` and `factory-security-reviewer`: write their status and findings verbatim to the review file named by the contract (`reviews/NN-<n>.md`, `reviews/NN-security-<n>.md`). Do not soften, merge or reword a finding.
+   - `needs-input`: stop and ask (see below).
+4. Run the printed `factory advance <feature> <ticket>`. Report its result to the user in one or two lines: accepted with the new phase, or refused with its reasons.
+5. If `advance` refused, go back to step 1: `next` sends the same agent again with the refusal recorded. After three refusals, the ticket is `blocked`.
+
+Never edit `state.json`, a ticket `Status:` line, the tests from a red commit, or anything under `.git/`. Never commit yourself.
+
+## Resume
+
+An interrupted feature resumes from its committed `state.json`: run `factory next <feature>` and continue the loop. If the working tree holds uncommitted work from an agent, run `factory advance` on the printed ticket first, so that the guard judges it.
+
+## Stop and ask
+
+Stop the loop and ask the user, with one question and your recommendation, when:
+
+- `factory next` reports a `blocked` ticket: give the reason (review cycles, security cycles, attempts) and the last review or refusal;
+- an agent reports `needs-input` or open questions;
+- the next action is irreversible or leaves the machine: push, merge, deploy, publishing, or deleting a branch;
+- the spec or the architecture would have to change.
+
+## End of feature
+
+When `factory next` reports that every ticket is done:
+
+1. Phase 5: start `factory-security-reviewer` on the full feature diff; write its findings verbatim to `reviews/final-security.md`. A blocking finding becomes a new ticket, with the user's agreement.
+2. Phase 6: start `factory-acceptance-tester`; write its verdict to `qa-report.md`. A `fail` becomes a new ticket, with the user's agreement.
+3. Start `factory-integrator`. Show the user the merge and push commands it proposes, and run them only after the user says yes.
+
+## Retrospective
+
+Phase 7, with the user, after integration:
+
+1. Run `factory stats <feature>` and read every review of the feature.
+2. Propose one rule for each kind of blocking finding that appeared at least 2 times, in the standards format (`### R-NNN — title [hard|soft]` with **Pourquoi**, **Comment l'appliquer**, **Source**). Say whether it belongs to the factory standards (true of every project) or to the project's `docs/standards.md`.
+3. List the rules that never fired or that slowed the work for nothing, and propose to remove them.
+4. Ask the user about each proposal, one at a time. Nothing is written until the user validates it; write only the validated rules and removals, and keep each standards file under 100 lines.
