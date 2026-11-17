@@ -9,6 +9,8 @@ Les étapes de construction et l'ordre des tickets.
 ## Interfaces
 Modules créés ou modifiés, leurs signatures et les formes de données.
 
+Types d'interface dont les tests ont besoin (classes de données, énumérations, alias) : ils sont créés par un ticket de préparation `Kind: prep`, mené par l'architecte avant le premier commit rouge, dans les fichiers déclarés ci-dessous.
+
 Fichiers de squelette autorisés pour le test writer :
 
 ```factory-skeleton

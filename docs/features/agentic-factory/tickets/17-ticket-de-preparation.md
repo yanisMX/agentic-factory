@@ -1,6 +1,6 @@
 # 17: Ticket de préparation des types d'interface
 
-Status: ready
+Status: done
 Blocked by: None
 Spec stories: 27, 37
 Security boundary: no

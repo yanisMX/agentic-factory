@@ -1,5 +1,8 @@
 """Vérification, par analyse syntaxique, des squelettes écrits par le test writer.
 
+Permis (ticket de préparation, allow_types) : en plus, champs de classe,
+membres d'énumération, alias de type et constantes sans appel.
+
 Permis : docstring de module, imports (y compris sous `if TYPE_CHECKING:`),
 fonctions et méthodes dont le corps est une docstring éventuelle suivie de `...`
 ou de `raise NotImplementedError`, classes d'erreur vides, classes ne contenant
@@ -36,7 +39,9 @@ def declared_skeletons(project: Path, feature: str) -> list[str]:
     return paths
 
 
-def skeleton_violations(project: Path, feature: str, base_ref: str) -> list[str]:
+def skeleton_violations(
+    project: Path, feature: str, base_ref: str, allow_types: bool = False
+) -> list[str]:
     """Écarts du code source modifié depuis base_ref par rapport aux règles des squelettes."""
     declared = set(declared_skeletons(project, feature))
     found: list[str] = []
@@ -56,7 +61,8 @@ def skeleton_violations(project: Path, feature: str, base_ref: str) -> list[str]
             found.append(f"{path} : erreur de syntaxe ligne {exc.lineno}")
             continue
         found.extend(
-            f"{path} : {v}" for v in _judge(tree, _parse(gitops.show(project, base_ref, path)))
+            f"{path} : {v}"
+            for v in _judge(tree, _parse(gitops.show(project, base_ref, path)), allow_types)
         )
     return found
 
@@ -70,7 +76,7 @@ def _parse(source: str | None) -> ast.Module:
         return ast.Module(body=[], type_ignores=[])
 
 
-def _judge(tree: ast.Module, base: ast.Module) -> list[str]:
+def _judge(tree: ast.Module, base: ast.Module, allow_types: bool = False) -> list[str]:
     base_top = {ast.dump(n) for n in base.body}
     base_members = {
         n.name: {ast.dump(m) for m in n.body} for n in base.body if isinstance(n, ast.ClassDef)
@@ -85,7 +91,9 @@ def _judge(tree: ast.Module, base: ast.Module) -> list[str]:
             if not _is_skeleton_body(node.body):
                 found.append(f"fonction {node.name} : corps autre que `...` ou NotImplementedError")
         elif isinstance(node, ast.ClassDef):
-            found.extend(_judge_class(node, base_members.get(node.name, set())))
+            found.extend(_judge_class(node, base_members.get(node.name, set()), allow_types))
+        elif allow_types and _is_declaration(node):
+            continue
         else:
             found.append(
                 f"ligne {node.lineno} : instruction de module interdite "
@@ -94,7 +102,9 @@ def _judge(tree: ast.Module, base: ast.Module) -> list[str]:
     return found
 
 
-def _judge_class(node: ast.ClassDef, base_members: set[str]) -> list[str]:
+def _judge_class(
+    node: ast.ClassDef, base_members: set[str], allow_types: bool = False
+) -> list[str]:
     found: list[str] = []
     for index, member in enumerate(node.body):
         if (index == 0 and _is_docstring(member)) or _is_placeholder(member):
@@ -107,6 +117,8 @@ def _judge_class(node: ast.ClassDef, base_members: set[str]) -> list[str]:
                     f"méthode {node.name}.{member.name} : corps autre que `...` "
                     "ou NotImplementedError"
                 )
+        elif allow_types and isinstance(member, (ast.Assign, ast.AnnAssign)):
+            continue  # champ de classe de données ou membre d'énumération
         else:
             found.append(
                 f"classe {node.name} ligne {member.lineno} : champ, énumération ou "
@@ -153,3 +165,11 @@ def _is_skeleton_body(body: list[ast.stmt]) -> bool:
         exc = stmt.exc.func if isinstance(stmt.exc, ast.Call) else stmt.exc
         return isinstance(exc, ast.Name) and exc.id == "NotImplementedError"
     return False
+
+
+def _is_declaration(node: ast.stmt) -> bool:
+    """Alias de type ou constante sans calcul : aucun appel dans la valeur."""
+    if not isinstance(node, (ast.Assign, ast.AnnAssign, ast.TypeAlias)):
+        return False
+    value = node.value
+    return value is None or not any(isinstance(n, ast.Call) for n in ast.walk(value))

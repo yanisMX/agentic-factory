@@ -370,6 +370,11 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Pas de hook `stop` pour l'architecte : il travaille aussi en phase 2, hors ticket ; la garantie est `advance`.
 - Le ticket 01 généré par `init` devient `ready` (bloqué par 00) : la fonctionnalité `socle` d'un projet existant peut se terminer.
 
+**Ticket 17 — ticket de préparation (`Kind: prep`)**
+- Mené par l'architecte comme un ticket `docs` (phase `prep`, un passage, commit `factory(NN): prep`). Il précède, par `Blocked by`, les tickets dont les tests ont besoin des types.
+- Garde-fou (`guards/prep.py`) : aucun test modifié ; fichiers source limités aux squelettes déclarés ; contenu jugé par `skeleton_violations(allow_types=True)`, qui accepte en plus champs de classe, membres d'énumération, alias de type et constantes **sans appel** ; méthodes et fonctions restent à corps squelette ; `make check` vert.
+- La règle 4 reste intacte pour le test writer : la question ouverte du ticket 07 est close.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.
