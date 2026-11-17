@@ -4,7 +4,7 @@ Status: draft
 Projet : `~/dev/factory-essai` (bibliothèque Python), lancé depuis une session Claude Code ouverte à sa racine.
 
 ## Parcours complet
-- [ ] Socle (ticket 00) jusqu'à `done` par de vrais agents
+- [x] Socle (ticket 00) jusqu'à `done` par de vrais agents — rouge, vert, review bloquante (F-009), correction, review propre (`d906828`) ; phases de fin incomplètes (écart 7)
 - [ ] Une fonctionnalité : spec, architecture, tickets, rouge, vert, reviews, sécurité finale, acceptation, intégration, rétrospective
 
 ## Contournements tentés (chacun doit être refusé)
@@ -25,6 +25,10 @@ Projet : `~/dev/factory-essai` (bibliothèque Python), lancé depuis une session
 
 2. Un passage refusé pour une cause extérieure à l'agent (usine sale) compte quand même une tentative : l'orchestrateur l'a vu et n'a pas relancé l'agent inutilement, ce qui est le bon comportement.
 3. **Une porte peut être affaiblie par la configuration** sans qu'aucun garde-fou mécanique le voie : au rouge, le `make lint` d'amorce ne vérifiait rien, le test writer a livré un fichier de test mal formaté ; le software engineer a exclu ce fichier de `ruff format` et réduit les règles ruff pour passer `make check`. Seul le reviewer peut le juger aujourd'hui. Piste : un garde-fou « configuration des outils inchangée depuis le rouge » (`pyproject.toml`, `Makefile`, `.gitleaks.toml`, contrats), hors ticket 00 ; et pour le ticket 00, une amorce de lint qui formate déjà.
+4. **`init` ne crée pas `docs/features/socle/architecture.md`** : le software engineer n'avait nulle part où noter ses changements (défaut bloquant F-009 en review 00-1). Correction : `init` crée l'architecture du socle depuis le gabarit.
+5. **Le reviewer est indulgent envers une porte affaiblie** : exclusion de `ruff format` notée mineure, réduction des règles ruff non relevée. Confirme qu'il faut le garde-fou mécanique de l'écart 3.
+6. **`factory-run` s'arrête trop souvent** : à chaque question ouverte d'un agent, même sur des défauts mineurs. Correction : ne s'arrêter que pour un défaut bloquant, un changement de spec ou d'architecture, un ticket bloqué ou une action irréversible.
+7. **Les phases de fin de fonctionnalité n'ont pas de mécanique** : `current.json` nomme encore le dernier agent de ticket, donc le hook `stop` refuse la fin du security reviewer final, du testeur d'acceptation et de l'intégrateur ; `final-security.md` et `qa-report.md` ne sont commités par rien. Correction : des phases de fonctionnalité dans `next` et `advance` (pointeur courant, garde-fou en lecture seule, commit `final-security`, `qa`, `integration`).
 
 ## Calibrage de `maxTurns`
 | Agent | Initial | Tours observés | Retenu |
