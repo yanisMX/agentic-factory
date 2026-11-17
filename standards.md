@@ -51,3 +51,8 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 **Pourquoi :** un nouveau test vert ne prouve pas qu'il teste quelque chose.
 **Comment l'appliquer :** marqueur `factory_green_ok(reason=...)` obligatoire ; le reviewer valide la raison.
 **Source :** règles mécaniques de la spec, règle 5.
+
+### F-011 — Les tests rouges sont déjà formatés   [hard]
+**Pourquoi :** un test rouge non formaté oblige l'ingénieur à choisir entre toucher un test protégé et affaiblir la configuration du formateur.
+**Comment l'appliquer :** le test writer lance le formateur du projet (`make format`) sur ses tests avant de rendre la main ; le commit rouge passe `ruff format --check`.
+**Source :** rétrospective du socle de kanban-agent, 2026-11-17 (ticket 00, line-length passée à 105).
