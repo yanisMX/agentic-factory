@@ -1,6 +1,6 @@
 # 24: Commit des documents de plan avant la boucle
 
-Status: ready
+Status: done
 Blocked by: 22
 Security boundary: no
 Kind: docs

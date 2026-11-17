@@ -20,6 +20,8 @@ Contract: [ARTIFACTS.md](../pipeline/ARTIFACTS.md). `factory` below means the la
 
 Phase 3 runs only when the feature has a user interface: write `design.md` with a design skill and get it approved. Without an interface, write `design.md` with `Status: skipped` and one line saying why.
 
+Then commit the approved plan documents (spec, architecture, tickets, `design.md`) yourself, in one commit `docs(<feature>): plan`, before the first `factory next`. This is the only commit you make: during a pass, the guards refuse any uncommitted file outside the agent's scope.
+
 ## Loop
 
 Repeat until `factory next` prints that there is nothing to run:
@@ -33,7 +35,7 @@ Repeat until `factory next` prints that there is nothing to run:
 4. Run the printed `factory advance <feature> <ticket>`. Report its result to the user in one or two lines: accepted with the new phase, or refused with its reasons.
 5. If `advance` refused, go back to step 1: `next` sends the same agent again with the refusal recorded. After three refusals, the ticket is `blocked`.
 
-Never edit `state.json`, a ticket `Status:` line, the tests from a red commit, or anything under `.git/`. Never commit yourself.
+Never edit `state.json`, a ticket `Status:` line, the tests from a red commit, or anything under `.git/`. Inside the loop, never commit yourself.
 
 ## Resume
 
