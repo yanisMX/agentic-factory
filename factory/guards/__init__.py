@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+FINAL = "final"  # pseudo-ticket des phases de fin de fonctionnalité
 READ_ONLY_AGENTS = ("factory-reviewer", "factory-security-reviewer", "factory-acceptance-tester")
 
 
@@ -34,7 +35,15 @@ def build_context(
 
     allowed: tuple[str, ...] = ()
     fdir = project / "docs" / "features" / feature
-    if (fdir / "tickets").is_dir():
+    if ticket == FINAL and (fdir / "tickets").is_dir():
+        from factory.reviews import expected_feature_file
+        from factory.state import effective_feature_phase
+
+        state = load_state(fdir, load_tickets(fdir))
+        path = expected_feature_file(project, feature, effective_feature_phase(state), state)
+        if path is not None:
+            allowed = (str(path.relative_to(project)),)
+    elif (fdir / "tickets").is_dir():
         record = load_state(fdir, load_tickets(fdir)).tickets.get(ticket)
         if record is not None:
             review = expected_review(project, feature, ticket, record.progress)
@@ -58,6 +67,10 @@ def check(agent: str, ctx: GuardContext) -> Verdict:
         return combine(common, check_read_only(ctx))
     if agent == "factory-software-engineer":
         return combine(common, check_software_engineer(ctx))
+    if agent == "factory-integrator":
+        from factory.guards.integrator import check_integrator
+
+        return combine(common, check_integrator(ctx))
     if agent == "factory-test-writer":
         from factory.guards.test_writer import check_test_writer
 

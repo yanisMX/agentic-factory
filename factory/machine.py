@@ -108,4 +108,9 @@ FEATURE_AGENTS = {
 
 def next_feature_phase(phase: str, accepted: bool) -> str:
     """Phase de fonctionnalité suivante : verdict accepté, ou attente d'un nouveau ticket."""
-    raise NotImplementedError
+    if not accepted:
+        return "needs-ticket"
+    order = ["final-security", "acceptance", "integration", "done"]
+    if phase not in order[:-1]:
+        raise InvalidTransition(f"aucune transition de fonctionnalité depuis {phase!r}")
+    return order[order.index(phase) + 1]

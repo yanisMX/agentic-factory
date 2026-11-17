@@ -1,6 +1,6 @@
 # 19: Phases de fin de fonctionnalité dans `next` et `advance`
 
-Status: ready
+Status: done
 Blocked by: None
 Spec stories: 44, 47, 48, 49
 Security boundary: yes

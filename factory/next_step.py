@@ -8,8 +8,8 @@ from pathlib import Path
 
 from factory import snapshot
 from factory.gitops import git_dir, latest_red
-from factory.machine import agent_for
-from factory.state import load_state
+from factory.machine import FEATURE_AGENTS, agent_for
+from factory.state import effective_feature_phase, load_state
 from factory.tickets import load_tickets
 
 _IN_FLIGHT = ("tests-fix", "code", "review", "security-review")
@@ -59,7 +59,9 @@ def next_step(project: Path, feature: str, factory_root: Path | None = None) -> 
         )
     if chosen is None:
         if all(phase == "done" for phase in phases.values()):
-            return Stop("fonctionnalité terminée : tous les tickets sont done")
+            return _feature_step(
+                project, fdir, feature, effective_feature_phase(state), factory_root
+            )
         return Stop("aucun ticket disponible : dépendances non terminées ou tickets en draft")
 
     phase = phases[chosen]
@@ -75,6 +77,33 @@ def next_step(project: Path, feature: str, factory_root: Path | None = None) -> 
     )
     _write_current(project, feature, step)
     snapshot.take(project, feature, chosen, agent, factory_root or snapshot.DEFAULT_FACTORY_ROOT)
+    return step
+
+
+def _feature_step(
+    project: Path, fdir: Path, feature: str, phase: str, factory_root: Path | None
+) -> Step | Stop:
+    if phase == "done":
+        return Stop("fonctionnalité terminée : merge et push restent à valider par l'utilisateur")
+    if phase == "needs-ticket":
+        return Stop(
+            "défaut bloquant en sécurité finale ou échec d'acceptation : "
+            "ajouter un nouveau ticket (décision humaine)"
+        )
+    agent = FEATURE_AGENTS[phase]
+    names = ("spec.md", "architecture.md", "design.md", "qa-report.md")
+    paths = [fdir / n for n in names if (fdir / n).exists()]
+    paths.extend(sorted((fdir / "reviews").glob("*.md")))
+    step = Step(
+        agent=agent,
+        ticket="final",
+        phase=phase,
+        read=[str(p.relative_to(project)) for p in paths],
+        red_commit=None,
+        then=f"factory advance {feature} final",
+    )
+    _write_current(project, feature, step)
+    snapshot.take(project, feature, "final", agent, factory_root or snapshot.DEFAULT_FACTORY_ROOT)
     return step
 
 

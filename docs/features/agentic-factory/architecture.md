@@ -346,6 +346,15 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Projet existant : tout fichier hors `.git`, `.gitignore`, README et licence (un dossier `docs` vide ne compte pas).
 - **Question tranchée le 2026-11-17 : option (b), ticket 18.** Le ticket 01 « documenter l'existant » n'a ni code ni test, donc ne peut pas suivre le cycle TDD. Il est créé en `draft` et mené par `factory-architect` depuis `factory-run`. Options : (a) le laisser hors cycle comme aujourd'hui (mais la fonctionnalité `socle` ne sera jamais « terminée » pour `next`) ; (b) ajouter une phase « documentation » à la machine (agent architecte, garde-fou : seuls des documents modifiés). Recommandation : (b), petit ticket dédié.
 
+**Ticket 19 — phases de fin de fonctionnalité (écart 7 du projet d'essai)**
+- Pseudo-ticket **`final`** : quand tous les tickets sont `done`, `next` propose la phase de fonctionnalité courante, écrit `current.json` et l'instantané avec `ticket: final`. Le hook `stop` accepte donc le security reviewer final et le testeur d'acceptation.
+- `state.json` gagne `feature_phase` (`final-security` → `acceptance` → `integration` → `done`, ou `needs-ticket`), `final_cycles`, `qa_cycles`, `tickets_at_block`. Transitions pures dans `machine.next_feature_phase`.
+- Fichiers attendus : `reviews/final-security.md` puis `final-security-<n>.md`, `qa-report.md` puis `qa-report-<n>.md` (`Status: pass|fail`). Commits `final-security-<n>`, `qa-<n>`, `integration`.
+- `needs-ticket` arrête `next` ; la sécurité finale reprend dès qu'un ticket a été ajouté puis terminé.
+- Garde-fou de l'intégrateur (`guards/integrator.py`) : seuls des fichiers `docs/` ou `*.md` modifiés, `make check` vert.
+- Un refus en phase de fonctionnalité ne crée pas de commit ni ne compte de tentative : le refus s'affiche et le passage est relancé.
+- La fonctionnalité n'est « terminée » qu'après l'intégration (le test du ticket 03 a suivi).
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

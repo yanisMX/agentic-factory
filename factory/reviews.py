@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from factory.machine import Progress
+from factory.state import FeatureState
 
 _STATUS = re.compile(r"^Status:\s*(\S+)\s*$", re.M)
 _DEFECT = re.compile(r"^\s*[-*]\s*\[(blocking|minor)\]\s*\[([^\]]+)\]\s*(\[tests\])?\s*(.*)$")
@@ -86,3 +87,29 @@ def review_ticket(path: Path) -> str | None:
     """Ticket d'un fichier de review par passage (01-2.md, 01-security-1.md)."""
     match = _REVIEW_FILE.match(path.name)
     return match.group(1) if match else None
+
+
+_QA_STATUS = ("pass", "fail")
+
+
+def expected_feature_file(
+    project: Path, feature: str, phase: str, state: FeatureState
+) -> Path | None:
+    """Fichier attendu d'une phase de fonctionnalité (None pour l'intégration)."""
+    fdir = project / "docs" / "features" / feature
+    if phase == "final-security":
+        n = state.final_cycles + 1
+        return reviews_dir(project, feature) / (
+            "final-security.md" if n == 1 else f"final-security-{n}.md"
+        )
+    if phase == "acceptance":
+        n = state.qa_cycles + 1
+        return fdir / ("qa-report.md" if n == 1 else f"qa-report-{n}.md")
+    return None
+
+
+def parse_qa(path: Path) -> str:
+    status = _STATUS.search(path.read_text(encoding="utf-8"))
+    if not status or status.group(1) not in _QA_STATUS:
+        raise ReviewFormatError(f"{path.name} : ligne « Status: pass|fail » absente")
+    return status.group(1)

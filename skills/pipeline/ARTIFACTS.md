@@ -118,6 +118,7 @@ Created only by `factory advance`, never by an agent. Subject `factory(NN): <pha
 Factory-Agent: factory-test-writer
 Factory-Ticket: NN
 Factory-Phase: red | green | tests-fix-<n> | review-<n> | security-<n> | attempt-<n> | blocked
+               | final-security-<n> | qa-<n> | integration   (Factory-Ticket: final)
 ```
 
 ## Review file

@@ -49,11 +49,13 @@ Stop the loop and ask the user, with one question and your recommendation, when:
 
 ## End of feature
 
-When `factory next` reports that every ticket is done:
+When every ticket is done, `factory next` keeps leading, on the pseudo-ticket `final`. Run the same loop:
 
-1. Phase 5: start `factory-security-reviewer` on the full feature diff; write its findings verbatim to `reviews/final-security.md`. A blocking finding becomes a new ticket, with the user's agreement.
-2. Phase 6: start `factory-acceptance-tester`; write its verdict to `qa-report.md`. A `fail` becomes a new ticket, with the user's agreement.
-3. Start `factory-integrator`. Show the user the merge and push commands it proposes, and run them only after the user says yes.
+1. Phase 5: `factory next` names `factory-security-reviewer` on the full feature diff; write its findings verbatim to `reviews/final-security.md`, then `factory advance <feature> final`.
+2. Phase 6: `factory next` names `factory-acceptance-tester`; write its verdict (`Status: pass | fail` and the evidence) to `qa-report.md`, then `factory advance <feature> final`.
+3. `factory next` names `factory-integrator`; then `factory advance <feature> final`. Show the user the merge and push commands it proposes, and run them only after the user says yes.
+
+A blocking final security finding or a failed acceptance stops the feature: `factory next` asks for a new ticket. Write it with the user's agreement; the loop then builds it, and phase 5 starts again.
 
 ## Retrospective
 

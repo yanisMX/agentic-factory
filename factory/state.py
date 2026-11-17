@@ -31,6 +31,10 @@ class TicketRecord:
 class FeatureState:
     feature: str
     tickets: dict[str, TicketRecord] = field(default_factory=dict)
+    feature_phase: str | None = None
+    final_cycles: int = 0
+    qa_cycles: int = 0
+    tickets_at_block: int | None = None
 
 
 def _record(raw: dict[str, object], ticket: Ticket) -> TicketRecord:
@@ -62,14 +66,21 @@ def load_state(feature_dir: Path, tickets: list[Ticket]) -> FeatureState:
     stored = raw.get("tickets", {})
     stored_tickets: dict[str, dict[str, object]] = stored if isinstance(stored, dict) else {}
     state = FeatureState(feature=feature_dir.name)
+    phase = raw.get("feature_phase")
+    state.feature_phase = phase if isinstance(phase, str) else None
+    for key in ("final_cycles", "qa_cycles"):
+        value = raw.get(key, 0)
+        setattr(state, key, value if isinstance(value, int) else 0)
+    at_block = raw.get("tickets_at_block")
+    state.tickets_at_block = at_block if isinstance(at_block, int) else None
     for ticket in tickets:
         if ticket.num in stored_tickets:
             state.tickets[ticket.num] = _record(stored_tickets[ticket.num], ticket)
             continue
-        phase = _INITIAL_PHASE.get(ticket.status)
-        if phase is None:
+        initial = _INITIAL_PHASE.get(ticket.status)
+        if initial is None:
             raise StateError(f"ticket {ticket.num} « {ticket.status} » sans état dans {STATE_FILE}")
-        state.tickets[ticket.num] = TicketRecord(Progress(phase, ticket.security_boundary))
+        state.tickets[ticket.num] = TicketRecord(Progress(initial, ticket.security_boundary))
     return state
 
 
@@ -94,6 +105,32 @@ def save_state(feature_dir: Path, state: FeatureState) -> Path:
         if rec.red_commit:
             entry["red_commit"] = rec.red_commit
         tickets[num] = entry
+    data: dict[str, object] = {"feature": state.feature}
+    if state.feature_phase:
+        data["feature_phase"] = state.feature_phase
+    if state.final_cycles:
+        data["final_cycles"] = state.final_cycles
+    if state.qa_cycles:
+        data["qa_cycles"] = state.qa_cycles
+    if state.tickets_at_block is not None:
+        data["tickets_at_block"] = state.tickets_at_block
+    data["tickets"] = tickets
     path = feature_dir / STATE_FILE
-    path.write_text(json.dumps({"feature": state.feature, "tickets": tickets}, indent=2) + "\n")
+    path.write_text(json.dumps(data, indent=2) + "\n")
     return path
+
+
+def effective_feature_phase(state: FeatureState) -> str:
+    """Phase de fonctionnalité, une fois tous les tickets terminés.
+
+    Après un arrêt « nouveau ticket », la sécurité finale reprend dès qu'un
+    ticket a été ajouté (et terminé, puisque l'appelant l'exige).
+    """
+    phase = state.feature_phase or "final-security"
+    if (
+        phase == "needs-ticket"
+        and state.tickets_at_block is not None
+        and len(state.tickets) > state.tickets_at_block
+    ):
+        return "final-security"
+    return phase

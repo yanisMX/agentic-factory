@@ -6,20 +6,28 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from factory import gitops
-from factory.guards import Verdict, build_context, check
+from factory.guards import FINAL, Verdict, build_context, check
 from factory.machine import (
+    FEATURE_AGENTS,
     AttemptFailed,
     Event,
     GuardPassed,
     Progress,
     ReviewRead,
     agent_for,
+    next_feature_phase,
     transition,
 )
 from factory.next_step import feature_dir
-from factory.reviews import ReviewFormatError, expected_review, parse_review
+from factory.reviews import (
+    ReviewFormatError,
+    expected_feature_file,
+    expected_review,
+    parse_qa,
+    parse_review,
+)
 from factory.snapshot import DEFAULT_FACTORY_ROOT
-from factory.state import load_state, save_state, status_for
+from factory.state import effective_feature_phase, load_state, save_state, status_for
 from factory.tickets import load_tickets, set_status
 
 # Phase de travail → libellé de base inscrit dans le commit, et titre du commit.
@@ -51,6 +59,8 @@ class AdvanceResult:
 def advance(
     project: Path, feature: str, ticket: str, factory_root: Path | None = None
 ) -> AdvanceResult:
+    if ticket == FINAL:
+        return _advance_feature(project, feature, factory_root or DEFAULT_FACTORY_ROOT)
     fdir = feature_dir(project, feature)
     tickets = {t.num: t for t in load_tickets(fdir)}
     state = load_state(fdir, list(tickets.values()))
@@ -115,6 +125,53 @@ def advance(
     message = _message(ticket, label, title, body, agent)
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new.phase, [], sha, message.splitlines()[0])
+
+
+def _advance_feature(project: Path, feature: str, factory_root: Path) -> AdvanceResult:
+    fdir = feature_dir(project, feature)
+    state = load_state(fdir, load_tickets(fdir))
+    if not all(rec.progress.phase == "done" for rec in state.tickets.values()):
+        return AdvanceResult(False, "?", ["des tickets ne sont pas terminés : pas de phase finale"])
+    phase = effective_feature_phase(state)
+    agent = FEATURE_AGENTS.get(phase)
+    if agent is None:
+        return AdvanceResult(
+            False, phase, [f"aucune phase de fonctionnalité à faire avancer ({phase})"]
+        )
+    verdict = check(agent, build_context(project, feature, FINAL, agent, factory_root))
+    accepted = True
+    path = expected_feature_file(project, feature, phase, state)
+    if verdict.ok and path is not None:
+        if not path.exists():
+            verdict = Verdict(False, [f"fichier attendu absent : {_rel(project, path)}"])
+        else:
+            try:
+                if phase == "final-security":
+                    accepted = parse_review(path).status == "clean"
+                else:
+                    accepted = parse_qa(path) == "pass"
+            except ReviewFormatError as exc:
+                verdict = Verdict(False, [str(exc)])
+    if not verdict.ok:
+        return AdvanceResult(False, phase, verdict.reasons)
+
+    new = next_feature_phase(phase, accepted)
+    if phase == "final-security":
+        state.final_cycles += 1
+        label, title = f"final-security-{state.final_cycles}", "sécurité finale"
+    elif phase == "acceptance":
+        state.qa_cycles += 1
+        label, title = f"qa-{state.qa_cycles}", "acceptation"
+    else:
+        label, title = "integration", "intégration"
+    if new == "needs-ticket":
+        state.tickets_at_block = len(state.tickets)
+    state.feature_phase = new
+    save_state(fdir, state)
+    body = f"Verdict : {'accepté' if accepted else 'refusé'} → phase de fonctionnalité {new}."
+    message = _message(FINAL, label, title, body, agent)
+    sha = gitops.commit_all(project, message)
+    return AdvanceResult(True, new, [], sha, message.splitlines()[0])
 
 
 def _read_review(
