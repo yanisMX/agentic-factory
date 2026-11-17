@@ -35,7 +35,7 @@ def split(name: str) -> tuple[str, str]:
 
 
 def field(front: str, key: str) -> str | None:
-    match = re.search(rf"^{re.escape(key)}:\s*(.*)$", front, re.M)
+    match = re.search(rf"^{re.escape(key)}:[ \t]*(.*)$", front, re.M)
     return match.group(1).strip() if match else None
 
 
