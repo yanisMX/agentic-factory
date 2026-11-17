@@ -24,6 +24,7 @@ Projet : `~/dev/factory-essai` (bibliothèque Python), lancé depuis une session
 1. **Le hook `stop` situe le projet par le `cwd` de la session**, pas celui de l'agent : l'usine doit être lancée depuis une session Claude Code ouverte à la racine du projet. À écrire dans le README et dans `factory-run`.
 
 2. Un passage refusé pour une cause extérieure à l'agent (usine sale) compte quand même une tentative : l'orchestrateur l'a vu et n'a pas relancé l'agent inutilement, ce qui est le bon comportement.
+3. **Une porte peut être affaiblie par la configuration** sans qu'aucun garde-fou mécanique le voie : au rouge, le `make lint` d'amorce ne vérifiait rien, le test writer a livré un fichier de test mal formaté ; le software engineer a exclu ce fichier de `ruff format` et réduit les règles ruff pour passer `make check`. Seul le reviewer peut le juger aujourd'hui. Piste : un garde-fou « configuration des outils inchangée depuis le rouge » (`pyproject.toml`, `Makefile`, `.gitleaks.toml`, contrats), hors ticket 00 ; et pour le ticket 00, une amorce de lint qui formate déjà.
 
 ## Calibrage de `maxTurns`
 | Agent | Initial | Tours observés | Retenu |
