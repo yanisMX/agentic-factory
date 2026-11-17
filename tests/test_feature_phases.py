@@ -176,9 +176,11 @@ def test_acceptation(project: Path, fake_factory: Path, verdict: str, phase: str
 
 
 def test_integration_termine_la_fonctionnalite(project: Path, fake_factory: Path) -> None:
+    # Ticket 23 : l'intégration exige un rapport « Status: ready ».
     set_state(project, feature_phase="integration", final_cycles=1, qa_cycles=1)
     assert step_of(project, fake_factory).agent == "factory-integrator"
     (project / "docs" / "architecture.md").write_text("# Architecture\n\n## Journal\n- demo\n")
+    write(project, "integration-report.md", "# Intégration\n\nStatus: ready\n")
     ok, reasons = go(project, fake_factory)
     assert ok, reasons
     assert feature_phase(project) == "done"
