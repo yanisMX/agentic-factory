@@ -49,7 +49,8 @@ def go(project: Path, factory: Path) -> tuple[bool, str]:
 
 
 def feature_phase(project: Path) -> object:
-    return json.loads((project / FEATURE / "state.json").read_text()).get("feature_phase")
+    path = project / FEATURE / "state.json"
+    return json.loads(path.read_text()).get("feature_phase") if path.exists() else None
 
 
 def write(project: Path, rel: str, text: str) -> None:
