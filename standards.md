@@ -61,3 +61,8 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 **Pourquoi :** le garde-fou refuse tout changement de configuration des contrôles dans un ticket `code` ; un ticket mal typé brûle des tentatives pour rien.
 **Comment l'appliquer :** tout ticket qui modifie `.gitleaks.toml`, une section `[tool.*]`, le Makefile ou la CI est `Kind: tooling`, même s'il contient aussi un correctif de code ; cela vaut pour l'architecte, `to-tickets` et l'orchestrateur sur `needs-ticket`.
 **Source :** rétrospective du socle de kanban-agent, 2026-11-17 (ticket 02, passage refusé).
+
+### F-013 — La section « Menaces » n'est jamais vide   [hard]
+**Pourquoi :** sans modèle de menaces propre à la fonctionnalité, la sécurité finale n'a rien pour juger le diff, et « pas de menace » ne se distingue plus de « pas regardé ».
+**Comment l'appliquer :** l'architecte remplit « Menaces » dans l'architecture de chaque fonctionnalité ; au minimum, une ligne : « aucune frontière de confiance franchie ; le modèle du projet s'applique ».
+**Source :** rétrospective du socle de kanban-agent, 2026-11-17 (signalé deux fois par la sécurité finale et une fois par l'acceptation).
