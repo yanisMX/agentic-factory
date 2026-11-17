@@ -1,6 +1,6 @@
 # 11: Installation par liens dans `~/.claude`
 
-Status: ready
+Status: done
 Blocked by: 01
 Spec stories: 1, 2, 3, 4, 5, 6, 7
 Security boundary: yes

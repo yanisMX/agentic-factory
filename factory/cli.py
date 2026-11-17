@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from factory import __version__
 from factory.advance import advance
 from factory.guards import build_context, check
+from factory.install import InstallRefused, install
 from factory.next_step import Step, next_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 from factory.stats import blocking_defects
@@ -35,7 +37,34 @@ def build_parser() -> argparse.ArgumentParser:
     sts = sub.add_parser("stats", help="défauts bloquants des reviews, par catégorie et par ticket")
     sts.add_argument("feature")
     sts.add_argument("--project", type=Path, default=Path.cwd())
+    ins = sub.add_parser("install", help="liens de l'usine dans ~/.claude, avec sauvegarde")
+    ins.add_argument("--dry-run", action="store_true", help="afficher sans rien modifier")
+    ins.add_argument("--home", type=Path, default=Path.home())
     return parser
+
+
+_KIND_LABEL = {
+    "link": "lien",
+    "backup": "sauvegarde",
+    "unchanged": "inchangé",
+    "launcher": "lanceur",
+    "skipped": "ignoré (protégé)",
+}
+
+
+def _print_install(home: Path, dry_run: bool) -> int:
+    try:
+        report = install(home, dry_run=dry_run)
+    except InstallRefused as exc:
+        print(f"Installation refusée : {exc}", file=sys.stderr)
+        return 1
+    if dry_run:
+        print("Simulation (--dry-run) : rien n'est modifié.")
+    for action in report.actions:
+        arrow = f" → {action.source}" if action.source else ""
+        print(f"  {_KIND_LABEL.get(action.kind, action.kind)} : {action.target}{arrow}")
+    print("Relancer Claude Code pour charger les agents et les skills.")
+    return 0
 
 
 def _print_stats(feature: str, project: Path) -> int:
@@ -97,6 +126,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _print_next(args.project, args.feature)
     if args.command == "advance":
         return _print_advance(args.feature, args.ticket, args.project, args.factory_root)
+    if args.command == "install":
+        return _print_install(args.home, args.dry_run)
     if args.command == "stats":
         return _print_stats(args.feature, args.project)
     if args.command == "guard":

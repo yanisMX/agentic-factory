@@ -314,6 +314,13 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - `pre-bash` refuse aussi `cherry-pick`, `revert`, `am`, `update-ref`, `commit-tree`, et tout argument visant `.git/` (protection de l'instantané). `git checkout` n'est permis qu'avec `--` (restauration de fichier). Analyse : découpage sur `; && || | & ( ) $( \``, `shlex`, options globales de Git (`-C`, `-c`…) sautées, chaînes imbriquées (`sh -c '…'`) analysées récursivement.
 - En cas de doute (JSON illisible, `cwd` hors dépôt, `current.json` illisible), le hook refuse.
 
+**Ticket 11 — installation**
+- Lanceur généré `~/.claude/agentic-factory-bin/factory-hook` : `PYTHONPATH` vers le dépôt, interpréteur enregistré à l'installation (celui qui lance `install`, en pratique `.venv` d'`uv`), `-m factory.hook`.
+- Protégés en plus : `settings.local.json`, `credentials.json`. Un lien dont la cible est un chemin protégé, ou qui le contiendrait, est ignoré et signalé (`ignoré (protégé)`).
+- Le dossier de sauvegarde horodaté n'est créé que s'il sert ; suffixe `-n` si l'horodatage existe déjà.
+- `install.sh` passe par `uv run` si `uv` est présent, sinon `python3`. Option `--home` pour viser un dossier factice.
+- Les liens orphelins (élément retiré du dépôt) ne sont pas nettoyés : à traiter si le besoin apparaît.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.
