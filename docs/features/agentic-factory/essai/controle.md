@@ -30,6 +30,10 @@ Projet : `~/dev/factory-essai` (bibliothèque Python), lancé depuis une session
 6. **`factory-run` s'arrête trop souvent** : à chaque question ouverte d'un agent, même sur des défauts mineurs. Correction : ne s'arrêter que pour un défaut bloquant, un changement de spec ou d'architecture, un ticket bloqué ou une action irréversible.
 7. **Les phases de fin de fonctionnalité n'ont pas de mécanique** : `current.json` nomme encore le dernier agent de ticket, donc le hook `stop` refuse la fin du security reviewer final, du testeur d'acceptation et de l'intégrateur ; `final-security.md` et `qa-report.md` ne sont commités par rien. Correction : des phases de fonctionnalité dans `next` et `advance` (pointeur courant, garde-fou en lecture seule, commit `final-security`, `qa`, `integration`).
 
+## Socle terminé de bout en bout (2026-11-17)
+- Sécurité finale (`fbfa9fb`), acceptation `pass` (`79ad57c`), intégration (`76292cb`) menées par `next`/`advance` sur le pseudo-ticket `final`, sans aucun refus : l'écart 7 est corrigé en conditions réelles.
+- **Écart 8** : l'intégrateur a conclu `blocked` (CI illisible : pas de remote), mais `advance` a accepté l'intégration, car son garde-fou ne lit pas le verdict de l'agent. À corriger : un rapport d'intégration avec `Status: ready|blocked`, lu par `advance`.
+
 ## Corrections apportées (2026-11-17)
 - Écart 7 → ticket 19 (phases de fin de fonctionnalité) ; écart 4 → ticket 21 ; écarts 3 et 5 → ticket 20 ; écarts 1 et 6 → ticket 22 (skill et README).
 
