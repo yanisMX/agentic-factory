@@ -293,6 +293,15 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - `is_test_path` déménage dans `testdiff`.
 - **Question ouverte (à trancher avec l'élève)** : la règle 4 interdit au test writer les champs de classes de données et les énumérations, alors que les tests en ont besoin pour s'écrire (constaté aux tickets 03 à 06). Options : (a) l'architecte les déclare et un ticket de préparation les crée avant le rouge ; (b) autoriser les classes de données dont les champs figurent dans l'architecture ; (c) les laisser au software engineer, et les tests du test writer les importent paresseusement. Recommandation : (a), qui garde la règle intacte.
 
+**Ticket 08 — `advance` (commit rouge)**
+- Le garde-fou du test writer juge l'arbre par rapport à `HEAD` (l'instantané garantit que `HEAD` n'a pas bougé). Il exige au moins un test nouveau ou modifié.
+- Nouveau test : `failed` ou `error` sur `AssertionError`/`NotImplementedError`, ou vert avec `factory_green_ok(reason=...)`. Un nouveau test ignoré (`skip`) est refusé.
+- Test supprimé : refusé en phase `ready`, permis en `tests-fix` (la review peut le demander).
+- Commit de correction des tests : `tests-fix-<n>`, `n` compté dans l'historique du ticket. `red_commit` n'est jamais écrit : `next` le retrouve (dernier `red` ou `tests-fix-*`) via `gitops.latest_red`.
+- Commande pytest : `uv run pytest` si le projet a un `pyproject.toml`, sinon l'interpréteur courant (`runner.pytest_command`).
+- Le garde-fou lit la phase courante dans l'état (`guards.current_phase`), pour que CLI, hook et `advance` donnent le même verdict.
+- **À partir d'ici, le cycle rouge → vert est vérifié par l'usine.** Les tickets suivants l'utilisent à la main sur ce dépôt : `factory next` / `factory advance` ne s'appliquent pas encore à l'usine elle-même (son `state.json` n'existe pas et ses tickets 01 à 07 ont été faits à la main).
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

@@ -39,4 +39,17 @@ def check(agent: str, ctx: GuardContext) -> Verdict:
         return combine(common, check_read_only(ctx))
     if agent == "factory-software-engineer":
         return combine(common, check_software_engineer(ctx))
+    if agent == "factory-test-writer":
+        from factory.guards.test_writer import check_test_writer
+
+        return combine(common, check_test_writer(ctx, current_phase(ctx)))
     return common
+
+
+def current_phase(ctx: GuardContext) -> str:
+    from factory.state import load_state
+    from factory.tickets import load_tickets
+
+    fdir = ctx.project / "docs" / "features" / ctx.feature
+    record = load_state(fdir, load_tickets(fdir)).tickets.get(ctx.ticket)
+    return record.progress.phase if record else "?"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,3 +22,10 @@ def run(project: Path, *cmd: str, env: Mapping[str, str] | None = None) -> RunRe
         list(cmd), cwd=project, env=full_env, capture_output=True, text=True, check=False
     )
     return RunResult(result.returncode, result.stdout + result.stderr)
+
+
+def pytest_command(project: Path) -> tuple[str, ...]:
+    """pytest du projet : via uv s'il a un pyproject.toml, sinon l'interpréteur courant."""
+    if (project / "pyproject.toml").exists():
+        return ("uv", "run", "pytest")
+    return (sys.executable, "-m", "pytest")

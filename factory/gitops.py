@@ -142,5 +142,13 @@ def factory_commits(project: Path, ticket: str, limit: int = 500) -> list[tuple[
     return found
 
 
+def latest_red(project: Path, ticket: str) -> str | None:
+    """Dernier commit rouge (red ou tests-fix-N) d'un ticket, retrouvé par ses lignes de pied."""
+    for sha, phase in factory_commits(project, ticket):
+        if phase == "red" or phase.startswith("tests-fix"):
+            return sha
+    return None
+
+
 def _sha(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()

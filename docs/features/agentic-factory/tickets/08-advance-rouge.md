@@ -1,6 +1,6 @@
 # 08: `factory advance` : garde-fou du test writer et commit rouge
 
-Status: ready
+Status: done
 Blocked by: 05, 06, 07
 Spec stories: 26, 27, 28, 33, 37, 62
 Security boundary: yes

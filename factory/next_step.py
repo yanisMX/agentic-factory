@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from factory import snapshot
-from factory.gitops import git_dir
+from factory.gitops import git_dir, latest_red
 from factory.machine import agent_for
 from factory.state import load_state
 from factory.tickets import load_tickets
@@ -70,7 +70,7 @@ def next_step(project: Path, feature: str, factory_root: Path | None = None) -> 
         ticket=chosen,
         phase=phase,
         read=_brief(project, fdir, by_num[chosen].path, chosen),
-        red_commit=state.tickets[chosen].red_commit,
+        red_commit=state.tickets[chosen].red_commit or latest_red(project, chosen),
         then=f"factory advance {feature} {chosen}",
     )
     _write_current(project, feature, step)

@@ -14,7 +14,8 @@ from factory.state import load_state, save_state, status_for
 from factory.tickets import load_tickets, set_status
 
 # Phases dont advance sait sortir, et le nom de la phase inscrit dans le commit.
-_COMMIT_PHASE = {"code": "green"}
+_COMMIT_PHASE = {"code": "green", "ready": "red", "tests-fix": "tests-fix"}
+_TITLE = {"green": "implémentation", "red": "tests nouveaux", "tests-fix": "correction des tests"}
 
 
 @dataclass(frozen=True)
@@ -77,7 +78,13 @@ def advance(
     save_state(fdir, state)
     set_status(t.path, status_for(new.phase))
     body = f"Garde-fou de {agent} validé."
-    message = _message(ticket, label, "implémentation", body, agent)
+    title = _TITLE[label]
+    if label == "tests-fix":
+        done = sum(
+            1 for _, ph in gitops.factory_commits(project, ticket) if ph.startswith("tests-fix")
+        )
+        label = f"tests-fix-{done + 1}"
+    message = _message(ticket, label, title, body, agent)
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new.phase, [], sha, message.splitlines()[0])
 
