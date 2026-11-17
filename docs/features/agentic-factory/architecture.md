@@ -308,6 +308,12 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Nouveau module `reviews` (au lieu de `tickets`). `guards.build_context` donne aux agents de review le droit d'écrire leur fichier attendu, pour la CLI, le hook et `advance`.
 - Review absente ou mal formée : tentative comptée, phase inchangée.
 
+**Ticket 10 — hook**
+- Module `factory/hook.py`, appelé par le lanceur d'`install` (`python -m factory.hook <mode> <agent>`). Racine du projet : `git rev-parse --show-toplevel` depuis `cwd`.
+- `stop` refuse si l'agent déclaré ou `agent_type` diffère de l'agent de `current.json` ; même `check` et même `build_context` que la CLI `guard`.
+- `pre-bash` refuse aussi `cherry-pick`, `revert`, `am`, `update-ref`, `commit-tree`, et tout argument visant `.git/` (protection de l'instantané). `git checkout` n'est permis qu'avec `--` (restauration de fichier). Analyse : découpage sur `; && || | & ( ) $( \``, `shlex`, options globales de Git (`-C`, `-c`…) sautées, chaînes imbriquées (`sh -c '…'`) analysées récursivement.
+- En cas de doute (JSON illisible, `cwd` hors dépôt, `current.json` illisible), le hook refuse.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

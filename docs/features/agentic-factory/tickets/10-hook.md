@@ -1,6 +1,6 @@
 # 10: Adaptateur hook : modes `stop` et `pre-bash`
 
-Status: ready
+Status: done
 Blocked by: 02, 04
 Spec stories: 39, 40, 58
 Security boundary: yes
