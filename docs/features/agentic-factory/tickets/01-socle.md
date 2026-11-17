@@ -1,6 +1,6 @@
 # 01: Socle de l'usine : paquet, contrôles et CI
 
-Status: ready
+Status: done
 Blocked by: None
 Spec stories: 7, 8, 18, 19, 20
 Security boundary: no

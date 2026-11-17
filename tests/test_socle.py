@@ -51,9 +51,16 @@ def test_gitignore_exclut_donnees_personnelles_et_secrets(tmp_path: Path) -> Non
 def _gitleaks(dossier: Path, rapport: Path) -> subprocess.CompletedProcess[str]:
     return run(
         [
-            "gitleaks", "dir", str(dossier), "--no-banner",
-            "--config", str(ROOT / ".gitleaks.toml"),
-            "--report-format", "json", "--report-path", str(rapport),
+            "gitleaks",
+            "dir",
+            str(dossier),
+            "--no-banner",
+            "--config",
+            str(ROOT / ".gitleaks.toml"),
+            "--report-format",
+            "json",
+            "--report-path",
+            str(rapport),
         ],
         ROOT,
     )

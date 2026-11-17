@@ -248,6 +248,14 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 
 *(Rempli ticket par ticket par `factory-software-engineer`.)*
 
+**Ticket 01 — socle**
+- **Python ≥ 3.11**, développement et CI en 3.12 (géré par `uv`). Le Python système de macOS (3.9, en fin de vie) n'est pas supporté. `install` (ticket 11) enregistrera l'interpréteur et générera un lanceur `~/.claude/agentic-factory-bin/factory-hook` ; les hooks appellent ce lanceur, jamais un `python3` du `PATH`. Remplace la commande de hook de la section 2.3.
+- **Nouveau module `runner`** : seul module, avec `gitops`, autorisé à lancer des processus (`make`, `pytest`). Contrat import-linter : `subprocess` interdit dans tout `factory` sauf `gitops` et `runner`. La règle « seul `gitops` lance `git` » reste une règle de revue.
+- **`machine` pur** garanti par contrat import-linter (aucun module d'entrée-sortie).
+- **`make lint` inclut la détection de secrets** (rapide) ; `make check` = `lint` puis `test`.
+- **ruff exclut `docs/`** : il formaterait sinon les blocs de code des documents.
+- Outils de développement figés par `uv.lock` ; aucune dépendance d'exécution.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

@@ -1,1 +1,19 @@
+# Système
 .DS_Store
+
+# Python et outils
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Secrets
+.env
+.env.*
+
+# Données personnelles de Claude Code : ne doivent jamais entrer dans ce dépôt
+projects/
+memory/
+*.jsonl

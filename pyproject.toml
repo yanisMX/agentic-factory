@@ -15,3 +15,37 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.5",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["factory", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "factory"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "machine est pur : aucune entrée-sortie"
+type = "forbidden"
+source_modules = ["factory.machine"]
+forbidden_modules = ["subprocess", "os", "shutil", "socket", "pathlib", "io", "tempfile"]
+
+[[tool.importlinter.contracts]]
+name = "Seuls gitops et runner lancent des processus"
+type = "forbidden"
+source_modules = ["factory"]
+forbidden_modules = ["subprocess"]
+ignore_imports = ["factory.gitops -> subprocess", "factory.runner -> subprocess"]
+unmatched_ignore_imports_alerting = "none"
