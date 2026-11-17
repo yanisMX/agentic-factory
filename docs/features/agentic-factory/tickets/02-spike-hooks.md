@@ -1,6 +1,6 @@
 # 02: Spike : vérifier le comportement réel des hooks d'agents
 
-Status: ready
+Status: done
 Blocked by: None
 Spec stories: 39, 58
 Security boundary: no

@@ -262,6 +262,25 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 2. Plateformes : macOS et Linux ; Windows hors périmètre.
 3. Construction de l'usine : sans usine pour vérifier l'usine, les premiers tickets (cœur, guards, `advance`) sont faits avec la même discipline (tests d'abord, commits séparés rouge et vert) mais sans garde-fou automatique ; l'usine se vérifie elle-même dès que `advance` existe.
 
+### Constats du spike des hooks (ticket 02, Claude Code 2.1.326, 2026-11-17)
+
+Méthode : agents jetables dans `~/.claude/agents`, lancés depuis une session `claude -p` séparée, hooks qui journalisent leur entrée ; dépôt Git jetable.
+
+| Point vérifié | Constat | Conséquence |
+|---|---|---|
+| Chargement des agents | Un agent créé pendant une session **n'est pas visible** dans cette session ; il l'est dans une session lancée après | Après `factory install`, **relancer Claude Code** ; à écrire dans le README et dans la sortie d'`install` |
+| `Stop` déclaré dans un agent | Reçu comme `SubagentStop` ; le code 2 empêche l'agent de terminer et la sortie d'erreur lui est transmise comme consigne | Conforme à 2.3 |
+| `stop_hook_active` | `false` au premier appel, `true` aux appels suivants causés par un blocage | Disponible pour le hook, non nécessaire : le verdict ne dépend que de l'état du dépôt |
+| `PreToolUse` sur `Bash` | Reçoit `tool_input.command` ; le code 2 refuse la commande et l'agent reçoit le message | Conforme à `pre-bash` |
+| Données reçues | `agent_type` = `name` de l'agent, `agent_id`, `cwd` (dossier de la session), `session_id`, `transcript_path` ; `SubagentStop` ajoute `last_assistant_message` et `agent_transcript_path` | Le hook trouve la racine du projet par `cwd` ; le fichier `current` reste nécessaire pour la fonctionnalité et le ticket |
+| `$HOME` | Développé dans la commande du hook | Le lanceur `~/.claude/agentic-factory-bin/factory-hook` est adressable par `$HOME` |
+| `omitClaudeMd: true` | L'agent ne voit aucune consigne de `CLAUDE.md` | Conforme à 2.6 |
+| `disallowedTools: Agent` + `tools: Bash` | L'agent ne dispose que de `Bash` | Conforme à 2.6 |
+| `maxTurns` | Compte des **tours du modèle**, pas des appels d'outils : avec `maxTurns: 3`, 7 appels `Bash` ont eu lieu. À la limite, l'agent est **arrêté et son résultat marqué partiel**, même si le hook `Stop` bloque | `maxTurns` borne le coût d'un passage mais **contourne le hook** : un résultat partiel n'est jamais une fin valide. `advance` rejoue le guard ; `factory-run` traite un résultat partiel comme un passage à relancer, et la limite d'itérations est comptée par `advance` dans `state.json` (passages par phase), pas par `maxTurns` |
+| Plafond de 8 blocages consécutifs | Non observé : `maxTurns` a arrêté l'agent avant | Reste documenté, non vérifié ; sans effet sur la conception puisque `advance` garantit la règle |
+
+Décision ajoutée : `state.json` compte, par ticket et par phase, les passages d'agent (`attempts`) ; au-delà de 3 passages sans transition, le ticket passe `blocked` (raison : limite d'itérations).
+
 ```factory-skeleton
 factory/machine.py
 factory/state.py
