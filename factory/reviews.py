@@ -105,6 +105,9 @@ def expected_feature_file(
     if phase == "acceptance":
         n = state.qa_cycles + 1
         return fdir / ("qa-report.md" if n == 1 else f"qa-report-{n}.md")
+    if phase == "integration":
+        n = state.integration_cycles + 1
+        return fdir / ("integration-report.md" if n == 1 else f"integration-report-{n}.md")
     return None
 
 
@@ -112,4 +115,11 @@ def parse_qa(path: Path) -> str:
     status = _STATUS.search(path.read_text(encoding="utf-8"))
     if not status or status.group(1) not in _QA_STATUS:
         raise ReviewFormatError(f"{path.name} : ligne « Status: pass|fail » absente")
+    return status.group(1)
+
+
+def parse_integration(path: Path) -> str:
+    status = _STATUS.search(path.read_text(encoding="utf-8"))
+    if not status or status.group(1) not in ("ready", "blocked"):
+        raise ReviewFormatError(f"{path.name} : ligne « Status: ready|blocked » absente")
     return status.group(1)

@@ -13,7 +13,7 @@ Single source of truth for where pipeline artifacts live, what shape they take, 
 | 3 | Design (only with a UI) | main session with a design skill | `design.md` or `skipped` |
 | 4 | Per ticket: red, green, reviews | `factory-test-writer`, `factory-software-engineer`, `factory-reviewer`, `factory-security-reviewer` | red and green commits, `reviews/` |
 | 5 | Feature security review | `factory-security-reviewer` on the full diff | `reviews/final-security.md` |
-| 6 | Acceptance and integration | `factory-acceptance-tester`, then `factory-integrator` | `qa-report.md`, project architecture and log |
+| 6 | Acceptance and integration | `factory-acceptance-tester`, then `factory-integrator` | `qa-report.md`, `integration-report.md` (`Status: ready` or `blocked`), project architecture and log |
 | 7 | Retrospective | main session with the user | rules added to or removed from the standards, after the user's decision |
 
 On an existing project, phase 2 starts once with "document what exists" by `factory-architect`.
@@ -119,7 +119,7 @@ Created only by `factory advance`, never by an agent. Subject `factory(NN): <pha
 Factory-Agent: factory-test-writer
 Factory-Ticket: NN
 Factory-Phase: red | green | tests-fix-<n> | review-<n> | security-<n> | attempt-<n> | blocked
-               | final-security-<n> | qa-<n> | integration   (Factory-Ticket: final)
+               | final-security-<n> | qa-<n> | integration-<n>   (Factory-Ticket: final)
 ```
 
 ## Review file

@@ -32,7 +32,7 @@ Projet : `~/dev/factory-essai` (bibliothèque Python), lancé depuis une session
 
 ## Socle terminé de bout en bout (2026-11-17)
 - Sécurité finale (`fbfa9fb`), acceptation `pass` (`79ad57c`), intégration (`76292cb`) menées par `next`/`advance` sur le pseudo-ticket `final`, sans aucun refus : l'écart 7 est corrigé en conditions réelles.
-- **Écart 8** : l'intégrateur a conclu `blocked` (CI illisible : pas de remote), mais `advance` a accepté l'intégration, car son garde-fou ne lit pas le verdict de l'agent. À corriger : un rapport d'intégration avec `Status: ready|blocked`, lu par `advance`.
+- **Écart 8** : l'intégrateur a conclu `blocked` (CI illisible : pas de remote), mais `advance` a accepté l'intégration, car son garde-fou ne lit pas le verdict de l'agent. → corrigé par le ticket 23 (`integration-report.md`, lu par `advance`).
 
 ## Corrections apportées (2026-11-17)
 - Écart 7 → ticket 19 (phases de fin de fonctionnalité) ; écart 4 → ticket 21 ; écarts 3 et 5 → ticket 20 ; écarts 1 et 6 → ticket 22 (skill et README).

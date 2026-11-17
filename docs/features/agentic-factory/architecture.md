@@ -375,6 +375,10 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Garde-fou (`guards/prep.py`) : aucun test modifié ; fichiers source limités aux squelettes déclarés ; contenu jugé par `skeleton_violations(allow_types=True)`, qui accepte en plus champs de classe, membres d'énumération, alias de type et constantes **sans appel** ; méthodes et fonctions restent à corps squelette ; `make check` vert.
 - La règle 4 reste intacte pour le test writer : la question ouverte du ticket 07 est close.
 
+**Ticket 23 — verdict de l'intégrateur (écart 8)**
+- L'orchestrateur écrit le verdict de l'intégrateur dans `integration-report.md` (puis `integration-report-<n>.md`), `Status: ready | blocked`, exigé et lu par `advance` (`reviews.parse_integration`). `blocked` → `needs-ticket`, comme la sécurité finale et l'acceptation. Compteur `integration_cycles`, commits `integration-<n>`.
+- Une CI illisible faute de remote est une note, pas un `blocked` (consigne de l'agent).
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

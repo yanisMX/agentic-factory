@@ -26,6 +26,7 @@ from factory.reviews import (
     ReviewFormatError,
     expected_feature_file,
     expected_review,
+    parse_integration,
     parse_qa,
     parse_review,
 )
@@ -157,8 +158,10 @@ def _advance_feature(project: Path, feature: str, factory_root: Path) -> Advance
             try:
                 if phase == "final-security":
                     accepted = parse_review(path).status == "clean"
-                else:
+                elif phase == "acceptance":
                     accepted = parse_qa(path) == "pass"
+                else:
+                    accepted = parse_integration(path) == "ready"
             except ReviewFormatError as exc:
                 verdict = Verdict(False, [str(exc)])
     if not verdict.ok:
@@ -172,7 +175,8 @@ def _advance_feature(project: Path, feature: str, factory_root: Path) -> Advance
         state.qa_cycles += 1
         label, title = f"qa-{state.qa_cycles}", "acceptation"
     else:
-        label, title = "integration", "intégration"
+        state.integration_cycles += 1
+        label, title = f"integration-{state.integration_cycles}", "intégration"
     if new == "needs-ticket":
         state.tickets_at_block = len(state.tickets)
     state.feature_phase = new

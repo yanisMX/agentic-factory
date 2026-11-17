@@ -34,6 +34,7 @@ class FeatureState:
     feature_phase: str | None = None
     final_cycles: int = 0
     qa_cycles: int = 0
+    integration_cycles: int = 0
     tickets_at_block: int | None = None
 
 
@@ -68,7 +69,7 @@ def load_state(feature_dir: Path, tickets: list[Ticket]) -> FeatureState:
     state = FeatureState(feature=feature_dir.name)
     phase = raw.get("feature_phase")
     state.feature_phase = phase if isinstance(phase, str) else None
-    for key in ("final_cycles", "qa_cycles"):
+    for key in ("final_cycles", "qa_cycles", "integration_cycles"):
         value = raw.get(key, 0)
         setattr(state, key, value if isinstance(value, int) else 0)
     at_block = raw.get("tickets_at_block")
@@ -112,6 +113,8 @@ def save_state(feature_dir: Path, state: FeatureState) -> Path:
         data["final_cycles"] = state.final_cycles
     if state.qa_cycles:
         data["qa_cycles"] = state.qa_cycles
+    if state.integration_cycles:
+        data["integration_cycles"] = state.integration_cycles
     if state.tickets_at_block is not None:
         data["tickets_at_block"] = state.tickets_at_block
     data["tickets"] = tickets

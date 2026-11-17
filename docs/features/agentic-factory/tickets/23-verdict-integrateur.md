@@ -1,6 +1,6 @@
 # 23: Verdict de l'intégrateur lu par advance
 
-Status: ready
+Status: done
 Blocked by: 19
 Security boundary: no
 Kind: feature

@@ -34,6 +34,7 @@ Read, in this order, before anything else:
 3. Carry the feature's `## Changements d'architecture` into the project `docs/architecture.md`, and add an entry to the project log (`docs/CHANGELOG.md`). Done when: the project architecture describes the code as it is.
 4. Run a smoke test of the integrated result: start the application or the command line and exercise its main path once. Done when: it works, with the evidence.
 5. Write in the report the exact merge and push commands for the main session to run after the user agrees.
+6. Give your verdict as `Status: ready | blocked`; the main session writes it to `integration-report.md`, and `factory advance` reads it. `blocked` means a defect that needs a code or configuration change (conflict, red CI job, failed smoke test): the feature then waits for a new ticket. A CI you cannot read because the repository has no remote, or no forge tool, is a note in the report, not `blocked`.
 
 ## Boundaries
 
