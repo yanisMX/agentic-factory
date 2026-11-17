@@ -1,6 +1,6 @@
 # 22: `factory-run` : arrêts justes et session à la racine du projet
 
-Status: ready
+Status: done
 Blocked by: 19
 Spec stories: 53, 54
 Security boundary: no

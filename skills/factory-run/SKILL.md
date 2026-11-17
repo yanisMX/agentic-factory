@@ -12,8 +12,9 @@ Contract: [ARTIFACTS.md](../pipeline/ARTIFACTS.md). `factory` below means the la
 
 ## Before the first ticket
 
-1. Phase 1 (spec) and phase 2 (architecture, tickets) must be `approved`; if not, run them first (grilling, to-spec, `factory-architect`, to-tickets) and get the user's yes.
-2. Check you are on the feature branch, `feature/<slug>`, and that the working tree is clean.
+1. Check that this session was opened at the project root: the current directory must equal `git rev-parse --show-toplevel`. The agents' stop hook finds the project from the session directory; from anywhere else it refuses every pass. If not, stop and ask the user to reopen Claude Code at the project root.
+2. Phase 1 (spec) and phase 2 (architecture, tickets) must be `approved`; if not, run them first (grilling, to-spec, `factory-architect`, to-tickets) and get the user's yes. The `socle` feature created by `factory init` needs no spec.
+3. Check you are on the feature branch, `feature/<slug>`, and that the working tree is clean.
 
 ## Design
 
@@ -40,12 +41,13 @@ An interrupted feature resumes from its committed `state.json`: run `factory nex
 
 ## Stop and ask
 
-Stop the loop and ask the user, with one question and your recommendation, when:
+Stop the loop and ask the user, with one question and your recommendation, only when:
 
-- `factory next` reports a `blocked` ticket: give the reason (review cycles, security cycles, attempts) and the last review or refusal;
-- an agent reports `needs-input` or open questions;
-- the next action is irreversible or leaves the machine: push, merge, deploy, publishing, or deleting a branch;
-- the spec or the architecture would have to change.
+- `factory next` reports a `blocked` ticket or a feature waiting for a new ticket: give the reason and the last review or refusal;
+- an agent reports `needs-input`, or an open question that would change the spec, the architecture's decisions, or how a blocking finding is handled;
+- the next action is irreversible or leaves the machine: push, merge, deploy, publishing, or deleting a branch.
+
+Do not stop for minor findings, for open questions that only concern minor findings, or for a document left in `draft` that the user will read later: list them in your summary and keep the loop going. The machine already decided they do not block.
 
 ## End of feature
 

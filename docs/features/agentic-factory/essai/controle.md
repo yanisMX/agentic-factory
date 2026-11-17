@@ -30,6 +30,9 @@ Projet : `~/dev/factory-essai` (bibliothèque Python), lancé depuis une session
 6. **`factory-run` s'arrête trop souvent** : à chaque question ouverte d'un agent, même sur des défauts mineurs. Correction : ne s'arrêter que pour un défaut bloquant, un changement de spec ou d'architecture, un ticket bloqué ou une action irréversible.
 7. **Les phases de fin de fonctionnalité n'ont pas de mécanique** : `current.json` nomme encore le dernier agent de ticket, donc le hook `stop` refuse la fin du security reviewer final, du testeur d'acceptation et de l'intégrateur ; `final-security.md` et `qa-report.md` ne sont commités par rien. Correction : des phases de fonctionnalité dans `next` et `advance` (pointeur courant, garde-fou en lecture seule, commit `final-security`, `qa`, `integration`).
 
+## Corrections apportées (2026-11-17)
+- Écart 7 → ticket 19 (phases de fin de fonctionnalité) ; écart 4 → ticket 21 ; écarts 3 et 5 → ticket 20 ; écarts 1 et 6 → ticket 22 (skill et README).
+
 ## Calibrage de `maxTurns`
 | Agent | Initial | Tours observés | Retenu |
 |---|---|---|---|
