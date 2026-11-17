@@ -2,7 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+
+MAX_CYCLES = 3  # le 3e cycle bloquant bloque le ticket : 2 corrections au plus
+MAX_ATTEMPTS = 3
+
+_AGENTS = {
+    "ready": "factory-test-writer",
+    "tests-fix": "factory-test-writer",
+    "code": "factory-software-engineer",
+    "review": "factory-reviewer",
+    "security-review": "factory-security-reviewer",
+}
+_REVIEW_KIND = {"review": "review", "security-review": "security"}
 
 
 class InvalidTransition(Exception):
@@ -40,8 +52,48 @@ Event = GuardPassed | AttemptFailed | ReviewRead
 
 
 def agent_for(phase: str) -> str | None:
-    raise NotImplementedError
+    """Agent chargé d'une phase active, ou None si la phase n'appelle aucun agent."""
+    return _AGENTS.get(phase)
 
 
 def transition(state: Progress, event: Event) -> Progress:
-    raise NotImplementedError
+    if state.phase not in _AGENTS:
+        raise InvalidTransition(f"aucune transition depuis la phase {state.phase!r}")
+    if isinstance(event, AttemptFailed):
+        return _attempt_failed(state)
+    if isinstance(event, GuardPassed):
+        return _guard_passed(state)
+    return _review_read(state, event)
+
+
+def _attempt_failed(state: Progress) -> Progress:
+    attempts = state.attempts + 1
+    if attempts >= MAX_ATTEMPTS:
+        return replace(state, phase="blocked", attempts=attempts, blocked_reason="attempts")
+    return replace(state, attempts=attempts)
+
+
+def _guard_passed(state: Progress) -> Progress:
+    if state.phase in ("ready", "tests-fix"):
+        return replace(state, phase="code", attempts=0)
+    if state.phase == "code":
+        return replace(state, phase="review", attempts=0)
+    raise InvalidTransition(f"un garde-fou ne fait pas sortir de la phase {state.phase!r}")
+
+
+def _review_read(state: Progress, event: ReviewRead) -> Progress:
+    expected = _REVIEW_KIND.get(state.phase)
+    if expected is None or event.kind != expected:
+        raise InvalidTransition(f"review {event.kind!r} inattendue en phase {state.phase!r}")
+    if event.verdict == "clean":
+        if event.kind == "review" and state.security_boundary:
+            return replace(state, phase="security-review", attempts=0)
+        return replace(state, phase="done", attempts=0)
+    if event.verdict != "blocking":
+        raise InvalidTransition(f"verdict inconnu : {event.verdict!r}")
+    field = "review_cycles" if event.kind == "review" else "security_cycles"
+    cycles = getattr(state, field) + 1
+    if cycles >= MAX_CYCLES:
+        return replace(state, phase="blocked", blocked_reason=field, attempts=0, **{field: cycles})
+    phase = "tests-fix" if event.targets_tests else "code"
+    return replace(state, phase=phase, attempts=0, **{field: cycles})

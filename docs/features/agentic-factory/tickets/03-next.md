@@ -1,6 +1,6 @@
 # 03: `factory next` : l'étape suivante d'une fonctionnalité
 
-Status: ready
+Status: done
 Blocked by: 01
 Spec stories: 56, 60
 Security boundary: no

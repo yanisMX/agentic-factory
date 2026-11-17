@@ -2,8 +2,16 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
+
+from factory.gitops import git_dir
+from factory.machine import agent_for
+from factory.state import load_state
+from factory.tickets import load_tickets
+
+_IN_FLIGHT = ("tests-fix", "code", "review", "security-review")
 
 
 @dataclass(frozen=True)
@@ -21,5 +29,62 @@ class Stop:
     reason: str
 
 
+def feature_dir(project: Path, feature: str) -> Path:
+    return project / "docs" / "features" / feature
+
+
 def next_step(project: Path, feature: str) -> Step | Stop:
-    raise NotImplementedError
+    fdir = feature_dir(project, feature)
+    if not fdir.is_dir():
+        return Stop(f"fonctionnalité introuvable : {fdir}")
+    tickets = load_tickets(fdir)
+    state = load_state(fdir, tickets)
+    phases = {num: rec.progress.phase for num, rec in state.tickets.items()}
+
+    blocked = [num for num, phase in phases.items() if phase == "blocked"]
+    if blocked:
+        return Stop(f"ticket(s) bloqué(s) : {', '.join(blocked)} — décision humaine requise")
+
+    by_num = {t.num: t for t in tickets}
+    chosen = next((n for n, ph in phases.items() if ph in _IN_FLIGHT), None)
+    if chosen is None:
+        chosen = next(
+            (
+                t.num
+                for t in tickets
+                if phases[t.num] == "ready" and all(phases.get(b) == "done" for b in t.blocked_by)
+            ),
+            None,
+        )
+    if chosen is None:
+        if all(phase == "done" for phase in phases.values()):
+            return Stop("fonctionnalité terminée : tous les tickets sont done")
+        return Stop("aucun ticket disponible : dépendances non terminées ou tickets en draft")
+
+    phase = phases[chosen]
+    agent = agent_for(phase)
+    assert agent is not None  # phases choisies : toutes actives
+    step = Step(
+        agent=agent,
+        ticket=chosen,
+        phase=phase,
+        read=_brief(project, fdir, by_num[chosen].path, chosen),
+        red_commit=state.tickets[chosen].red_commit,
+        then=f"factory advance {feature} {chosen}",
+    )
+    _write_current(project, feature, step)
+    return step
+
+
+def _brief(project: Path, fdir: Path, ticket_path: Path, num: str) -> list[str]:
+    paths = [p for p in (fdir / "spec.md", fdir / "architecture.md") if p.exists()]
+    paths.append(ticket_path)
+    paths.extend(sorted((fdir / "reviews").glob(f"{num}-*.md")))
+    return [str(p.relative_to(project)) for p in paths]
+
+
+def _write_current(project: Path, feature: str, step: Step) -> None:
+    target = git_dir(project) / "factory" / "current.json"
+    target.parent.mkdir(exist_ok=True)
+    payload = {"feature": feature, "ticket": step.ticket, "agent": step.agent}
+    target.write_text(json.dumps(payload))

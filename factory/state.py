@@ -1,0 +1,73 @@
+"""État mécanique d'une fonctionnalité (state.json), écrit uniquement par advance."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from factory.machine import Progress
+from factory.tickets import Ticket
+
+STATE_FILE = "state.json"
+
+# Phase initiale d'un ticket absent de state.json, selon son statut.
+_INITIAL_PHASE = {"draft": "draft", "ready": "ready", "done": "done", "blocked": "blocked"}
+
+
+class StateError(Exception):
+    """État de fonctionnalité incohérent."""
+
+
+@dataclass(frozen=True)
+class TicketRecord:
+    progress: Progress
+    red_commit: str | None = None
+    last_commit: str | None = None
+    stash_fingerprint: str | None = None
+
+
+@dataclass
+class FeatureState:
+    feature: str
+    tickets: dict[str, TicketRecord] = field(default_factory=dict)
+
+
+def _record(raw: dict[str, object], ticket: Ticket) -> TicketRecord:
+    def num(key: str) -> int:
+        value = raw.get(key, 0)
+        return value if isinstance(value, int) else 0
+
+    def text(key: str) -> str | None:
+        value = raw.get(key)
+        return value if isinstance(value, str) else None
+
+    progress = Progress(
+        phase=str(raw["phase"]),
+        security_boundary=bool(raw.get("security_boundary", ticket.security_boundary)),
+        review_cycles=num("review_cycles"),
+        security_cycles=num("security_cycles"),
+        attempts=num("attempts"),
+        blocked_reason=text("blocked_reason"),
+    )
+    return TicketRecord(
+        progress, text("red_commit"), text("last_commit"), text("stash_fingerprint")
+    )
+
+
+def load_state(feature_dir: Path, tickets: list[Ticket]) -> FeatureState:
+    """État persistant, complété en mémoire pour les tickets que advance n'a pas encore vus."""
+    path = feature_dir / STATE_FILE
+    raw: dict[str, object] = json.loads(path.read_text()) if path.exists() else {}
+    stored = raw.get("tickets", {})
+    stored_tickets: dict[str, dict[str, object]] = stored if isinstance(stored, dict) else {}
+    state = FeatureState(feature=feature_dir.name)
+    for ticket in tickets:
+        if ticket.num in stored_tickets:
+            state.tickets[ticket.num] = _record(stored_tickets[ticket.num], ticket)
+            continue
+        phase = _INITIAL_PHASE.get(ticket.status)
+        if phase is None:
+            raise StateError(f"ticket {ticket.num} « {ticket.status} » sans état dans {STATE_FILE}")
+        state.tickets[ticket.num] = TicketRecord(Progress(phase, ticket.security_boundary))
+    return state

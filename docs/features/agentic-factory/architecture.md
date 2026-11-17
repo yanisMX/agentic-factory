@@ -256,6 +256,14 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - **ruff exclut `docs/`** : il formaterait sinon les blocs de code des documents.
 - Outils de développement figés par `uv.lock` ; aucune dépendance d'exécution.
 
+**Ticket 03 — `factory next`**
+- `next` **ne modifie pas l'arbre de travail** : sans `state.json`, l'état initial est calculé en mémoire à partir des statuts des tickets ; `advance` l'écrira. Un ticket `in-progress` absent de `state.json` est une incohérence signalée.
+- Le pointeur courant est écrit dans **`.git/factory/current.json`**, hors de l'arbre versionné, pour ne pas fausser le garde-fou « arbre inchangé » des agents en lecture seule.
+- Un ticket `blocked` arrête toute la fonctionnalité (décision humaine requise) ; un ticket en cours passe avant un nouveau ticket.
+- `machine` : `Progress` (phase, cycles, tentatives, raison de blocage) ; événements `GuardPassed`, `AttemptFailed`, `ReviewRead` ; `MAX_CYCLES = 3`, `MAX_ATTEMPTS = 3`. Les commits (`red_commit`, `last_commit`) vivent dans `state.TicketRecord`, hors de la machine.
+- **Friction à trancher au ticket 07** : les tests ont besoin des types d'interface (classes de données, événements) ; la règle 4 interdit au test writer champs et énumérations dans un squelette. Piste : autoriser les classes de données déclarées dans l'architecture, la garantie restant « tout nouveau test est rouge ».
+- `pytest` : `pythonpath = [".", "tests"]` (le projet n'est pas installé).
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.
