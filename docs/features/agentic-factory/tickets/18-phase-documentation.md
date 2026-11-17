@@ -13,10 +13,10 @@ Un ticket de documentation (`Kind: docs`), comme « documenter l'existant », su
 - [ ] Un fichier hors `docs/` modifié pendant ce passage → refus
 - [ ] Passage honnête → commit `factory(NN): docs`, ticket `done`
 - [ ] `init` génère le ticket 01 en `ready` avec `Kind: docs`
-- [ ] Le hook `stop` de l'architecte rejoue ce garde-fou
 
 ## Seams under test
 `machine.transition`, `advance.advance`, `next_step.next_step`, `init`.
 
 ## Notes
+Pas de hook `stop` pour l'architecte : il travaille aussi en phase 2, hors de tout ticket, et le hook refuserait ces passages faute de passage en cours ; la garantie reste `advance`.
 Décision de l'élève du 2026-11-17 (question ouverte du ticket 15, option b).
