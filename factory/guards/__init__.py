@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+READ_ONLY_AGENTS = ("factory-reviewer", "factory-security-reviewer", "factory-acceptance-tester")
+
 
 @dataclass(frozen=True)
 class Verdict:
@@ -22,5 +24,16 @@ class GuardContext:
     allowed_paths: tuple[str, ...] = ()
 
 
+def combine(*verdicts: Verdict) -> Verdict:
+    reasons = [r for v in verdicts for r in v.reasons]
+    return Verdict(ok=all(v.ok for v in verdicts), reasons=reasons)
+
+
 def check(agent: str, ctx: GuardContext) -> Verdict:
-    raise NotImplementedError
+    from factory.guards.common import check_common
+    from factory.guards.read_only import check_read_only
+
+    common = check_common(ctx)
+    if agent in READ_ONLY_AGENTS:
+        return combine(common, check_read_only(ctx))
+    return common

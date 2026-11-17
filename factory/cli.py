@@ -7,7 +7,9 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from factory import __version__
+from factory.guards import GuardContext, check
 from factory.next_step import Step, next_step
+from factory.snapshot import DEFAULT_FACTORY_ROOT
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -17,7 +19,25 @@ def build_parser() -> argparse.ArgumentParser:
     nxt = sub.add_parser("next", help="étape suivante d'une fonctionnalité")
     nxt.add_argument("feature")
     nxt.add_argument("--project", type=Path, default=Path.cwd())
+    grd = sub.add_parser("guard", help="verdict du garde-fou d'un agent, sans effet")
+    grd.add_argument("agent")
+    grd.add_argument("feature")
+    grd.add_argument("ticket")
+    grd.add_argument("--project", type=Path, default=Path.cwd())
+    grd.add_argument("--factory-root", type=Path, default=DEFAULT_FACTORY_ROOT)
     return parser
+
+
+def _print_guard(agent: str, feature: str, ticket: str, project: Path, factory: Path) -> int:
+    ctx = GuardContext(project.resolve(), feature, ticket, agent, factory.resolve())
+    verdict = check(agent, ctx)
+    if verdict.ok:
+        print(f"OK : {agent} sur {feature}/{ticket}")
+        return 0
+    print(f"Refusé : {agent} sur {feature}/{ticket}")
+    for reason in verdict.reasons:
+        print(f"  - {reason}")
+    return 1
 
 
 def _print_next(project: Path, feature: str) -> int:
@@ -40,5 +60,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "next":
         return _print_next(args.project, args.feature)
+    if args.command == "guard":
+        return _print_guard(args.agent, args.feature, args.ticket, args.project, args.factory_root)
     build_parser().print_help()
     return 0

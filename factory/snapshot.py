@@ -1,0 +1,55 @@
+"""Instantané pris par next avant le passage d'un agent, comparé par les garde-fous."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from factory import gitops
+
+DEFAULT_FACTORY_ROOT = Path(__file__).resolve().parent.parent
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    feature: str
+    ticket: str
+    agent: str
+    head: str
+    branch: str
+    stash: str
+    git_meta: str
+    factory_commit: str | None
+
+
+def _path(project: Path) -> Path:
+    return gitops.git_dir(project) / "factory" / "snapshot.json"
+
+
+def factory_commit(factory_root: Path) -> str | None:
+    return gitops.head(factory_root) if gitops.is_repo(factory_root) else None
+
+
+def take(project: Path, feature: str, ticket: str, agent: str, factory_root: Path) -> Snapshot:
+    snap = Snapshot(
+        feature=feature,
+        ticket=ticket,
+        agent=agent,
+        head=gitops.head(project),
+        branch=gitops.branch(project),
+        stash=gitops.stash_fingerprint(project),
+        git_meta=gitops.meta_fingerprint(project),
+        factory_commit=factory_commit(factory_root),
+    )
+    target = _path(project)
+    target.parent.mkdir(exist_ok=True)
+    target.write_text(json.dumps(asdict(snap)))
+    return snap
+
+
+def load(project: Path) -> Snapshot | None:
+    path = _path(project)
+    if not path.exists():
+        return None
+    return Snapshot(**json.loads(path.read_text()))

@@ -1,6 +1,6 @@
 # 04: Garde-fou commun et agents en lecture seule
 
-Status: ready
+Status: done
 Blocked by: 03
 Spec stories: 36, 58, 61
 Security boundary: yes

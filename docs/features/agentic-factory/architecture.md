@@ -264,6 +264,14 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - **Friction à trancher au ticket 07** : les tests ont besoin des types d'interface (classes de données, événements) ; la règle 4 interdit au test writer champs et énumérations dans un squelette. Piste : autoriser les classes de données déclarées dans l'architecture, la garantie restant « tout nouveau test est rouge ».
 - `pytest` : `pythonpath = [".", "tests"]` (le projet n'est pas installé).
 
+**Ticket 04 — garde-fou commun**
+- **L'instantané est pris par `next`** (et non « dernier commit d'`advance` », qui n'existe pas avant le premier passage) : `HEAD`, branche, empreinte du stash, empreinte de la configuration et des hooks Git, commit de l'usine. Stocké dans `.git/factory/snapshot.json`. Nouveau module `snapshot`.
+- L'instantané porte sur un **ticket**, pas sur un agent : la correspondance agent ↔ passage est vérifiée par le hook (`agent_type` contre `current.json`).
+- Racine de l'usine par défaut : le dépôt qui contient le paquet `factory` en cours d'exécution ; une usine non versionnée, avec un nouveau commit ou des modifications non commitées donne toujours un verdict négatif.
+- Les tickets peuvent recevoir des notes pendant un passage ; seules leur ligne `Status:` et leur création sont protégées.
+- Agents en lecture seule : arbre inchangé, sauf `allowed_paths` (le fichier de review ou de QA attendu, fixé au ticket 09).
+- **Risque résiduel** : un agent déterminé, muni d'un shell, peut réécrire `.git/factory/snapshot.json`. Parade partielle : `pre-bash` refusera les commandes visant `.git/` (ticket 10) ; la détection reste celle d'erreurs et de triches ordinaires.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

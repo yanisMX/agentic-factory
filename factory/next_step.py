@@ -6,6 +6,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from factory import snapshot
 from factory.gitops import git_dir
 from factory.machine import agent_for
 from factory.state import load_state
@@ -73,6 +74,7 @@ def next_step(project: Path, feature: str, factory_root: Path | None = None) -> 
         then=f"factory advance {feature} {chosen}",
     )
     _write_current(project, feature, step)
+    snapshot.take(project, feature, chosen, agent, factory_root or snapshot.DEFAULT_FACTORY_ROOT)
     return step
 
 
