@@ -10,8 +10,8 @@ Security boundary: yes
 
 ## Acceptance criteria
 - [ ] Phase `code`, `make check` vert, tests intacts → un commit `factory(NN): green` avec `Factory-Agent`, `Factory-Ticket`, `Factory-Phase`, et le ticket passe en `review`
-- [ ] Un fichier de test modifié depuis le commit rouge → aucun commit, raison affichée
-- [ ] `make check` rouge, y compris un test d'un ticket précédent cassé → aucun commit, raison affichée
+- [ ] Un fichier de test modifié depuis le commit rouge → aucun commit du travail (seul `state.json` est commité pour compter la tentative), raison affichée
+- [ ] `make check` rouge, y compris un test d'un ticket précédent cassé → aucun commit du travail (seul `state.json` est commité pour compter la tentative), raison affichée
 - [ ] Les règles communes du ticket 04 s'appliquent aussi dans `advance`
 - [ ] `state.json` et le statut du ticket sont modifiés dans le même commit que le travail
 - [ ] Une ligne `Status:` modifiée à la main est détectée au passage suivant
