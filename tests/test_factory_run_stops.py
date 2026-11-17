@@ -40,3 +40,9 @@ def test_le_readme_explique_l_usage() -> None:
         "make check",
     ):
         assert expected in readme, expected
+
+
+def test_les_documents_de_plan_sont_commites_avant_la_boucle() -> None:
+    # Ticket 24 : un design.md non commité ferait refuser le premier passage.
+    assert "docs(<feature>): plan" in section("Design")
+    assert "Inside the loop, never commit yourself" in SKILL
