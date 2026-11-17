@@ -1,6 +1,6 @@
 # 07: Vérification des squelettes par AST
 
-Status: ready
+Status: done
 Blocked by: 01
 Spec stories: 27, 37
 Security boundary: no

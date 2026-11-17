@@ -43,6 +43,12 @@ class TestDelta:
     unjustified_markers: list[str] = field(default_factory=list)
 
 
+def is_test_path(path: str) -> bool:
+    """Fichier de test : sous un dossier tests, conftest.py, test_*.py ou *_test.py."""
+    p = PurePosixPath(path)
+    return "tests" in p.parts or p.name == "conftest.py" or is_test_file(path)
+
+
 def is_test_file(path: str) -> bool:
     p = PurePosixPath(path)
     return p.suffix == ".py" and (p.name.startswith("test_") or p.stem.endswith("_test"))

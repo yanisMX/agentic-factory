@@ -2,21 +2,11 @@
 
 from __future__ import annotations
 
-from pathlib import PurePosixPath
-
 from factory import gitops, runner
 from factory.guards import GuardContext, Verdict
+from factory.testdiff import is_test_path
 
 RED_PHASES = ("red", "tests-fix")
-
-
-def is_test_path(path: str) -> bool:
-    p = PurePosixPath(path)
-    return (
-        "tests" in p.parts
-        or p.name == "conftest.py"
-        or (p.suffix == ".py" and (p.name.startswith("test_") or p.stem.endswith("_test")))
-    )
 
 
 def red_reference(ctx: GuardContext) -> str | None:

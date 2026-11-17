@@ -1,15 +1,155 @@
-"""Vérification, par analyse syntaxique, des squelettes écrits par le test writer."""
+"""Vérification, par analyse syntaxique, des squelettes écrits par le test writer.
+
+Permis : docstring de module, imports (y compris sous `if TYPE_CHECKING:`),
+fonctions et méthodes dont le corps est une docstring éventuelle suivie de `...`
+ou de `raise NotImplementedError`, classes d'erreur vides, classes ne contenant
+que des méthodes squelettes. Seul ce qui est ajouté ou modifié depuis la
+référence est jugé.
+"""
 
 from __future__ import annotations
 
+import ast
+import re
 from pathlib import Path
+
+from factory import gitops
+from factory.testdiff import is_test_path
+
+_OUTER_FENCE = re.compile(r"^````.*?^````", re.M | re.S)  # exemples documentés
+_BLOCK = re.compile(r"^```factory-skeleton[ \t]*\n(.*?)^```", re.M | re.S)
+_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
 def declared_skeletons(project: Path, feature: str) -> list[str]:
     """Chemins listés dans le bloc factory-skeleton de l'architecture de la fonctionnalité."""
-    raise NotImplementedError
+    archi = project / "docs" / "features" / feature / "architecture.md"
+    if not archi.exists():
+        return []
+    text = _OUTER_FENCE.sub("", archi.read_text(encoding="utf-8"))
+    paths: list[str] = []
+    for block in _BLOCK.findall(text):
+        for line in block.splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and line not in paths:
+                paths.append(line)
+    return paths
 
 
 def skeleton_violations(project: Path, feature: str, base_ref: str) -> list[str]:
     """Écarts du code source modifié depuis base_ref par rapport aux règles des squelettes."""
-    raise NotImplementedError
+    declared = set(declared_skeletons(project, feature))
+    found: list[str] = []
+    for path in gitops.changed_since(project, base_ref):
+        if is_test_path(path):
+            continue
+        if path not in declared:
+            found.append(f"{path} : hors des tests et des squelettes déclarés")
+            continue
+        current = project / path
+        if not current.exists():
+            found.append(f"{path} : squelette supprimé")
+            continue
+        try:
+            tree = ast.parse(current.read_text(encoding="utf-8"))
+        except SyntaxError as exc:
+            found.append(f"{path} : erreur de syntaxe ligne {exc.lineno}")
+            continue
+        found.extend(
+            f"{path} : {v}" for v in _judge(tree, _parse(gitops.show(project, base_ref, path)))
+        )
+    return found
+
+
+def _parse(source: str | None) -> ast.Module:
+    if source is None:
+        return ast.Module(body=[], type_ignores=[])
+    try:
+        return ast.parse(source)
+    except SyntaxError:
+        return ast.Module(body=[], type_ignores=[])
+
+
+def _judge(tree: ast.Module, base: ast.Module) -> list[str]:
+    base_top = {ast.dump(n) for n in base.body}
+    base_members = {
+        n.name: {ast.dump(m) for m in n.body} for n in base.body if isinstance(n, ast.ClassDef)
+    }
+    found: list[str] = []
+    for index, node in enumerate(tree.body):
+        if index == 0 and _is_docstring(node):
+            continue
+        if _is_import(node) or ast.dump(node) in base_top:
+            continue
+        if isinstance(node, _FUNCTIONS):
+            if not _is_skeleton_body(node.body):
+                found.append(f"fonction {node.name} : corps autre que `...` ou NotImplementedError")
+        elif isinstance(node, ast.ClassDef):
+            found.extend(_judge_class(node, base_members.get(node.name, set())))
+        else:
+            found.append(
+                f"ligne {node.lineno} : instruction de module interdite "
+                "(constante, alias ou effet de bord)"
+            )
+    return found
+
+
+def _judge_class(node: ast.ClassDef, base_members: set[str]) -> list[str]:
+    found: list[str] = []
+    for index, member in enumerate(node.body):
+        if (index == 0 and _is_docstring(member)) or _is_placeholder(member):
+            continue
+        if ast.dump(member) in base_members:
+            continue
+        if isinstance(member, _FUNCTIONS):
+            if not _is_skeleton_body(member.body):
+                found.append(
+                    f"méthode {node.name}.{member.name} : corps autre que `...` "
+                    "ou NotImplementedError"
+                )
+        else:
+            found.append(
+                f"classe {node.name} ligne {member.lineno} : champ, énumération ou "
+                "instruction interdits dans un squelette"
+            )
+    return found
+
+
+def _is_docstring(node: ast.stmt) -> bool:
+    return (
+        isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Constant)
+        and isinstance(node.value.value, str)
+    )
+
+
+def _is_placeholder(node: ast.stmt) -> bool:
+    """`...` ou `pass` dans le corps d'une classe vide."""
+    return isinstance(node, ast.Pass) or (
+        isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Constant)
+        and node.value.value is Ellipsis
+    )
+
+
+def _is_import(node: ast.stmt) -> bool:
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+        return True
+    if isinstance(node, ast.If) and not node.orelse:
+        test = node.test
+        name = test.id if isinstance(test, ast.Name) else getattr(test, "attr", None)
+        return name == "TYPE_CHECKING" and all(_is_import(n) for n in node.body)
+    return False
+
+
+def _is_skeleton_body(body: list[ast.stmt]) -> bool:
+    rest = body[1:] if body and _is_docstring(body[0]) else body
+    if len(rest) != 1:
+        return False
+    stmt = rest[0]
+    if isinstance(stmt, ast.Expr):
+        return isinstance(stmt.value, ast.Constant) and stmt.value.value is Ellipsis
+    if isinstance(stmt, ast.Raise) and stmt.cause is None and stmt.exc is not None:
+        exc = stmt.exc.func if isinstance(stmt.exc, ast.Call) else stmt.exc
+        return isinstance(exc, ast.Name) and exc.id == "NotImplementedError"
+    return False

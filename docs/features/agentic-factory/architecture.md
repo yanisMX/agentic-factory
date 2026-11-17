@@ -285,6 +285,14 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Le plugin `factory.pytest_plugin` est chargé par `-p` avec `PYTHONPATH` pointant vers l'usine ; il écrit un rapport JSON dans `FACTORY_PYTEST_REPORT`. `--continue-on-collection-errors` pour obtenir l'issue des autres tests malgré une erreur de collecte. `runner.run` accepte un `env`.
 - Le type d'exception d'une erreur de collecte est lu dans le texte du rapport pytest (dernière ligne `E   XxxError`), faute d'accès à l'exception elle-même.
 
+**Ticket 07 — squelettes**
+- Les blocs `factory-skeleton` placés dans une clôture à quatre accents graves (exemples documentés) sont ignorés ; plusieurs blocs s'additionnent.
+- Toute modification hors fichiers de test et hors squelettes déclarés est signalée, documentation comprise.
+- Permis en plus de la règle 4 : `pass` ou `...` comme corps de classe vide, imports sous `if TYPE_CHECKING:`. Un alias de type au niveau du module (`Event = A | B`) est une instruction de module, donc refusé.
+- Jugement par nœud AST : un nœud identique à la référence (au niveau du module ou d'un membre de classe de même nom) n'est pas jugé.
+- `is_test_path` déménage dans `testdiff`.
+- **Question ouverte (à trancher avec l'élève)** : la règle 4 interdit au test writer les champs de classes de données et les énumérations, alors que les tests en ont besoin pour s'écrire (constaté aux tickets 03 à 06). Options : (a) l'architecte les déclare et un ticket de préparation les crée avant le rouge ; (b) autoriser les classes de données dont les champs figurent dans l'architecture ; (c) les laisser au software engineer, et les tests du test writer les importent paresseusement. Recommandation : (a), qui garde la règle intacte.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.
