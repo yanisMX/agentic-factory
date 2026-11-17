@@ -355,6 +355,10 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Un refus en phase de fonctionnalité ne crée pas de commit ni ne compte de tentative : le refus s'affiche et le passage est relancé.
 - La fonctionnalité n'est « terminée » qu'après l'intégration (le test du ticket 03 a suivi).
 
+**Ticket 21 — architecture du socle, `Kind`**
+- `init` crée `docs/features/socle/architecture.md` depuis le gabarit de fonctionnalité : le software engineer du ticket 00 y note ses changements (écart 4).
+- Ligne facultative `Kind: feature | tooling | docs` dans un ticket (`feature` par défaut) ; le ticket 00 généré est `tooling`, le 01 `docs`. Lue par les tickets 18 et 20.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

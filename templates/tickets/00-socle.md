@@ -4,6 +4,7 @@ Status: ready
 Blocked by: None
 Spec stories: —
 Security boundary: no
+Kind: tooling
 
 ## What to build
 Le projet reçoit une commande de contrôle unique, `make check`, qui enchaîne les 5 portes de la plus rapide à la plus lente et s'arrête à la première rouge, ses deux parties `make lint` et `make test`, et une CI qui exécute la même commande.

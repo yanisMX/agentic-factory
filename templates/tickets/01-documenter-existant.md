@@ -4,6 +4,7 @@ Status: draft
 Blocked by: 00
 Spec stories: —
 Security boundary: no
+Kind: docs
 
 ## What to build
 `docs/architecture.md` décrit le système tel qu'il est avant la première fonctionnalité : ses 10 sections sont remplies à partir du code.

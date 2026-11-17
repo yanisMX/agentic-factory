@@ -12,6 +12,7 @@ TEMPLATES = DEFAULT_FACTORY_ROOT / "templates"
 BASE_FILES = {
     "docs/architecture.md": "project-architecture.md",
     "docs/standards.md": "project-standards.md",
+    "docs/features/socle/architecture.md": "feature-architecture.md",
     "docs/features/socle/tickets/00-socle.md": "tickets/00-socle.md",
     "Makefile": "Makefile.bootstrap",
 }

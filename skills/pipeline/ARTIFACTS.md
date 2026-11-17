@@ -75,6 +75,7 @@ Status: ready
 Blocked by: NN, NN            ← or "None"
 Spec stories: 3, 4, 7
 Security boundary: yes | no   ← yes adds a security review to the ticket
+Kind: feature | tooling | docs  ← optional, feature by default
 
 ## What to build
 ## Acceptance criteria

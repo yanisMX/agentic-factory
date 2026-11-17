@@ -1,6 +1,6 @@
 # 21: `init` crée l'architecture du socle
 
-Status: ready
+Status: done
 Blocked by: None
 Spec stories: 13
 Security boundary: no

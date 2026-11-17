@@ -46,6 +46,7 @@ def parse_ticket(path: Path) -> Ticket:
         blocked_by=tuple(b.strip() for b in blocked.split(",") if b.strip() not in ("", "None")),
         security_boundary=_field(text, "Security boundary", path, "no").lower() == "yes",
         path=path,
+        kind=_field(text, "Kind", path, "feature").lower(),
     )
 
 
