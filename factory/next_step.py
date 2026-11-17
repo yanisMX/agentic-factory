@@ -8,7 +8,7 @@ from pathlib import Path
 
 from factory import snapshot
 from factory.gitops import git_dir, latest_red
-from factory.machine import FEATURE_AGENTS, agent_for
+from factory.machine import ARCHITECT, ARCHITECT_KINDS, FEATURE_AGENTS, agent_for
 from factory.state import effective_feature_phase, load_state
 from factory.tickets import load_tickets
 
@@ -66,6 +66,8 @@ def next_step(project: Path, feature: str, factory_root: Path | None = None) -> 
 
     phase = phases[chosen]
     agent = agent_for(phase)
+    if by_num[chosen].kind in ARCHITECT_KINDS and phase == "ready":
+        agent, phase = ARCHITECT, by_num[chosen].kind
     assert agent is not None  # phases choisies : toutes actives
     step = Step(
         agent=agent,

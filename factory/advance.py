@@ -8,6 +8,8 @@ from pathlib import Path
 from factory import gitops
 from factory.guards import FINAL, Verdict, build_context, check
 from factory.machine import (
+    ARCHITECT,
+    ARCHITECT_KINDS,
     FEATURE_AGENTS,
     AttemptFailed,
     Event,
@@ -15,6 +17,7 @@ from factory.machine import (
     Progress,
     ReviewRead,
     agent_for,
+    architect_transition,
     next_feature_phase,
     transition,
 )
@@ -39,6 +42,8 @@ _COMMIT_PHASE = {
     "security-review": "security",
 }
 _TITLE = {
+    "docs": "documentation",
+    "prep": "types d'interface",
     "red": "tests nouveaux",
     "tests-fix": "correction des tests",
     "green": "implémentation",
@@ -82,6 +87,10 @@ def advance(
         )
     agent = agent_for(progress.phase)
     label = _COMMIT_PHASE.get(progress.phase)
+    architect = t.kind in ARCHITECT_KINDS and progress.phase == "ready"
+    step = architect_transition if architect else transition
+    if architect:
+        agent, label = ARCHITECT, t.kind
     if agent is None or label is None:
         return AdvanceResult(
             False, progress.phase, [f"advance ne gère pas la phase {progress.phase!r}"]
@@ -94,7 +103,7 @@ def advance(
         verdict, event = _read_review(project, feature, ticket, label, progress)
 
     if not verdict.ok:
-        new = transition(progress, AttemptFailed())
+        new = step(progress, AttemptFailed())
         state.tickets[ticket] = replace(record, progress=new)
         paths = [_rel(project, save_state(fdir, state))]
         if status_for(new.phase) != t.status:
@@ -107,7 +116,7 @@ def advance(
         sha = gitops.commit_paths(project, message, paths)
         return AdvanceResult(False, new.phase, verdict.reasons, sha, message.splitlines()[0])
 
-    new = transition(progress, event)
+    new = step(progress, event)
     state.tickets[ticket] = replace(record, progress=new)
     save_state(fdir, state)
     set_status(t.path, status_for(new.phase))

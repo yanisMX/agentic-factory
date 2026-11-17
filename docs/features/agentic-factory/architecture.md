@@ -364,6 +364,12 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Exemption : ticket `Kind: tooling`. Module `guards/config.py`.
 - Le test writer était déjà borné aux tests et aux squelettes ; la règle ne concerne donc que le software engineer.
 
+**Ticket 18 — tickets de l'architecte (`Kind: docs`)**
+- Un ticket `ready` de type `docs` (ou `prep`, ticket 17) est confié par `next` à `factory-architect`, en phase `docs` ; un seul passage, puis `done` (`machine.architect_transition`). Commit `factory(NN): docs`.
+- Garde-fou (`guards/architect.py`) : règles communes et seuls des documents modifiés (`docs/` ou `*.md`).
+- Pas de hook `stop` pour l'architecte : il travaille aussi en phase 2, hors ticket ; la garantie est `advance`.
+- Le ticket 01 généré par `init` devient `ready` (bloqué par 00) : la fonctionnalité `socle` d'un projet existant peut se terminer.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

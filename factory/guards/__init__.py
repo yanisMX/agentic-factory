@@ -67,6 +67,10 @@ def check(agent: str, ctx: GuardContext) -> Verdict:
         return combine(common, check_read_only(ctx))
     if agent == "factory-software-engineer":
         return combine(common, check_software_engineer(ctx))
+    if agent == "factory-architect":
+        from factory.guards.architect import check_architect
+
+        return combine(common, check_architect(ctx, ticket_kind(ctx)))
     if agent == "factory-integrator":
         from factory.guards.integrator import check_integrator
 
@@ -85,3 +89,13 @@ def current_phase(ctx: GuardContext) -> str:
     fdir = ctx.project / "docs" / "features" / ctx.feature
     record = load_state(fdir, load_tickets(fdir)).tickets.get(ctx.ticket)
     return record.progress.phase if record else "?"
+
+
+def ticket_kind(ctx: GuardContext) -> str:
+    from factory.tickets import load_tickets
+
+    fdir = ctx.project / "docs" / "features" / ctx.feature
+    if not (fdir / "tickets").is_dir():
+        return "feature"
+    found = [t for t in load_tickets(fdir) if t.num == ctx.ticket]
+    return found[0].kind if found else "feature"

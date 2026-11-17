@@ -1,6 +1,6 @@
 # 01: Documenter l'existant
 
-Status: draft
+Status: ready
 Blocked by: 00
 Spec stories: —
 Security boundary: no
@@ -18,4 +18,4 @@ Kind: docs
 Aucun : ticket de documentation, sans code ni test.
 
 ## Notes
-Mené par `factory-architect` depuis le skill `factory-run` (premier passage sur un projet existant), hors du cycle TDD : il reste en `draft` tant que l'usine n'a pas de phase de documentation.
+Ticket `Kind: docs` : `factory next` le confie à `factory-architect` ; son garde-fou n'accepte que des documents modifiés.

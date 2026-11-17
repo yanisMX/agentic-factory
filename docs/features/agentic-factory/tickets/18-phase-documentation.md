@@ -1,6 +1,6 @@
 # 18: Phase « documentation » dans la machine à états
 
-Status: ready
+Status: done
 Blocked by: None
 Spec stories: 11, 12
 Security boundary: no

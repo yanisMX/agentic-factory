@@ -114,3 +114,18 @@ def next_feature_phase(phase: str, accepted: bool) -> str:
     if phase not in order[:-1]:
         raise InvalidTransition(f"aucune transition de fonctionnalité depuis {phase!r}")
     return order[order.index(phase) + 1]
+
+
+ARCHITECT = "factory-architect"
+ARCHITECT_KINDS = ("docs", "prep")  # tickets sans cycle rouge → vert, menés par l'architecte
+
+
+def architect_transition(state: Progress, event: Event) -> Progress:
+    """Ticket de documentation ou de préparation : un seul passage, puis done."""
+    if state.phase != "ready":
+        raise InvalidTransition(f"aucune transition depuis la phase {state.phase!r}")
+    if isinstance(event, AttemptFailed):
+        return _attempt_failed(state)
+    if isinstance(event, GuardPassed):
+        return replace(state, phase="done", attempts=0)
+    raise InvalidTransition("pas de review pour un ticket de l'architecte")
