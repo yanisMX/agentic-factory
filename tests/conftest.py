@@ -60,3 +60,17 @@ def make_project(tmp_path: Path) -> ProjectFactory:
         return project
 
     return _make
+
+
+@pytest.fixture
+def fake_factory(tmp_path: Path) -> Path:
+    """Dépôt d'usine minimal, versionné et propre."""
+    usine = tmp_path / "usine"
+    usine.mkdir()
+    git(usine, "init", "-q", "-b", "main")
+    git(usine, "config", "user.email", "u@example.com")
+    git(usine, "config", "user.name", "Usine")
+    (usine / "guard.py").write_text("OK = True\n")
+    git(usine, "add", "-A")
+    git(usine, "commit", "-q", "-m", "usine")
+    return usine
