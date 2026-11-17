@@ -23,6 +23,8 @@ PROTECTED = (
     "credentials.json",
 )
 LAUNCHER = "agentic-factory-bin/factory-hook"
+# lanceur → module Python exécuté
+LAUNCHERS = {LAUNCHER: "factory.hook", "agentic-factory-bin/factory": "factory"}
 BACKUP_DIR = "agentic-factory-backup"
 
 
@@ -77,7 +79,10 @@ def install(
             target.parent.mkdir(parents=True, exist_ok=True)
             target.symlink_to(source)
 
-    report.actions.extend(_launcher(claude, repo, python or sys.executable, backup, dry_run))
+    for rel, module in LAUNCHERS.items():
+        report.actions.extend(
+            _launcher(claude, rel, module, repo, python or sys.executable, backup, dry_run)
+        )
     return report
 
 
@@ -104,28 +109,34 @@ def is_protected(rel: str) -> bool:
     return False
 
 
-def launcher_text(repo: Path, python: str) -> str:
+def launcher_text(repo: Path, python: str, module: str = "factory.hook") -> str:
     return (
         "#!/bin/sh\n"
         "# Généré par factory install : ne pas modifier à la main.\n"
         f'PYTHONPATH="{repo}${{PYTHONPATH:+:$PYTHONPATH}}"\n'
         "export PYTHONPATH\n"
-        f'exec "{python}" -m factory.hook "$@"\n'
+        f'exec "{python}" -m {module} "$@"\n'
     )
 
 
 def _launcher(
-    claude: Path, repo: Path, python: str, backup: _Backup, dry_run: bool
+    claude: Path,
+    rel: str,
+    module: str,
+    repo: Path,
+    python: str,
+    backup: _Backup,
+    dry_run: bool,
 ) -> list[Action]:
-    target = claude / LAUNCHER
-    text = launcher_text(repo, python)
+    target = claude / rel
+    text = launcher_text(repo, python, module)
     if target.is_file() and not target.is_symlink() and target.read_text() == text:
         return [Action("unchanged", target)]
     actions = []
     if target.exists() or target.is_symlink():
-        actions.append(Action("backup", target, backup.path_for(LAUNCHER)))
+        actions.append(Action("backup", target, backup.path_for(rel)))
         if not dry_run:
-            backup.move(target, LAUNCHER)
+            backup.move(target, rel)
     actions.append(Action("launcher", target))
     if not dry_run:
         target.parent.mkdir(parents=True, exist_ok=True)
