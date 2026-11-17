@@ -33,7 +33,7 @@ def feature_dir(project: Path, feature: str) -> Path:
     return project / "docs" / "features" / feature
 
 
-def next_step(project: Path, feature: str) -> Step | Stop:
+def next_step(project: Path, feature: str, factory_root: Path | None = None) -> Step | Stop:
     fdir = feature_dir(project, feature)
     if not fdir.is_dir():
         return Stop(f"fonctionnalité introuvable : {fdir}")
