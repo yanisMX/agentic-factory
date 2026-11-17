@@ -328,6 +328,13 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - `skills/` est exclu de ruff (code repris, non maintenu ici) ; gitleaks le parcourt.
 - Corrections dans les skills repris : `researcher` → subagent `Explore`, `qa-verifier` → `factory-acceptance-tester`, et `SUBAGENT-FORMAT.md` corrigé (un subagent peut en lancer d'autres ; `disallowedTools: Agent`, `omitClaudeMd`).
 
+**Ticket 13 — agents**
+- **Chaque agent a une liste `tools` explicite** en plus de `disallowedTools` : sans elle, il hériterait des outils MCP de la session (par exemple l'API GitHub, qui permettrait d'écrire ou de pousser sans passer par `pre-bash` ni par l'arbre local). Lecture seule : `Read, Grep, Glob, Bash` ; écriture : avec `Write, Edit`.
+- Conséquence : le testeur d'acceptation n'a pas d'outil de navigateur MCP ; il passe par l'outillage du projet (par exemple Playwright via `Bash`). À revoir au projet d'essai si une interface l'exige.
+- Hooks en frontmatter au format vérifié par le spike : `Stop` sans matcher, `PreToolUse` avec `matcher: Bash`, commande `"$HOME/.claude/agentic-factory-bin/factory-hook" <mode> <agent>`.
+- Consignes en anglais, comme le contrat ; la phrase de garde de la description reste en français (section 2.6).
+- Les agents lisent les standards de l'usine par `~/.claude/agentic-factory/standards.md` (lien posé par `install`).
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

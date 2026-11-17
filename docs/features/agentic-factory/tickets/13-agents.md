@@ -1,6 +1,6 @@
 # 13: Les sept agents `factory-*`
 
-Status: ready
+Status: done
 Blocked by: 02, 10, 12
 Spec stories: 15, 16, 17, 22, 23, 24, 31, 34, 35, 36, 38, 40, 41, 48, 49
 Security boundary: yes
