@@ -73,10 +73,26 @@ def changed_paths(project: Path) -> list[str]:
 
 
 def show_head(project: Path, path: str) -> str | None:
-    try:
-        return git(project, "show", f"HEAD:{path}")
-    except GitError:
-        return None
+    return show(project, "HEAD", path)
+
+
+def show(project: Path, ref: str, path: str) -> str | None:
+    """Contenu de path dans ref, ou None s'il n'y existe pas."""
+    result = subprocess.run(
+        ["git", "show", f"{ref}:{path}"], cwd=project, capture_output=True, text=True, check=False
+    )
+    return result.stdout if result.returncode == 0 else None
+
+
+def files_at(project: Path, ref: str) -> list[str]:
+    return git(project, "ls-tree", "-r", "--name-only", ref).splitlines()
+
+
+def worktree_files(project: Path) -> list[str]:
+    """Fichiers suivis et non suivis (hors ignorés) de l'arbre de travail."""
+    tracked = git(project, "ls-files").splitlines()
+    untracked = git(project, "ls-files", "--others", "--exclude-standard").splitlines()
+    return sorted({p for p in tracked + untracked if p and (project / p).is_file()})
 
 
 def meta_fingerprint(project: Path) -> str:

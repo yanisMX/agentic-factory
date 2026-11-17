@@ -279,6 +279,12 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Avant toute transition, `advance` vérifie que la ligne `Status:` du ticket correspond à la phase de `state.json` ; un écart signale un statut modifié hors d'`advance`.
 - Après un commit d'`advance` (refus compris), un nouveau `next` est nécessaire avant le passage suivant : l'instantané porte sur `HEAD`.
 
+**Ticket 06 — issue des tests**
+- Un test est **nouveau ou modifié** si son empreinte AST (fonction ou méthode de classe `Test*`) diffère de la référence ou n'y existait pas. L'AST ignore commentaires et mise en forme. Limite assumée : un changement de fixture ou d'import au niveau du module ne marque pas les tests qui en dépendent.
+- Une erreur de collecte d'un fichier (import, syntaxe) est un résultat attaché au fichier ; elle compte comme nouvelle si le fichier a changé.
+- Le plugin `factory.pytest_plugin` est chargé par `-p` avec `PYTHONPATH` pointant vers l'usine ; il écrit un rapport JSON dans `FACTORY_PYTEST_REPORT`. `--continue-on-collection-errors` pour obtenir l'issue des autres tests malgré une erreur de collecte. `runner.run` accepte un `env`.
+- Le type d'exception d'une erreur de collecte est lu dans le texte du rapport pytest (dernière ligne `E   XxxError`), faute d'accès à l'exception elle-même.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

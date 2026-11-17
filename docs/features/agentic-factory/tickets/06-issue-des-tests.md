@@ -1,6 +1,6 @@
 # 06: Repérage des nouveaux tests et de leur issue
 
-Status: ready
+Status: done
 Blocked by: 01
 Spec stories: 28, 62
 Security boundary: no
