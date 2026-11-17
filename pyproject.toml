@@ -31,6 +31,7 @@ files = ["factory", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = [".", "tests"]
 
 [tool.importlinter]
 root_package = "factory"

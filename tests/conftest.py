@@ -1,0 +1,62 @@
+"""Fixtures communes : projets Git temporaires avec une fonctionnalité et ses tickets."""
+
+from __future__ import annotations
+
+import subprocess
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+
+def git(cwd: Path, *args: str) -> str:
+    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True)
+    return result.stdout.strip()
+
+
+@dataclass(frozen=True)
+class T:
+    """Description compacte d'un ticket de test."""
+
+    num: str
+    status: str = "ready"
+    blocked_by: str = "None"
+    security: str = "no"
+
+
+def write_ticket(feature_dir: Path, t: T) -> None:
+    tickets = feature_dir / "tickets"
+    tickets.mkdir(parents=True, exist_ok=True)
+    (tickets / f"{t.num}-ticket.md").write_text(
+        f"# {t.num}: Ticket {t.num}\n\n"
+        f"Status: {t.status}\n"
+        f"Blocked by: {t.blocked_by}\n"
+        f"Spec stories: 1\n"
+        f"Security boundary: {t.security}\n\n"
+        "## What to build\nQuelque chose.\n"
+    )
+
+
+ProjectFactory = Callable[..., Path]
+
+
+@pytest.fixture
+def make_project(tmp_path: Path) -> ProjectFactory:
+    def _make(*tickets: T, feature: str = "demo") -> Path:
+        project = tmp_path / "projet"
+        project.mkdir()
+        git(project, "init", "-q", "-b", "main")
+        git(project, "config", "user.email", "test@example.com")
+        git(project, "config", "user.name", "Test")
+        feature_dir = project / "docs" / "features" / feature
+        feature_dir.mkdir(parents=True)
+        (feature_dir / "spec.md").write_text("# Spec\n")
+        (feature_dir / "architecture.md").write_text("# Architecture\n")
+        for t in tickets:
+            write_ticket(feature_dir, t)
+        git(project, "add", "-A")
+        git(project, "commit", "-q", "-m", "init")
+        return project
+
+    return _make
