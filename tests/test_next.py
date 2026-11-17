@@ -73,7 +73,14 @@ def test_le_brief_ne_contient_que_des_chemins_et_la_commande_suivante(
 
 
 def test_tout_est_termine(make_project: ProjectFactory) -> None:
+    # Ticket 19 : la fonctionnalité n'est terminée qu'après sa phase d'intégration.
     project = make_project(T("01", status="done"))
+    path = project / "docs" / "features" / "demo" / "state.json"
+    path.write_text(
+        json.dumps(
+            {"feature": "demo", "feature_phase": "done", "tickets": {"01": {"phase": "done"}}}
+        )
+    )
     stop = next_step(project, "demo")
     assert isinstance(stop, Stop) and "terminé" in stop.reason
 

@@ -97,3 +97,15 @@ def _review_read(state: Progress, event: ReviewRead) -> Progress:
         return replace(state, phase="blocked", blocked_reason=field, attempts=0, **{field: cycles})
     phase = "tests-fix" if event.targets_tests else "code"
     return replace(state, phase=phase, attempts=0, **{field: cycles})
+
+
+FEATURE_AGENTS = {
+    "final-security": "factory-security-reviewer",
+    "acceptance": "factory-acceptance-tester",
+    "integration": "factory-integrator",
+}
+
+
+def next_feature_phase(phase: str, accepted: bool) -> str:
+    """Phase de fonctionnalité suivante : verdict accepté, ou attente d'un nouveau ticket."""
+    raise NotImplementedError
