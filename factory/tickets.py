@@ -51,3 +51,11 @@ def parse_ticket(path: Path) -> Ticket:
 def load_tickets(feature_dir: Path) -> list[Ticket]:
     files = sorted((feature_dir / "tickets").glob("*.md"))
     return sorted((parse_ticket(f) for f in files), key=lambda t: t.num)
+
+
+def set_status(path: Path, status: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    new, count = re.subn(r"^Status:.*$", f"Status: {status}", text, count=1, flags=re.M)
+    if count != 1:
+        raise TicketFormatError(f"{path.name} : ligne Status absente")
+    path.write_text(new, encoding="utf-8")

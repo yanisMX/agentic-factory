@@ -272,6 +272,13 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Agents en lecture seule : arbre inchangé, sauf `allowed_paths` (le fichier de review ou de QA attendu, fixé au ticket 09).
 - **Risque résiduel** : un agent déterminé, muni d'un shell, peut réécrire `.git/factory/snapshot.json`. Parade partielle : `pre-bash` refusera les commandes visant `.git/` (ticket 10) ; la détection reste celle d'erreurs et de triches ordinaires.
 
+**Ticket 05 — `advance` (commit vert)**
+- **Refus = commit de suivi** contenant seulement `state.json` (et le ticket si son statut change), phase `attempt-<n>` ou `blocked`. Le travail refusé reste dans l'arbre pour la tentative suivante ; l'historique montre aussi les refus.
+- **Le commit rouge n'est pas stocké** : il est retrouvé dans l'historique par ses lignes de pied (`Factory-Ticket`, `Factory-Phase: red` ou `tests-fix-*`). `advance` ne peut pas inscrire dans `state.json` le hash du commit qu'il est en train de créer.
+- Fichier de test : tout chemin sous un dossier `tests`, `conftest.py`, `test_*.py`, `*_test.py`.
+- Avant toute transition, `advance` vérifie que la ligne `Status:` du ticket correspond à la phase de `state.json` ; un écart signale un statut modifié hors d'`advance`.
+- Après un commit d'`advance` (refus compris), un nouveau `next` est nécessaire avant le passage suivant : l'instantané porte sur `HEAD`.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

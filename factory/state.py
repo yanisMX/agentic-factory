@@ -71,3 +71,29 @@ def load_state(feature_dir: Path, tickets: list[Ticket]) -> FeatureState:
             raise StateError(f"ticket {ticket.num} « {ticket.status} » sans état dans {STATE_FILE}")
         state.tickets[ticket.num] = TicketRecord(Progress(phase, ticket.security_boundary))
     return state
+
+
+def status_for(phase: str) -> str:
+    """Statut lisible du ticket correspondant à une phase."""
+    return phase if phase in ("draft", "ready", "done", "blocked") else "in-progress"
+
+
+def save_state(feature_dir: Path, state: FeatureState) -> Path:
+    tickets: dict[str, dict[str, object]] = {}
+    for num, rec in sorted(state.tickets.items()):
+        p = rec.progress
+        entry: dict[str, object] = {
+            "phase": p.phase,
+            "security_boundary": p.security_boundary,
+            "review_cycles": p.review_cycles,
+            "security_cycles": p.security_cycles,
+            "attempts": p.attempts,
+        }
+        if p.blocked_reason:
+            entry["blocked_reason"] = p.blocked_reason
+        if rec.red_commit:
+            entry["red_commit"] = rec.red_commit
+        tickets[num] = entry
+    path = feature_dir / STATE_FILE
+    path.write_text(json.dumps({"feature": state.feature, "tickets": tickets}, indent=2) + "\n")
+    return path

@@ -11,9 +11,9 @@ class GitError(Exception):
     """Une commande git a échoué."""
 
 
-def git(project: Path, *args: str) -> str:
+def git(project: Path, *args: str, stdin: str | None = None) -> str:
     result = subprocess.run(
-        ["git", *args], cwd=project, capture_output=True, text=True, check=False
+        ["git", *args], cwd=project, input=stdin, capture_output=True, text=True, check=False
     )
     if result.returncode != 0:
         raise GitError(f"git {' '.join(args)} : {result.stderr.strip()}")
@@ -89,6 +89,41 @@ def meta_fingerprint(project: Path) -> str:
             if hook.is_file():
                 parts.append(f"{hook.name}\n{hook.read_text(errors='replace')}")
     return _sha("\n--\n".join(parts))
+
+
+def changed_since(project: Path, ref: str) -> list[str]:
+    """Chemins qui diffèrent de ref dans l'arbre de travail, fichiers non suivis compris."""
+    tracked = git(project, "diff", "--name-only", ref).splitlines()
+    untracked = git(project, "ls-files", "--others", "--exclude-standard").splitlines()
+    return sorted({p for p in tracked + untracked if p})
+
+
+def commit_all(project: Path, message: str) -> str:
+    git(project, "add", "-A")
+    git(project, "commit", "-q", "-F", "-", stdin=message)
+    return head(project)
+
+
+def commit_paths(project: Path, message: str, paths: list[str]) -> str:
+    git(project, "add", "--", *paths)
+    git(project, "commit", "-q", "-F", "-", "--", *paths, stdin=message)
+    return head(project)
+
+
+def factory_commits(project: Path, ticket: str, limit: int = 500) -> list[tuple[str, str]]:
+    """(sha, phase) des commits d'advance pour un ticket, du plus récent au plus ancien."""
+    log = git(project, "log", f"-n{limit}", "--format=%H%x00%B%x1e")
+    found = []
+    for entry in log.split("\x1e"):
+        if "\x00" not in entry:
+            continue
+        sha, body = entry.strip().split("\x00", 1)
+        trailers = dict(
+            line.split(": ", 1) for line in body.splitlines() if line.startswith("Factory-")
+        )
+        if trailers.get("Factory-Ticket") == ticket and "Factory-Phase" in trailers:
+            found.append((sha, trailers["Factory-Phase"]))
+    return found
 
 
 def _sha(text: str) -> str:

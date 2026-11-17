@@ -1,6 +1,6 @@
 # 05: `factory advance` : garde-fou du software engineer et commit vert
 
-Status: ready
+Status: done
 Blocked by: 04
 Spec stories: 21, 29, 30, 60
 Security boundary: yes

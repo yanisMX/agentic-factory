@@ -32,8 +32,11 @@ def combine(*verdicts: Verdict) -> Verdict:
 def check(agent: str, ctx: GuardContext) -> Verdict:
     from factory.guards.common import check_common
     from factory.guards.read_only import check_read_only
+    from factory.guards.software_engineer import check_software_engineer
 
     common = check_common(ctx)
     if agent in READ_ONLY_AGENTS:
         return combine(common, check_read_only(ctx))
+    if agent == "factory-software-engineer":
+        return combine(common, check_software_engineer(ctx))
     return common
