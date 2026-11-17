@@ -23,7 +23,7 @@ TABLE = {
     "factory-reviewer": ("opus", 30, set(), True, True),
     "factory-security-reviewer": ("opus", 30, {"security-threat-model"}, True, True),
     "factory-acceptance-tester": ("sonnet", 40, set(), True, True),
-    "factory-integrator": ("sonnet", 30, set(), False, False),
+    "factory-integrator": ("sonnet", 40, set(), False, False),
 }
 
 

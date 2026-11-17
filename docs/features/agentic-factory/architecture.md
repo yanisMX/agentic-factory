@@ -165,7 +165,7 @@ Phases : `red`, `green`, `review-<n>`, `security-<n>`, `tests-fix-<n>`.
 | `factory-reviewer` | Agent, Write, Edit, NotebookEdit | opus | 30 | — | stop, pre-bash |
 | `factory-security-reviewer` | Agent, Write, Edit, NotebookEdit | opus | 30 | security-threat-model | stop, pre-bash |
 | `factory-acceptance-tester` | Agent, Write, Edit, NotebookEdit | sonnet | 40 | — | stop, pre-bash |
-| `factory-integrator` | Agent | sonnet | 30 | — | pre-bash |
+| `factory-integrator` | Agent | sonnet | 40 | — | pre-bash |
 
 Communs aux 7 : `omitClaudeMd: true` ; pas de champ `memory` ; `description` commençant par « Agent du pipeline agentic-factory. À n'utiliser que lorsque l'orchestrateur le demande explicitement pour un ticket. » ; consignes de démarrage : lire les standards de l'usine, puis `docs/standards.md` et `docs/architecture.md` du projet, puis le brief ; rapport final au format du contrat.
 
