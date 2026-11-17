@@ -56,3 +56,8 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 **Pourquoi :** un test rouge non formaté oblige l'ingénieur à choisir entre toucher un test protégé et affaiblir la configuration du formateur.
 **Comment l'appliquer :** le test writer lance le formateur du projet (`make format`) sur ses tests avant de rendre la main ; le commit rouge passe `ruff format --check`.
 **Source :** rétrospective du socle de kanban-agent, 2026-11-17 (ticket 00, line-length passée à 105).
+
+### F-012 — Toucher une porte de contrôle, c'est un ticket tooling   [hard]
+**Pourquoi :** le garde-fou refuse tout changement de configuration des contrôles dans un ticket `code` ; un ticket mal typé brûle des tentatives pour rien.
+**Comment l'appliquer :** tout ticket qui modifie `.gitleaks.toml`, une section `[tool.*]`, le Makefile ou la CI est `Kind: tooling`, même s'il contient aussi un correctif de code ; cela vaut pour l'architecte, `to-tickets` et l'orchestrateur sur `needs-ticket`.
+**Source :** rétrospective du socle de kanban-agent, 2026-11-17 (ticket 02, passage refusé).
