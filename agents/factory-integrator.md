@@ -4,7 +4,7 @@ description: Agent du pipeline agentic-factory. À n'utiliser que lorsque l'orch
 tools: Read, Grep, Glob, Write, Edit, Bash
 disallowedTools: Agent
 model: sonnet
-maxTurns: 30
+maxTurns: 40
 omitClaudeMd: true
 hooks:
   PreToolUse:
