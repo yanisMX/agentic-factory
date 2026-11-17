@@ -21,6 +21,7 @@ class Ticket:
     blocked_by: tuple[str, ...]
     security_boundary: bool
     path: Path
+    kind: str = "feature"
 
 
 def _field(text: str, name: str, path: Path, default: str | None = None) -> str:
