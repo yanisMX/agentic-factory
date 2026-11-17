@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from factory import gitops
 from factory.machine import Progress
 from factory.state import FeatureState
 
@@ -48,13 +49,33 @@ def reviews_dir(project: Path, feature: str) -> Path:
 
 
 def expected_review(project: Path, feature: str, ticket: str, progress: Progress) -> Path | None:
-    """Fichier que l'agent de review de la phase courante doit écrire."""
+    """Fichier que l'agent de review de la phase courante doit écrire.
+
+    Numéroté d'après les passages déjà commités, pas d'après le compteur de
+    blocages : une review propre compte aussi (écart 13 du projet d'essai).
+    """
+    n = review_number(project, ticket, progress)
     if progress.phase == "review":
-        return reviews_dir(project, feature) / f"{ticket}-{progress.review_cycles + 1}.md"
+        return reviews_dir(project, feature) / f"{ticket}-{n}.md"
     if progress.phase == "security-review":
-        name = f"{ticket}-security-{progress.security_cycles + 1}.md"
-        return reviews_dir(project, feature) / name
+        return reviews_dir(project, feature) / f"{ticket}-security-{n}.md"
     return None
+
+
+def review_number(project: Path, ticket: str, progress: Progress) -> int:
+    """Numéro du prochain passage de review (ou de sécurité) du ticket.
+
+    Passages déjà commités, au moins égal au compteur de blocages : chaque
+    review bloquante est aussi un passage.
+    """
+    if progress.phase == "review":
+        prefix, blocked = "review-", progress.review_cycles
+    elif progress.phase == "security-review":
+        prefix, blocked = "security-", progress.security_cycles
+    else:
+        return 0
+    done = sum(1 for _, ph in gitops.factory_commits(project, ticket) if ph.startswith(prefix))
+    return max(done, blocked) + 1
 
 
 def parse_review(path: Path) -> Review:

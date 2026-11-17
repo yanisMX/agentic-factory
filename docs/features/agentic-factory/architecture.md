@@ -379,6 +379,9 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - L'orchestrateur écrit le verdict de l'intégrateur dans `integration-report.md` (puis `integration-report-<n>.md`), `Status: ready | blocked`, exigé et lu par `advance` (`reviews.parse_integration`). `blocked` → `needs-ticket`, comme la sécurité finale et l'acceptation. Compteur `integration_cycles`, commits `integration-<n>`.
 - Une CI illisible faute de remote est une note, pas un `blocked` (consigne de l'agent).
 
+**Ticket 25 — numéro de review (écart 13)**
+- Le fichier attendu et l'étiquette de commit d'une review sont numérotés d'après les passages déjà commités (`review-<n>`, `security-<n>` dans les lignes de pied), au moins égal au compteur de blocages (`reviews.review_number`). Le compteur `review_cycles` ne sert plus qu'à la limite de 3 reviews bloquantes.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

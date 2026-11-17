@@ -1,6 +1,6 @@
 # 25: Numéro du fichier de review indépendant du compteur de blocages
 
-Status: ready
+Status: done
 Blocked by: 10
 Security boundary: no
 

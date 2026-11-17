@@ -29,6 +29,7 @@ from factory.reviews import (
     parse_integration,
     parse_qa,
     parse_review,
+    review_number,
 )
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 from factory.state import effective_feature_phase, load_state, save_state, status_for
@@ -126,10 +127,8 @@ def advance(
     if label == "tests-fix":
         done = sum(1 for _, ph in gitops.factory_commits(project, ticket) if ph.startswith(label))
         label = f"tests-fix-{done + 1}"
-    elif label == "review":
-        label = f"review-{progress.review_cycles + 1}"
-    elif label == "security":
-        label = f"security-{progress.security_cycles + 1}"
+    elif label in ("review", "security"):
+        label = f"{label}-{review_number(project, ticket, progress)}"
     if isinstance(event, ReviewRead):
         body = f"Verdict : {event.verdict} → phase {new.phase}."
     message = _message(ticket, label, title, body, agent)
