@@ -38,7 +38,7 @@ agentic-factory/
 │   └── install.py            liens, sauvegardes, idempotence
 ├── agents/                   factory-*.md (7 agents)
 ├── skills/                   skills existants + security-threat-model + factory-run
-├── pipeline/ARTIFACTS.md     contrat
+├── skills/pipeline/ARTIFACTS.md  contrat (voir section 5, ticket 12)
 ├── standards.md              standards de l'usine
 ├── templates/                architecture projet et fonctionnalité, standards projet, tickets 00 et 01, CI, Makefile, pyproject
 ├── tests/                    tests de l'usine
@@ -320,6 +320,13 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Le dossier de sauvegarde horodaté n'est créé que s'il sert ; suffixe `-n` si l'horodatage existe déjà.
 - `install.sh` passe par `uv run` si `uv` est présent, sinon `python3`. Option `--home` pour viser un dossier factice.
 - Les liens orphelins (élément retiré du dépôt) ne sont pas nettoyés : à traiter si le besoin apparaît.
+
+**Ticket 12 — contrat, standards, sécurité**
+- **Le contrat est dans `skills/pipeline/ARTIFACTS.md`**, pas dans `pipeline/` à la racine : les skills y renvoient par `../pipeline/ARTIFACTS.md`, et un lien symbolique se résout physiquement dans le dépôt. `install` le lie comme les autres skills.
+- Contrat et skills en anglais (lus par les agents, cohérents avec les skills repris) ; standards en français (validés par l'élève).
+- Les agents en lecture seule rendent leurs constats dans leur rapport ; la session principale les recopie dans le fichier de review attendu, puis lance `advance` (qui autorise précisément ce fichier, ticket 09).
+- `skills/` est exclu de ruff (code repris, non maintenu ici) ; gitleaks le parcourt.
+- Corrections dans les skills repris : `researcher` → subagent `Explore`, `qa-verifier` → `factory-acceptance-tester`, et `SUBAGENT-FORMAT.md` corrigé (un subagent peut en lancer d'autres ; `disallowedTools: Agent`, `omitClaudeMd`).
 
 ## 6. Questions ouvertes
 

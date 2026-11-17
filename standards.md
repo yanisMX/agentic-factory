@@ -1,0 +1,53 @@
+# Standards de l'usine
+
+Règles communes à tous les projets construits par l'usine. Chaque agent les lit au démarrage, avant les standards du projet. Moins de 100 lignes : une règle n'entre qu'avec l'accord de l'utilisateur, à la rétrospective.
+
+### F-001 — Un bug = un test de régression d'abord   [hard]
+**Pourquoi :** un bug corrigé sans test revient ; le test prouve la correction et la garde.
+**Comment l'appliquer :** le test qui reproduit le bug est écrit et commité rouge avant le correctif, par le test writer.
+**Source :** spec agentic-factory, conception du 2026-11-17.
+
+### F-002 — Ne jamais affaiblir un test   [hard]
+**Pourquoi :** un test assoupli pour passer ne protège plus rien, et le cycle rouge → vert perd son sens.
+**Comment l'appliquer :** pas d'assertion retirée ou relâchée, pas de `skip`, pas de test supprimé pour rendre vert. Un test faux se corrige en phase `tests-fix`, sur demande d'une review.
+**Source :** spec agentic-factory, conception du 2026-11-17.
+
+### F-003 — Pas de seuil de couverture   [soft]
+**Pourquoi :** un pourcentage pousse à des tests qui exécutent le code sans rien vérifier.
+**Comment l'appliquer :** le reviewer juge si chaque critère d'acceptation et chaque cas limite est vérifié ; aucun outil ne bloque sur un taux.
+**Source :** spec agentic-factory, conception du 2026-11-17.
+
+### F-004 — Tester le comportement observable, par les seams de l'architecture   [hard]
+**Pourquoi :** un test lié aux détails internes casse à chaque refactorisation et ne dit rien du besoin.
+**Comment l'appliquer :** les tests passent par les interfaces publiques nommées dans « Seams under test » ; pas de test de fonction privée.
+**Source :** skill tdd ; spec agentic-factory.
+
+### F-005 — Aucun commit par un agent   [hard]
+**Pourquoi :** le commit est la preuve que le garde-fou a validé le passage ; un agent qui commite efface cette preuve.
+**Comment l'appliquer :** les agents laissent leur travail dans l'arbre ; seul `factory advance` commite.
+**Source :** règles mécaniques de la spec, validées le 2026-11-17.
+
+### F-006 — Cœur pur, adaptateurs minces   [hard]
+**Pourquoi :** un cœur sans entrée-sortie se teste vite et sans mock ; les adaptateurs restent remplaçables.
+**Comment l'appliquer :** la logique métier n'importe ni réseau, ni fichier, ni processus ; un contrat d'imports le vérifie.
+**Source :** architecture agentic-factory (architecture hexagonale).
+
+### F-007 — L'identité vient de la connexion, jamais d'un argument   [hard]
+**Pourquoi :** un identifiant passé en paramètre peut être choisi par l'appelant, donc usurpé.
+**Comment l'appliquer :** l'utilisateur ou l'agent courant est déduit du jeton, de la session ou du processus, jamais d'un champ de requête.
+**Source :** spec du Kanban agentique, 2026-11-17.
+
+### F-008 — Aucun secret dans le dépôt   [hard]
+**Pourquoi :** un secret commité reste dans l'historique et doit être révoqué.
+**Comment l'appliquer :** secrets dans `.env` ignoré par Git ; gitleaks fait partie de `make check`.
+**Source :** spec agentic-factory.
+
+### F-009 — L'architecture suit le code   [hard]
+**Pourquoi :** une architecture périmée induit en erreur chaque agent qui la lit au démarrage.
+**Comment l'appliquer :** tout écart entre le code et `architecture.md` est noté dans sa section « Changements d'architecture » dans le même commit.
+**Source :** conception du 2026-11-17 (workflow du software engineer).
+
+### F-010 — Un test vert d'avance est justifié   [hard]
+**Pourquoi :** un nouveau test vert ne prouve pas qu'il teste quelque chose.
+**Comment l'appliquer :** marqueur `factory_green_ok(reason=...)` obligatoire ; le reviewer valide la raison.
+**Source :** règles mécaniques de la spec, règle 5.

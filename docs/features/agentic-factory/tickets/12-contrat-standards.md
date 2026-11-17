@@ -1,6 +1,6 @@
 # 12: Contrat, standards de l'usine et skill de sécurité
 
-Status: ready
+Status: done
 Blocked by: 01
 Spec stories: 12, 13, 22, 25, 45, 50, 51, 59
 Security boundary: no
