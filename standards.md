@@ -71,3 +71,8 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 **Pourquoi :** un adaptateur (API, outil MCP, CLI) peut convertir une valeur avant le cœur ; des tests du cœur verts ne prouvent pas que la vraie porte d'entrée refuse.
 **Comment l'appliquer :** tout critère qui refuse une entrée a au moins un test qui passe par l'entrée exposée de la fonctionnalité, en plus du test du cœur ; l'architecte nomme ce seam dans le ticket.
 **Source :** rétrospective du durcissement de kanban-agent, 2026-11-18 (revue 02-3 : le SDK MCP convertissait `True` en `1.0`).
+
+### F-015 — Un test rouge qui attend un refus échoue sur une assertion   [hard]
+**Pourquoi :** `pytest.raises` échoue sur `Failed`, que le garde-fou refuse comme raison rouge ; chaque test réécrit coûte une tentative.
+**Comment l'appliquer :** pour attendre une exception dans un test rouge, le test writer utilise un `try/except` suivi d'un `raise AssertionError(...)`, ou un petit helper qui fait de même ; pas de `pytest.raises` dans un test rouge.
+**Source :** rétrospective du durcissement de kanban-agent, 2026-11-18 (2 refus au ticket 02).
