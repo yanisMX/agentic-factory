@@ -34,7 +34,7 @@ class InstallRefused(Exception):
 
 @dataclass(frozen=True)
 class Action:
-    kind: str  # link, backup, unchanged, launcher, skipped
+    kind: str  # link, backup, unchanged, launcher, skipped, unlink
     target: Path
     source: Path | None = None
 
@@ -79,6 +79,7 @@ def install(
             target.parent.mkdir(parents=True, exist_ok=True)
             target.symlink_to(source)
 
+    report.actions.extend(_stale_agent_links(claude, repo, dry_run))
     for rel, module in LAUNCHERS.items():
         report.actions.extend(
             _launcher(claude, rel, module, repo, python or sys.executable, backup, dry_run)
@@ -98,6 +99,30 @@ def plan(repo: Path) -> list[tuple[str, Path]]:
     if (repo / "pipeline").is_dir():
         links.append(("skills/pipeline", repo / "pipeline"))
     return links
+
+
+def _stale_agent_links(claude: Path, repo: Path, dry_run: bool) -> list[Action]:
+    """Liens de ~/.claude/agents vers un agent que l'usine ne fournit plus (agent supprimé).
+
+    Seuls les liens qui visent le dossier agents/ de l'usine sont retirés : un agent
+    personnel, ou un lien vers ailleurs, n'est jamais touché.
+    """
+    agents = claude / "agents"
+    if not agents.is_dir():
+        return []
+    ours = (repo / "agents").resolve()
+    actions = []
+    for link in sorted(agents.glob("*.md")):
+        if not link.is_symlink():
+            continue
+        target = Path(os.readlink(link))
+        target = target if target.is_absolute() else link.parent / target
+        if target.parent.resolve() != ours or target.exists():
+            continue
+        actions.append(Action("unlink", link, target))
+        if not dry_run:
+            link.unlink()
+    return actions
 
 
 def is_protected(rel: str) -> bool:

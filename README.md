@@ -10,8 +10,8 @@ Un agent seul qui « écrit le code et les tests » peut affaiblir un test pour 
 
 | Règle | Comment elle est garantie |
 |---|---|
-| Les tests sont écrits avant le code | Le test writer n'écrit que des tests et des squelettes vérifiés par analyse syntaxique ; ses nouveaux tests doivent échouer sur `AssertionError` ou `NotImplementedError` |
-| Le code ne triche pas sur les tests | Le software engineer ne peut modifier ni un test du commit rouge, ni la configuration des contrôles |
+| Les tests sont écrits avant le code | À l'étape « tests », le développeur n'écrit que des tests et des squelettes vérifiés par analyse syntaxique ; ses nouveaux tests doivent échouer sur `AssertionError` ou `NotImplementedError` |
+| Le code ne triche pas sur les tests | À l'étape « code », le même développeur, repris après le commit rouge, ne peut modifier ni un test du commit rouge, ni la configuration des contrôles |
 | Aucun agent ne commite | Seul `factory advance` commite, après le garde-fou ; un instantané détecte commit, reset, stash ou changement de branche |
 | Les reviewers ne modifient rien | Arbre de travail inchangé, vérifié après chaque passage |
 | Les boucles s'arrêtent | 3 passages refusés ou 3 reviews bloquantes → ticket `blocked`, décision humaine |
@@ -49,7 +49,13 @@ Dans Claude Code :
 
 ## Agents
 
-`factory-architect`, `factory-test-writer`, `factory-software-engineer`, `factory-reviewer`, `factory-security-reviewer`, `factory-acceptance-tester`, `factory-integrator`. Le contrat commun est dans `skills/pipeline/ARTIFACTS.md`.
+`factory-architect`, `factory-developer`, `factory-reviewer`, `factory-security-reviewer`, `factory-acceptance-tester`, `factory-integrator`. Le contrat commun est dans `skills/pipeline/ARTIFACTS.md`.
+
+Le développeur travaille en deux étapes sur un même ticket : les tests rouges, puis, repris par l'orchestrateur (SendMessage) après le commit rouge, le code. Il garde ainsi le contexte du ticket, et le garde-fou de chaque étape reste celui de la phase. Après une review bloquante, l'orchestrateur lance un développeur neuf.
+
+## Mesurer
+
+`factory advance <fonctionnalité> <ticket> --tokens N --duration-ms N` inscrit l'usage du passage dans son commit. `factory stats <fonctionnalité>` en tire, par agent et au total : les passages, les passages refusés, les jetons et la durée. Une valeur absente est comptée « inconnue », jamais 0. On compare une fonctionnalité à une autre en ne changeant qu'une chose à la fois.
 
 ## Développement de l'usine
 

@@ -126,10 +126,8 @@ def commit_paths(project: Path, message: str, paths: list[str]) -> str:
     return head(project)
 
 
-def factory_commits(
-    project: Path, feature: str, ticket: str, limit: int = 500
-) -> list[tuple[str, str]]:
-    """(sha, phase) des commits d'advance d'un ticket de la fonctionnalité, récents d'abord.
+def feature_commits(project: Path, feature: str, limit: int = 500) -> list[dict[str, str]]:
+    """Lignes `Factory-*` (plus `sha`) des commits d'advance de la fonctionnalité, récents d'abord.
 
     Un commit porte sa fonctionnalité dans `Factory-Feature`. Un ancien commit, sans
     cette ligne, appartient à la fonctionnalité dont il a modifié le state.json : advance
@@ -145,7 +143,7 @@ def factory_commits(
         trailers = dict(
             line.split(": ", 1) for line in body.splitlines() if line.startswith("Factory-")
         )
-        if trailers.get("Factory-Ticket") != ticket or "Factory-Phase" not in trailers:
+        if "Factory-Phase" not in trailers or "Factory-Ticket" not in trailers:
             continue
         if "Factory-Feature" in trailers:
             if trailers["Factory-Feature"] != feature:
@@ -155,8 +153,19 @@ def factory_commits(
                 legacy = _commits_touching(project, f"docs/features/{feature}/state.json", limit)
             if sha not in legacy:
                 continue
-        found.append((sha, trailers["Factory-Phase"]))
+        found.append({**trailers, "sha": sha})
     return found
+
+
+def factory_commits(
+    project: Path, feature: str, ticket: str, limit: int = 500
+) -> list[tuple[str, str]]:
+    """(sha, phase) des commits d'advance d'un ticket de la fonctionnalité, récents d'abord."""
+    return [
+        (c["sha"], c["Factory-Phase"])
+        for c in feature_commits(project, feature, limit)
+        if c["Factory-Ticket"] == ticket
+    ]
 
 
 def _commits_touching(project: Path, path: str, limit: int) -> set[str]:

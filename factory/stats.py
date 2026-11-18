@@ -6,6 +6,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from factory import gitops
 from factory.reviews import ReviewFormatError, parse_review, review_ticket, reviews_dir
 
 
@@ -44,4 +45,31 @@ class AgentPasses:
 
 
 def pass_stats(project: Path, feature: str) -> dict[str, AgentPasses]:
-    raise NotImplementedError
+    """Passages d'agents d'une fonctionnalité, lus dans les commits d'advance.
+
+    Un passage sans `Factory-Tokens` ou `Factory-Duration-Ms` est compté comme inconnu,
+    jamais comme 0 : un total partiel ne doit pas passer pour un total complet.
+    """
+    by_agent: dict[str, AgentPasses] = {}
+    for commit in reversed(gitops.feature_commits(project, feature)):
+        agent = commit.get("Factory-Agent", "?")
+        row = by_agent.setdefault(agent, AgentPasses())
+        row.passes += 1
+        phase = commit["Factory-Phase"]
+        if phase.startswith("attempt-") or phase == "blocked":
+            row.refused += 1
+        tokens = _int(commit.get("Factory-Tokens"))
+        duration = _int(commit.get("Factory-Duration-Ms"))
+        if tokens is None:
+            row.unknown_tokens += 1
+        else:
+            row.tokens += tokens
+        if duration is None:
+            row.unknown_duration += 1
+        else:
+            row.duration_ms += duration
+    return by_agent
+
+
+def _int(value: str | None) -> int | None:
+    return int(value) if value is not None and value.isdigit() else None

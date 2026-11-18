@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 FINAL = "final"  # pseudo-ticket des phases de fin de fonctionnalité
+DEVELOPER = "factory-developer"
+TEST_PHASES = ("ready", "tests-fix")  # étape « tests » du développeur ; « code » = implémentation
 READ_ONLY_AGENTS = ("factory-reviewer", "factory-security-reviewer", "factory-acceptance-tester")
 
 
@@ -60,13 +62,12 @@ def combine(*verdicts: Verdict) -> Verdict:
 def check(agent: str, ctx: GuardContext) -> Verdict:
     from factory.guards.common import check_common
     from factory.guards.read_only import check_read_only
-    from factory.guards.software_engineer import check_software_engineer
 
     common = check_common(ctx)
     if agent in READ_ONLY_AGENTS:
         return combine(common, check_read_only(ctx))
-    if agent == "factory-software-engineer":
-        return combine(common, check_software_engineer(ctx))
+    if agent == DEVELOPER:
+        return combine(common, _check_developer(ctx, current_phase(ctx)))
     if agent == "factory-architect":
         from factory.guards.architect import check_architect
 
@@ -75,11 +76,19 @@ def check(agent: str, ctx: GuardContext) -> Verdict:
         from factory.guards.integrator import check_integrator
 
         return combine(common, check_integrator(ctx))
-    if agent == "factory-test-writer":
-        from factory.guards.test_writer import check_test_writer
-
-        return combine(common, check_test_writer(ctx, current_phase(ctx)))
     return common
+
+
+def _check_developer(ctx: GuardContext, phase: str) -> Verdict:
+    """Un seul agent, deux étapes : la règle appliquée dépend de la phase du ticket."""
+    from factory.guards.software_engineer import check_software_engineer
+    from factory.guards.test_writer import check_test_writer
+
+    if phase in TEST_PHASES:
+        return check_test_writer(ctx, phase)
+    if phase == "code":
+        return check_software_engineer(ctx)
+    return Verdict(False, [f"{DEVELOPER} n'a rien à faire en phase {phase!r}"])
 
 
 def current_phase(ctx: GuardContext) -> str:

@@ -8,9 +8,9 @@ MAX_CYCLES = 3  # le 3e cycle bloquant bloque le ticket : 2 corrections au plus
 MAX_ATTEMPTS = 3
 
 _AGENTS = {
-    "ready": "factory-test-writer",
-    "tests-fix": "factory-test-writer",
-    "code": "factory-software-engineer",
+    "ready": "factory-developer",
+    "tests-fix": "factory-developer",
+    "code": "factory-developer",
     "review": "factory-reviewer",
     "security-review": "factory-security-reviewer",
 }

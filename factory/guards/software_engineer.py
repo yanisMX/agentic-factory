@@ -1,4 +1,4 @@
-"""Software engineer : tout vert, et aucun test modifié depuis le commit rouge."""
+"""Étape « code » du développeur : tout vert, et aucun test modifié depuis le commit rouge."""
 
 from __future__ import annotations
 

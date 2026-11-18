@@ -4,7 +4,7 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 
 ### F-001 — Un bug = un test de régression d'abord   [hard]
 **Pourquoi :** un bug corrigé sans test revient ; le test prouve la correction et la garde.
-**Comment l'appliquer :** le test qui reproduit le bug est écrit et commité rouge avant le correctif, par le test writer.
+**Comment l'appliquer :** le test qui reproduit le bug est écrit et commité rouge avant le correctif, à l'étape « tests » du développeur.
 **Source :** spec agentic-factory, conception du 2026-11-17.
 
 ### F-002 — Ne jamais affaiblir un test   [hard]
@@ -45,7 +45,7 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 ### F-009 — L'architecture suit le code   [hard]
 **Pourquoi :** une architecture périmée induit en erreur chaque agent qui la lit au démarrage.
 **Comment l'appliquer :** tout écart entre le code et `architecture.md` est noté dans sa section « Changements d'architecture » dans le même commit.
-**Source :** conception du 2026-11-17 (workflow du software engineer).
+**Source :** conception du 2026-11-17 (workflow du software engineer, devenu l'étape « code » du développeur).
 
 ### F-010 — Un test vert d'avance est justifié   [hard]
 **Pourquoi :** un nouveau test vert ne prouve pas qu'il teste quelque chose.
@@ -54,7 +54,7 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 
 ### F-011 — Les tests rouges sont déjà formatés   [hard]
 **Pourquoi :** un test rouge non formaté oblige l'ingénieur à choisir entre toucher un test protégé et affaiblir la configuration du formateur.
-**Comment l'appliquer :** le test writer lance le formateur du projet (`make format`) sur ses tests avant de rendre la main ; le commit rouge passe `ruff format --check`.
+**Comment l'appliquer :** à l'étape « tests », le développeur lance le formateur du projet (`make format`) sur ses tests avant de rendre la main ; le commit rouge passe `ruff format --check`.
 **Source :** rétrospective du socle de kanban-agent, 2026-11-17 (ticket 00, line-length passée à 105).
 
 ### F-012 — Toucher une porte de contrôle, c'est un ticket tooling   [hard]
@@ -74,5 +74,5 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 
 ### F-015 — Un test rouge qui attend un refus échoue sur une assertion   [hard]
 **Pourquoi :** `pytest.raises` échoue sur `Failed`, que le garde-fou refuse comme raison rouge ; chaque test réécrit coûte une tentative.
-**Comment l'appliquer :** pour attendre une exception dans un test rouge, le test writer utilise un `try/except` suivi d'un `raise AssertionError(...)`, ou un petit helper qui fait de même ; pas de `pytest.raises` dans un test rouge.
+**Comment l'appliquer :** pour attendre une exception dans un test rouge, le développeur utilise un `try/except` suivi d'un `raise AssertionError(...)`, ou un petit helper qui fait de même ; pas de `pytest.raises` dans un test rouge.
 **Source :** rétrospective du durcissement de kanban-agent, 2026-11-18 (2 refus au ticket 02).

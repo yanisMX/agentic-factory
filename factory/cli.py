@@ -14,7 +14,7 @@ from factory.init import init
 from factory.install import InstallRefused, install
 from factory.next_step import Step, next_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
-from factory.stats import blocking_defects
+from factory.stats import AgentPasses, blocking_defects, pass_stats
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,6 +35,8 @@ def build_parser() -> argparse.ArgumentParser:
     adv.add_argument("ticket")
     adv.add_argument("--project", type=Path, default=Path.cwd())
     adv.add_argument("--factory-root", type=Path, default=DEFAULT_FACTORY_ROOT)
+    adv.add_argument("--tokens", type=int, help="jetons du passage (notification de l'agent)")
+    adv.add_argument("--duration-ms", type=int, help="durée du passage, en millisecondes")
     sts = sub.add_parser("stats", help="défauts bloquants des reviews, par catégorie et par ticket")
     sts.add_argument("feature")
     sts.add_argument("--project", type=Path, default=Path.cwd())
@@ -64,6 +66,7 @@ _KIND_LABEL = {
     "unchanged": "inchangé",
     "launcher": "lanceur",
     "skipped": "ignoré (protégé)",
+    "unlink": "lien retiré (agent supprimé)",
 }
 
 
@@ -93,11 +96,41 @@ def _print_stats(feature: str, project: Path) -> int:
         print(f"  {ticket} : {count}")
     for name in stats.unreadable:
         print(f"  (illisible : {name})")
+    passes = pass_stats(project.resolve(), feature)
+    print("Passages par agent (passages, refusés, jetons, durée) :")
+    total = AgentPasses()
+    for agent, row in sorted(passes.items()):
+        print(f"  {agent} : {_passes_line(row)}")
+        for name in vars(total):
+            setattr(total, name, getattr(total, name) + getattr(row, name))
+    print(f"  total : {_passes_line(total)}")
     return 0
 
 
-def _print_advance(feature: str, ticket: str, project: Path, factory: Path) -> int:
-    result = advance(project.resolve(), feature, ticket, factory_root=factory.resolve())
+def _passes_line(row: AgentPasses) -> str:
+    tokens = f"{row.tokens}" + (f" (+{row.unknown_tokens} inconnus)" if row.unknown_tokens else "")
+    seconds = f"{row.duration_ms / 1000:.0f} s"
+    if row.unknown_duration:
+        seconds += f" (+{row.unknown_duration} inconnus)"
+    return f"{row.passes}, {row.refused} refusés, {tokens} jetons, {seconds}"
+
+
+def _print_advance(
+    feature: str,
+    ticket: str,
+    project: Path,
+    factory: Path,
+    tokens: int | None = None,
+    duration_ms: int | None = None,
+) -> int:
+    result = advance(
+        project.resolve(),
+        feature,
+        ticket,
+        factory_root=factory.resolve(),
+        tokens=tokens,
+        duration_ms=duration_ms,
+    )
     if result.ok:
         print(f"OK : {result.summary} → phase {result.phase} ({(result.commit or '')[:7]})")
         return 0
@@ -140,7 +173,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "next":
         return _print_next(args.project, args.feature)
     if args.command == "advance":
-        return _print_advance(args.feature, args.ticket, args.project, args.factory_root)
+        return _print_advance(
+            args.feature,
+            args.ticket,
+            args.project,
+            args.factory_root,
+            args.tokens,
+            args.duration_ms,
+        )
     if args.command == "init":
         return _print_init(args.project)
     if args.command == "install":

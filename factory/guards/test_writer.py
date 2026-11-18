@@ -1,4 +1,4 @@
-"""Test writer : lint vert, tests et squelettes seulement, nouveaux tests rouges."""
+"""Étape « tests » du développeur : lint vert, tests et squelettes seuls, tests rouges."""
 
 from __future__ import annotations
 

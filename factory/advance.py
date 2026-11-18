@@ -71,8 +71,12 @@ def advance(
     tokens: int | None = None,
     duration_ms: int | None = None,
 ) -> AdvanceResult:
+    problems = usage_problems(tokens, duration_ms)
+    if problems:
+        return AdvanceResult(False, "?", problems)
+    usage = _usage_trailers(tokens, duration_ms)
     if ticket == FINAL:
-        return _advance_feature(project, feature, factory_root or DEFAULT_FACTORY_ROOT)
+        return _advance_feature(project, feature, factory_root or DEFAULT_FACTORY_ROOT, usage)
     fdir = feature_dir(project, feature)
     tickets = {t.num: t for t in load_tickets(fdir)}
     state = load_state(fdir, list(tickets.values()))
@@ -124,6 +128,7 @@ def advance(
             f"passage de {agent} refusé",
             "\n".join(verdict.reasons),
             agent,
+            usage,
         )
         sha = gitops.commit_paths(project, message, paths)
         return AdvanceResult(False, new.phase, verdict.reasons, sha, message.splitlines()[0])
@@ -143,12 +148,14 @@ def advance(
         label = f"{label}-{review_number(project, feature, ticket, progress)}"
     if isinstance(event, ReviewRead):
         body = f"Verdict : {event.verdict} → phase {new.phase}."
-    message = _message(feature, ticket, label, title, body, agent)
+    message = _message(feature, ticket, label, title, body, agent, usage)
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new.phase, [], sha, message.splitlines()[0])
 
 
-def _advance_feature(project: Path, feature: str, factory_root: Path) -> AdvanceResult:
+def _advance_feature(
+    project: Path, feature: str, factory_root: Path, usage: str = ""
+) -> AdvanceResult:
     fdir = feature_dir(project, feature)
     state = load_state(fdir, load_tickets(fdir))
     if not all(rec.progress.phase == "done" for rec in state.tickets.values()):
@@ -193,7 +200,7 @@ def _advance_feature(project: Path, feature: str, factory_root: Path) -> Advance
     state.feature_phase = new
     save_state(fdir, state)
     body = f"Verdict : {'accepté' if accepted else 'refusé'} → phase de fonctionnalité {new}."
-    message = _message(feature, FINAL, label, title, body, agent)
+    message = _message(feature, FINAL, label, title, body, agent, usage)
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new, [], sha, message.splitlines()[0])
 
@@ -217,9 +224,31 @@ def _rel(project: Path, path: Path) -> str:
     return str(path.relative_to(project))
 
 
-def _message(feature: str, ticket: str, phase: str, title: str, body: str, agent: str) -> str:
+def _message(
+    feature: str, ticket: str, phase: str, title: str, body: str, agent: str, usage: str = ""
+) -> str:
     return (
         f"factory({ticket}): {phase} — {title}\n\n{body}\n\n"
         f"Factory-Agent: {agent}\nFactory-Ticket: {ticket}\nFactory-Phase: {phase}\n"
-        f"Factory-Feature: {feature}\n"
+        f"Factory-Feature: {feature}\n{usage}"
     )
+
+
+def usage_problems(tokens: object, duration_ms: object) -> list[str]:
+    """Usage d'un passage (lu dans la notification de l'agent) : entier positif ou absent."""
+    problems = []
+    for name, value in (("--tokens", tokens), ("--duration-ms", duration_ms)):
+        if value is None:
+            continue
+        if type(value) is not int or value < 0:
+            problems.append(f"{name} doit être un entier positif ou nul, reçu {value!r}"[:120])
+    return problems
+
+
+def _usage_trailers(tokens: int | None, duration_ms: int | None) -> str:
+    lines = ""
+    if tokens is not None:
+        lines += f"Factory-Tokens: {tokens}\n"
+    if duration_ms is not None:
+        lines += f"Factory-Duration-Ms: {duration_ms}\n"
+    return lines

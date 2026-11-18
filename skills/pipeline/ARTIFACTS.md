@@ -11,7 +11,7 @@ Single source of truth for where pipeline artifacts live, what shape they take, 
 | 1 | Spec | main session (grilling, to-spec) | `spec.md`, approved by the user |
 | 2 | Architecture and tickets | `factory-architect`, then main session (to-tickets) | `architecture.md`, `tickets/` |
 | 3 | Design (only with a UI) | main session with a design skill | `design.md` or `skipped` |
-| 4 | Per ticket: red, green, reviews | `factory-test-writer`, `factory-software-engineer`, `factory-reviewer`, `factory-security-reviewer` | red and green commits, `reviews/` |
+| 4 | Per ticket: red, green, reviews | `factory-developer` (tests step, then code step, resumed after the red commit), `factory-reviewer`, `factory-security-reviewer` | red and green commits, `reviews/` |
 | 5 | Feature security review | `factory-security-reviewer` on the full diff | `reviews/final-security.md` |
 | 6 | Acceptance and integration | `factory-acceptance-tester`, then `factory-integrator` | `qa-report.md`, `integration-report.md` (`Status: ready` or `blocked`), project architecture and log |
 | 7 | Retrospective | main session with the user | rules added to or removed from the standards, after the user's decision |
@@ -23,8 +23,8 @@ On an existing project, phase 2 starts once with "document what exists" by `fact
 | Agent | Writes | Guard checked by `factory advance` |
 |-------|--------|------------------------------------|
 | `factory-architect` | documents only | — |
-| `factory-test-writer` | tests and declared skeletons | lint green, only tests and skeletons, new tests red on `AssertionError` or `NotImplementedError` |
-| `factory-software-engineer` | source code, `architecture.md` changes | `make check` green, no test changed since the red commit |
+| `factory-developer`, phase `ready` or `tests-fix` | tests and declared skeletons | lint green, only tests and skeletons, new tests red on `AssertionError` or `NotImplementedError` |
+| `factory-developer`, phase `code` | source code, `architecture.md` changes | `make check` green, no test changed since the red commit, every unplanned source file noted in `Changements d'architecture` |
 | `factory-reviewer` | nothing (findings in its report) | working tree unchanged |
 | `factory-security-reviewer` | nothing (findings in its report) | working tree unchanged |
 | `factory-acceptance-tester` | nothing (verdict in its report) | working tree unchanged |
@@ -86,7 +86,7 @@ Kind: feature | tooling | docs  ← optional, feature by default
 
 ## Skeleton declaration
 
-The feature `architecture.md` lists, in one fenced block, the source files the test writer may create as skeletons:
+The feature `architecture.md` lists, in one fenced block, the source files the developer may create as skeletons in its tests step:
 
 ````
 ```factory-skeleton
@@ -116,11 +116,16 @@ Phases: `ready`, `code`, `review`, `security-review`, `tests-fix`, `done`, `bloc
 Created only by `factory advance`, never by an agent. Subject `factory(NN): <phase> — <title>`, trailers:
 
 ```
-Factory-Agent: factory-test-writer
+Factory-Agent: factory-developer
 Factory-Ticket: NN
+Factory-Feature: <slug>
 Factory-Phase: red | green | tests-fix-<n> | review-<n> | security-<n> | attempt-<n> | blocked
                | final-security-<n> | qa-<n> | integration-<n>   (Factory-Ticket: final)
+Factory-Tokens: <n>        (optional, from the agent's completion notification)
+Factory-Duration-Ms: <n>   (optional)
 ```
+
+A pass without `Factory-Tokens` or `Factory-Duration-Ms` counts as unknown in `factory stats`, never as 0.
 
 ## Review file
 
@@ -138,7 +143,7 @@ Status: clean | blocking
 - [blocking|minor] [<category>] <finding>
 ```
 
-One finding per line. `[tests]` marks a blocking finding that targets the tests: the ticket goes back to the test writer. `Status: blocking` requires at least one `[blocking]` finding, `clean` none. Categories are short words (`bug`, `spec`, `tests`, `injection`, `secrets`…), counted by `factory stats`.
+One finding per line. `[tests]` marks a blocking finding that targets the tests: the ticket goes back to the tests step, with a fresh `factory-developer`. `Status: blocking` requires at least one `[blocking]` finding, `clean` none. Categories are short words (`bug`, `spec`, `tests`, `injection`, `secrets`…), counted by `factory stats`.
 
 A finding is **blocking** when it is a correctness bug, a violation of a `[hard]` standard, a missing or wrong spec requirement, or blocking under the `security-threat-model` rubric. Smells, scope notes and defense-in-depth hardening are `minor`.
 

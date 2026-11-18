@@ -28,11 +28,12 @@ Repeat until `factory next` prints that there is nothing to run:
 
 1. Run `factory next <feature>`. It prints the ticket, the phase, the agent and the paths of its brief. Never choose the agent, the ticket or the phase yourself, and never skip a step it prints.
 2. Start exactly that agent with a brief made of the printed paths, the ticket, the phase and, when printed, the red commit. Add nothing that is not in the files.
+   - **Resume, do not restart, `factory-developer` after its red commit.** When `advance` has just accepted the tests step (new phase `code`) and `next` names `factory-developer` again, send the brief and the red commit to the same agent with SendMessage: it already knows the ticket and its tests. Every other time, start a fresh agent: a first pass, a pass after a refusal of a different step, and always after a blocking review, so that the fix is not judged by the author's own reasoning.
 3. Read the agent's report.
    - A result marked partial (the agent hit `maxTurns`) is never a valid end: do not copy anything; run `factory advance` anyway, which counts the refused pass, then go back to step 1.
    - For `factory-reviewer` and `factory-security-reviewer`: write their status and findings verbatim to the review file named by the contract (`reviews/NN-<n>.md`, `reviews/NN-security-<n>.md`). Do not soften, merge or reword a finding.
    - `needs-input`: stop and ask (see below).
-4. Run the printed `factory advance <feature> <ticket>`. Report its result to the user in one or two lines: accepted with the new phase, or refused with its reasons.
+4. Run the printed `factory advance <feature> <ticket>`, adding `--tokens <N> --duration-ms <N>` from the agent's completion notification (its `total_tokens` and `duration_ms`); leave out a value you do not have, never guess it. Report its result to the user in one or two lines: accepted with the new phase, or refused with its reasons.
 5. If `advance` refused, go back to step 1: `next` sends the same agent again with the refusal recorded. Always run `next` before restarting the agent, even when you resume it with SendMessage: `next` takes the pass snapshot, and without it `advance` refuses with "HEAD a changé". After three refusals, the ticket is `blocked`.
 
 Never edit `state.json`, a ticket `Status:` line, the tests from a red commit, or anything under `.git/`. Inside the loop, never commit yourself.
