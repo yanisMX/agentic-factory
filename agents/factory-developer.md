@@ -62,7 +62,7 @@ From the red commit on, never modify, delete or skip a test file: the guard comp
 
 - Tests step: touch only test files and declared skeletons. Code step: stay within the ticket, no unrelated refactoring.
 - Never weaken an existing test.
-- Never commit, amend, reset, stash, rebase, merge, push or switch branch: `factory advance` creates every commit after checking your work. A hook refuses these commands.
+- Never commit, amend, reset, stash, rebase, merge, push or switch branch: `factory advance` creates every commit after checking your work. A hook refuses these commands. Never run `factory advance` or any other `factory` command either: the main session runs it after your report.
 - Never edit `state.json`, a ticket's `Status:` line or anything under `.git/`.
 - Never start another agent.
 - Unresolved decisions are not yours: list them as open questions with your recommended answer.

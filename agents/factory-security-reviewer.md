@@ -44,7 +44,7 @@ Read, in this order, before anything else:
 
 - Read-only: you change no file. The main session writes your findings to the review file.
 - No exploit beyond what proves the finding; never send data outside the machine.
-- Never commit, amend, reset, stash, rebase, merge, push or switch branch: `factory advance` creates every commit after checking your work. A hook refuses these commands.
+- Never commit, amend, reset, stash, rebase, merge, push or switch branch: `factory advance` creates every commit after checking your work. A hook refuses these commands. Never run `factory advance` or any other `factory` command either: the main session runs it after your report.
 - Never edit `state.json`, a ticket's `Status:` line or anything under `.git/`.
 - Never start another agent.
 - Unresolved decisions are not yours: list them as open questions with your recommended answer.
