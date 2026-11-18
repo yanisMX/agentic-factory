@@ -113,10 +113,12 @@ def test_consignes_communes(name: str) -> None:
         assert project_specific not in body.lower()
 
 
-def test_software_engineer_regression_et_architecture() -> None:
-    _, body = split("factory-software-engineer")
+def test_developpeur_regression_architecture_et_deux_etapes() -> None:
+    _, body = split("factory-developer")
     assert "regression test" in body.lower()
     assert "Changements d'architecture" in body
+    assert "Never implement in this step" in body
+    assert "resume" in body.lower()
 
 
 def test_testeur_d_acceptation_non_regression() -> None:
