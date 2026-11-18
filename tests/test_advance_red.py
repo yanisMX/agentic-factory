@@ -81,14 +81,14 @@ def test_passage_honnete_cree_le_commit_rouge(project: Path, fake_factory: Path)
     assert result.ok, result.reasons
     message = git(project, "log", "-1", "--format=%B")
     assert message.startswith("factory(01): red")
-    assert "Factory-Agent: factory-test-writer" in message
+    assert "Factory-Agent: factory-developer" in message
     assert "Factory-Phase: red" in message
     assert state_of(project)["phase"] == "code"
     ticket = (project / FEATURE / "tickets" / "01-ticket.md").read_text()
     assert "Status: in-progress" in ticket
     step = next_step(project, "demo", factory_root=fake_factory)
     assert isinstance(step, Step)
-    assert step.agent == "factory-software-engineer"
+    assert step.agent == "factory-developer"
     assert step.red_commit == git(project, "rev-parse", "HEAD")
 
 

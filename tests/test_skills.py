@@ -28,8 +28,7 @@ EXISTING = [
 ]
 AGENTS = [
     "factory-architect",
-    "factory-test-writer",
-    "factory-software-engineer",
+    "factory-developer",
     "factory-reviewer",
     "factory-security-reviewer",
     "factory-acceptance-tester",
@@ -62,7 +61,7 @@ def test_les_licences_des_skills_reutilises() -> None:
         assert "mattpocock/skills (MIT)" in (SKILLS / skill / "SKILL.md").read_text()
 
 
-def test_le_contrat_decrit_les_sept_phases_et_les_sept_agents() -> None:
+def test_le_contrat_decrit_les_sept_phases_et_les_six_agents() -> None:
     text = CONTRACT.read_text()
     for phase in range(1, 8):
         assert re.search(rf"^\|\s*{phase}\s*\|", text, re.M), f"phase {phase}"

@@ -25,7 +25,7 @@ def test_fonctionnalite_neuve_propose_le_test_writer_sur_le_premier_ticket(
     project = make_project(T("01"), T("02", blocked_by="01"))
     step = next_step(project, "demo")
     assert isinstance(step, Step)
-    assert (step.agent, step.ticket, step.phase) == ("factory-test-writer", "01", "ready")
+    assert (step.agent, step.ticket, step.phase) == ("factory-developer", "01", "ready")
 
 
 def test_un_ticket_bloque_par_un_ticket_non_termine_n_est_pas_propose(
@@ -98,7 +98,7 @@ def test_next_ecrit_le_pointeur_courant_hors_de_l_arbre_de_travail(
     next_step(project, "demo")
     git_dir = Path(git(project, "rev-parse", "--absolute-git-dir"))
     current = json.loads((git_dir / "factory" / "current.json").read_text())
-    assert current == {"feature": "demo", "ticket": "01", "agent": "factory-test-writer"}
+    assert current == {"feature": "demo", "ticket": "01", "agent": "factory-developer"}
     assert git(project, "status", "--porcelain") == ""
 
 
@@ -112,5 +112,5 @@ def test_cli_next(make_project: ProjectFactory) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert "factory-test-writer" in result.stdout
+    assert "factory-developer" in result.stdout
     assert "factory advance demo 01" in result.stdout

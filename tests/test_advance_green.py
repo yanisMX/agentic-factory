@@ -77,7 +77,7 @@ def test_passage_honnete_cree_le_commit_vert(project: Path, fake_factory: Path) 
     message = git(project, "log", "-1", "--format=%B")
     assert message.startswith("factory(01): green")
     for trailer in (
-        "Factory-Agent: factory-software-engineer",
+        "Factory-Agent: factory-developer",
         "Factory-Ticket: 01",
         "Factory-Phase: green",
     ):
@@ -164,7 +164,7 @@ def _cli(project: Path, factory: Path, *args: str) -> subprocess.CompletedProces
 def test_meme_verdict_via_guard_et_via_advance(project: Path, fake_factory: Path) -> None:
     implement(project)
     (project / "tests" / "test_app.py").write_text("def test_app():\n    assert True\n")
-    guard = _cli(project, fake_factory, "guard", "factory-software-engineer", "demo", "01")
+    guard = _cli(project, fake_factory, "guard", "factory-developer", "demo", "01")
     assert guard.returncode == 1
     result = advance(project, "demo", "01", factory_root=fake_factory)
     for reason in result.reasons:

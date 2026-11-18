@@ -25,7 +25,7 @@ def repo(tmp_path: Path) -> Path:
     repo = tmp_path / "usine"
     (repo / "agents").mkdir(parents=True)
     (repo / "agents" / "factory-reviewer.md").write_text("---\nname: factory-reviewer\n---\n")
-    (repo / "agents" / "factory-test-writer.md").write_text("---\nname: factory-test-writer\n---\n")
+    (repo / "agents" / "factory-developer.md").write_text("---\nname: factory-developer\n---\n")
     (repo / "skills" / "factory-run").mkdir(parents=True)
     (repo / "skills" / "factory-run" / "SKILL.md").write_text("# run\n")
     (repo / "pipeline").mkdir()
@@ -66,7 +66,7 @@ def test_les_liens_attendus_sont_crees(home: Path, repo: Path) -> None:
     expected = {
         claude / "agentic-factory": repo,
         claude / "agents" / "factory-reviewer.md": repo / "agents" / "factory-reviewer.md",
-        claude / "agents" / "factory-test-writer.md": repo / "agents" / "factory-test-writer.md",
+        claude / "agents" / "factory-developer.md": repo / "agents" / "factory-developer.md",
         claude / "skills" / "factory-run": repo / "skills" / "factory-run",
         claude / "skills" / "pipeline": repo / "pipeline",
     }

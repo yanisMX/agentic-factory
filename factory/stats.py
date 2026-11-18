@@ -31,3 +31,17 @@ def blocking_defects(project: Path, feature: str) -> Stats:
             categories[defect.category] += 1
             tickets[ticket] += 1
     return Stats(dict(categories), dict(tickets), unreadable)
+
+
+@dataclass
+class AgentPasses:
+    passes: int = 0
+    refused: int = 0
+    tokens: int = 0
+    duration_ms: int = 0
+    unknown_tokens: int = 0
+    unknown_duration: int = 0
+
+
+def pass_stats(project: Path, feature: str) -> dict[str, AgentPasses]:
+    raise NotImplementedError

@@ -22,9 +22,9 @@ def p(phase: str, **kw: object) -> Progress:
 @pytest.mark.parametrize(
     ("phase", "agent"),
     [
-        ("ready", "factory-test-writer"),
-        ("tests-fix", "factory-test-writer"),
-        ("code", "factory-software-engineer"),
+        ("ready", "factory-developer"),
+        ("tests-fix", "factory-developer"),
+        ("code", "factory-developer"),
         ("review", "factory-reviewer"),
         ("security-review", "factory-security-reviewer"),
     ],

@@ -85,7 +85,7 @@ def test_types_honnetes_acceptes_puis_ticket_suivant(project: Path, fake_factory
     assert git(project, "log", "-1", "--format=%s").startswith("factory(01): prep")
     step = next_step(project, "demo", factory_root=fake_factory)
     assert isinstance(step, Step)
-    assert (step.ticket, step.agent) == ("02", "factory-test-writer")
+    assert (step.ticket, step.agent) == ("02", "factory-developer")
 
 
 def test_logique_dans_un_type_refusee(project: Path, fake_factory: Path) -> None:

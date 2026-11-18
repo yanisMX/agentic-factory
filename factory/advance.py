@@ -64,7 +64,12 @@ class AdvanceResult:
 
 
 def advance(
-    project: Path, feature: str, ticket: str, factory_root: Path | None = None
+    project: Path,
+    feature: str,
+    ticket: str,
+    factory_root: Path | None = None,
+    tokens: int | None = None,
+    duration_ms: int | None = None,
 ) -> AdvanceResult:
     if ticket == FINAL:
         return _advance_feature(project, feature, factory_root or DEFAULT_FACTORY_ROOT)

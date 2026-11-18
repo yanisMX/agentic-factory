@@ -1,4 +1,4 @@
-"""Ticket 13 — les sept agents factory-*."""
+"""Ticket 13 — les six agents factory-*."""
 
 from __future__ import annotations
 
@@ -18,8 +18,7 @@ GUARD = (
 # nom → (modèle, maxTurns, skills préchargés, hook stop, lecture seule)
 TABLE = {
     "factory-architect": ("opus", 40, {"codebase-design", "domain-modeling"}, False, False),
-    "factory-test-writer": ("sonnet", 40, {"tdd"}, True, False),
-    "factory-software-engineer": ("sonnet", 60, {"tdd"}, True, False),
+    "factory-developer": ("sonnet", 60, {"tdd"}, True, False),
     "factory-reviewer": ("opus", 30, set(), True, True),
     "factory-security-reviewer": ("opus", 30, {"security-threat-model"}, True, True),
     "factory-acceptance-tester": ("sonnet", 40, set(), True, True),
@@ -49,7 +48,7 @@ def as_list(front: str, key: str) -> set[str]:
     return {line.strip()[2:].strip() for line in block.group(1).splitlines()} if block else set()
 
 
-def test_les_sept_agents_existent() -> None:
+def test_les_six_agents_existent() -> None:
     assert sorted(p.stem for p in AGENTS_DIR.glob("*.md")) == sorted(TABLE)
 
 

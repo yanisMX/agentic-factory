@@ -109,8 +109,8 @@ def test_stop_d_un_autre_agent_que_celui_du_passage(project: Path, fake_factory:
     result = stop(
         project,
         fake_factory,
-        agent="factory-software-engineer",
-        agent_type="factory-software-engineer",
+        agent="factory-developer",
+        agent_type="factory-developer",
     )
     assert result.returncode == 2
     assert "factory-reviewer" in result.stderr

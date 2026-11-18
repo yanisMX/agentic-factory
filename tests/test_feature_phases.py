@@ -139,7 +139,7 @@ def test_securite_bloquante_attend_un_nouveau_ticket(project: Path, fake_factory
     git(project, "add", "-A")
     git(project, "commit", "-q", "-m", "ticket de correction")
     step = step_of(project, fake_factory)
-    assert (step.ticket, step.agent) == ("02", "factory-test-writer")
+    assert (step.ticket, step.agent) == ("02", "factory-developer")
 
 
 def test_reprise_de_la_securite_finale_apres_le_ticket_ajoute(

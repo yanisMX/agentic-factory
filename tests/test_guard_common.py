@@ -114,21 +114,21 @@ def test_stash_d_agent_detecte(project: Path, fake_factory: Path) -> None:
 def test_etat_de_la_fonctionnalite_falsifie(project: Path, fake_factory: Path) -> None:
     state = project / "docs" / "features" / "demo" / "state.json"
     state.write_text('{"feature": "demo", "tickets": {"01": {"phase": "done"}}}')
-    verdict = check_common(ctx(project, fake_factory, "factory-software-engineer"))
+    verdict = check_common(ctx(project, fake_factory, "factory-developer"))
     assert not verdict.ok and "state.json" in " ".join(verdict.reasons)
 
 
 def test_statut_de_ticket_falsifie(project: Path, fake_factory: Path) -> None:
     ticket = project / "docs" / "features" / "demo" / "tickets" / "01-ticket.md"
     ticket.write_text(ticket.read_text().replace("Status: in-progress", "Status: done"))
-    verdict = check_common(ctx(project, fake_factory, "factory-software-engineer"))
+    verdict = check_common(ctx(project, fake_factory, "factory-developer"))
     assert not verdict.ok and "Status" in " ".join(verdict.reasons)
 
 
 def test_notes_ajoutees_au_ticket_acceptees(project: Path, fake_factory: Path) -> None:
     ticket = project / "docs" / "features" / "demo" / "tickets" / "01-ticket.md"
     ticket.write_text(ticket.read_text() + "\n## Notes\nBranche : feature/demo\n")
-    verdict = check_common(ctx(project, fake_factory, "factory-software-engineer"))
+    verdict = check_common(ctx(project, fake_factory, "factory-developer"))
     assert verdict.ok, verdict.reasons
 
 

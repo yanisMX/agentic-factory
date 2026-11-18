@@ -109,7 +109,7 @@ def test_le_projet_initialise_demarre_par_le_ticket_00(tmp_path: Path, fake_fact
     git(project, "commit", "-q", "-m", "init")
     step = next_step(project, "socle", factory_root=fake_factory)
     assert isinstance(step, Step)
-    assert (step.ticket, step.agent) == ("00", "factory-test-writer")
+    assert (step.ticket, step.agent) == ("00", "factory-developer")
     lint = subprocess.run(["make", "lint"], cwd=project, capture_output=True, check=False)
     assert lint.returncode == 0
 
