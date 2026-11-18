@@ -52,7 +52,7 @@ def make_project(tmp_path: Path) -> ProjectFactory:
         feature_dir = project / "docs" / "features" / feature
         feature_dir.mkdir(parents=True)
         (feature_dir / "spec.md").write_text("# Spec\n")
-        (feature_dir / "architecture.md").write_text("# Architecture\n")
+        (feature_dir / "architecture.md").write_text("# Architecture\n\n## Plan\n- `app.py`\n")
         for t in tickets:
             write_ticket(feature_dir, t)
         git(project, "add", "-A")
