@@ -66,3 +66,8 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 **Pourquoi :** sans modèle de menaces propre à la fonctionnalité, la sécurité finale n'a rien pour juger le diff, et « pas de menace » ne se distingue plus de « pas regardé ».
 **Comment l'appliquer :** l'architecte remplit « Menaces » dans l'architecture de chaque fonctionnalité ; au minimum, une ligne : « aucune frontière de confiance franchie ; le modèle du projet s'applique ».
 **Source :** rétrospective du socle de kanban-agent, 2026-11-17 (signalé deux fois par la sécurité finale et une fois par l'acceptation).
+
+### F-014 — Un refus se teste aussi par l'entrée exposée   [hard]
+**Pourquoi :** un adaptateur (API, outil MCP, CLI) peut convertir une valeur avant le cœur ; des tests du cœur verts ne prouvent pas que la vraie porte d'entrée refuse.
+**Comment l'appliquer :** tout critère qui refuse une entrée a au moins un test qui passe par l'entrée exposée de la fonctionnalité, en plus du test du cœur ; l'architecte nomme ce seam dans le ticket.
+**Source :** rétrospective du durcissement de kanban-agent, 2026-11-18 (revue 02-3 : le SDK MCP convertissait `True` en `1.0`).
