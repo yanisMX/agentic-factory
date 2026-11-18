@@ -387,6 +387,11 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - `gitops.factory_commits(project, feature, ticket)` ne garde que les commits de la fonctionnalité ; `latest_red`, `reviews.review_number`, le numéro `tests-fix-N` d'`advance` et le garde-fou du software engineer passent la fonctionnalité.
 - Ancien commit sans `Factory-Feature` : attribué à la fonctionnalité dont il a modifié `state.json` (advance l'écrit à chaque passage), jamais à une autre. Plus sûr que la borne « après `docs(<slug>): plan` », que le socle n'a pas.
 
+**Ticket 27 — changements d'architecture vérifiés**
+- Nouveau module `guards/architecture_note.py`, appelé par le garde-fou du software engineer (phase `code` seulement).
+- Fichier source : extension de code connue (`CODE_SUFFIXES`), hors `docs/` et hors tests. Mentionné : son chemin relatif apparaît tel quel dans l'`architecture.md` de la fonctionnalité.
+- Le passage se mesure contre HEAD (= l'instantané de `next`). Un fichier source modifié ou ajouté non mentionné est refusé, sauf si la section « Changements d'architecture » (titre `## [N.] Changements d'architecture`) diffère de HEAD.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

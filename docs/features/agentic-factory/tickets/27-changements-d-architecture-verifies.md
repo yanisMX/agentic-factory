@@ -1,6 +1,6 @@
 # 27: `advance` vérifie que les changements d'architecture sont notés
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 
