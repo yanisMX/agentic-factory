@@ -29,7 +29,7 @@ def project(make_project: ProjectFactory) -> Path:
     project = make_project(T("01"))
     (project / FEATURE / "architecture.md").write_text(ARCHI)
     (project / "Makefile").write_text(
-        "lint:\n\t@true\ncheck:\n\t@python3 -m pytest -q -p no:cacheprovider\n"
+        f"lint:\n\t@true\ncheck:\n\t@{sys.executable} -m pytest -q -p no:cacheprovider\n"
     )
     (project / "pytest.ini").write_text("[pytest]\npythonpath = .\n")
     (project / ".gitignore").write_text("__pycache__/\n.pytest_cache/\n")
