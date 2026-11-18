@@ -54,7 +54,7 @@ def expected_review(project: Path, feature: str, ticket: str, progress: Progress
     Numéroté d'après les passages déjà commités, pas d'après le compteur de
     blocages : une review propre compte aussi (écart 13 du projet d'essai).
     """
-    n = review_number(project, ticket, progress)
+    n = review_number(project, feature, ticket, progress)
     if progress.phase == "review":
         return reviews_dir(project, feature) / f"{ticket}-{n}.md"
     if progress.phase == "security-review":
@@ -62,7 +62,7 @@ def expected_review(project: Path, feature: str, ticket: str, progress: Progress
     return None
 
 
-def review_number(project: Path, ticket: str, progress: Progress) -> int:
+def review_number(project: Path, feature: str, ticket: str, progress: Progress) -> int:
     """Numéro du prochain passage de review (ou de sécurité) du ticket.
 
     Passages déjà commités, au moins égal au compteur de blocages : chaque
@@ -74,7 +74,9 @@ def review_number(project: Path, ticket: str, progress: Progress) -> int:
         prefix, blocked = "security-", progress.security_cycles
     else:
         return 0
-    done = sum(1 for _, ph in gitops.factory_commits(project, ticket) if ph.startswith(prefix))
+    done = sum(
+        1 for _, ph in gitops.factory_commits(project, feature, ticket) if ph.startswith(prefix)
+    )
     return max(done, blocked) + 1
 
 

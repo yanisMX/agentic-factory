@@ -1,6 +1,6 @@
 # 28: les commits d'un ticket sont cherchés dans sa fonctionnalité
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 

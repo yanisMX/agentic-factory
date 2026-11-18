@@ -12,7 +12,7 @@ RED_PHASES = ("red", "tests-fix")
 
 def red_reference(ctx: GuardContext) -> str | None:
     """Dernier commit rouge (ou de correction des tests) du ticket."""
-    return gitops.latest_red(ctx.project, ctx.ticket)
+    return gitops.latest_red(ctx.project, ctx.feature, ctx.ticket)
 
 
 def check_software_engineer(ctx: GuardContext) -> Verdict:

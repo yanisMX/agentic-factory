@@ -126,9 +126,17 @@ def commit_paths(project: Path, message: str, paths: list[str]) -> str:
     return head(project)
 
 
-def factory_commits(project: Path, ticket: str, limit: int = 500) -> list[tuple[str, str]]:
-    """(sha, phase) des commits d'advance pour un ticket, du plus récent au plus ancien."""
+def factory_commits(
+    project: Path, feature: str, ticket: str, limit: int = 500
+) -> list[tuple[str, str]]:
+    """(sha, phase) des commits d'advance d'un ticket de la fonctionnalité, récents d'abord.
+
+    Un commit porte sa fonctionnalité dans `Factory-Feature`. Un ancien commit, sans
+    cette ligne, appartient à la fonctionnalité dont il a modifié le state.json : advance
+    l'écrit à chaque passage.
+    """
     log = git(project, "log", f"-n{limit}", "--format=%H%x00%B%x1e")
+    legacy: set[str] | None = None
     found = []
     for entry in log.split("\x1e"):
         if "\x00" not in entry:
@@ -137,14 +145,27 @@ def factory_commits(project: Path, ticket: str, limit: int = 500) -> list[tuple[
         trailers = dict(
             line.split(": ", 1) for line in body.splitlines() if line.startswith("Factory-")
         )
-        if trailers.get("Factory-Ticket") == ticket and "Factory-Phase" in trailers:
-            found.append((sha, trailers["Factory-Phase"]))
+        if trailers.get("Factory-Ticket") != ticket or "Factory-Phase" not in trailers:
+            continue
+        if "Factory-Feature" in trailers:
+            if trailers["Factory-Feature"] != feature:
+                continue
+        else:
+            if legacy is None:
+                legacy = _commits_touching(project, f"docs/features/{feature}/state.json", limit)
+            if sha not in legacy:
+                continue
+        found.append((sha, trailers["Factory-Phase"]))
     return found
 
 
-def latest_red(project: Path, ticket: str) -> str | None:
-    """Dernier commit rouge (red ou tests-fix-N) d'un ticket, retrouvé par ses lignes de pied."""
-    for sha, phase in factory_commits(project, ticket):
+def _commits_touching(project: Path, path: str, limit: int) -> set[str]:
+    return set(git(project, "log", f"-n{limit}", "--format=%H", "--", path).splitlines())
+
+
+def latest_red(project: Path, feature: str, ticket: str) -> str | None:
+    """Dernier commit rouge (red ou tests-fix-N) d'un ticket de la fonctionnalité."""
+    for sha, phase in factory_commits(project, feature, ticket):
         if phase == "red" or phase.startswith("tests-fix"):
             return sha
     return None

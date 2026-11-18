@@ -113,7 +113,12 @@ def advance(
             paths.append(_rel(project, t.path))
         phase_label = "blocked" if new.phase == "blocked" else f"attempt-{new.attempts}"
         message = _message(
-            ticket, phase_label, f"passage de {agent} refusé", "\n".join(verdict.reasons), agent
+            feature,
+            ticket,
+            phase_label,
+            f"passage de {agent} refusé",
+            "\n".join(verdict.reasons),
+            agent,
         )
         sha = gitops.commit_paths(project, message, paths)
         return AdvanceResult(False, new.phase, verdict.reasons, sha, message.splitlines()[0])
@@ -125,13 +130,15 @@ def advance(
     title = _TITLE[label]
     body = f"Garde-fou de {agent} validé."
     if label == "tests-fix":
-        done = sum(1 for _, ph in gitops.factory_commits(project, ticket) if ph.startswith(label))
+        done = sum(
+            1 for _, ph in gitops.factory_commits(project, feature, ticket) if ph.startswith(label)
+        )
         label = f"tests-fix-{done + 1}"
     elif label in ("review", "security"):
-        label = f"{label}-{review_number(project, ticket, progress)}"
+        label = f"{label}-{review_number(project, feature, ticket, progress)}"
     if isinstance(event, ReviewRead):
         body = f"Verdict : {event.verdict} → phase {new.phase}."
-    message = _message(ticket, label, title, body, agent)
+    message = _message(feature, ticket, label, title, body, agent)
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new.phase, [], sha, message.splitlines()[0])
 
@@ -181,7 +188,7 @@ def _advance_feature(project: Path, feature: str, factory_root: Path) -> Advance
     state.feature_phase = new
     save_state(fdir, state)
     body = f"Verdict : {'accepté' if accepted else 'refusé'} → phase de fonctionnalité {new}."
-    message = _message(FINAL, label, title, body, agent)
+    message = _message(feature, FINAL, label, title, body, agent)
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new, [], sha, message.splitlines()[0])
 
@@ -205,8 +212,9 @@ def _rel(project: Path, path: Path) -> str:
     return str(path.relative_to(project))
 
 
-def _message(ticket: str, phase: str, title: str, body: str, agent: str) -> str:
+def _message(feature: str, ticket: str, phase: str, title: str, body: str, agent: str) -> str:
     return (
         f"factory({ticket}): {phase} — {title}\n\n{body}\n\n"
         f"Factory-Agent: {agent}\nFactory-Ticket: {ticket}\nFactory-Phase: {phase}\n"
+        f"Factory-Feature: {feature}\n"
     )

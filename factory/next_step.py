@@ -74,7 +74,7 @@ def next_step(project: Path, feature: str, factory_root: Path | None = None) -> 
         ticket=chosen,
         phase=phase,
         read=_brief(project, fdir, by_num[chosen].path, chosen),
-        red_commit=state.tickets[chosen].red_commit or latest_red(project, chosen),
+        red_commit=state.tickets[chosen].red_commit or latest_red(project, feature, chosen),
         then=f"factory advance {feature} {chosen}",
     )
     _write_current(project, feature, step)

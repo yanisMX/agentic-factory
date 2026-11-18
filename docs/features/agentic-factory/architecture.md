@@ -382,6 +382,11 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 **Ticket 25 — numéro de review (écart 13)**
 - Le fichier attendu et l'étiquette de commit d'une review sont numérotés d'après les passages déjà commités (`review-<n>`, `security-<n>` dans les lignes de pied), au moins égal au compteur de blocages (`reviews.review_number`). Le compteur `review_cycles` ne sert plus qu'à la limite de 3 reviews bloquantes.
 
+**Ticket 28 — commits cherchés par fonctionnalité**
+- Chaque commit d'`advance` porte `Factory-Feature: <slug>` (`advance._message`, passages, refus et phases finales).
+- `gitops.factory_commits(project, feature, ticket)` ne garde que les commits de la fonctionnalité ; `latest_red`, `reviews.review_number`, le numéro `tests-fix-N` d'`advance` et le garde-fou du software engineer passent la fonctionnalité.
+- Ancien commit sans `Factory-Feature` : attribué à la fonctionnalité dont il a modifié `state.json` (advance l'écrit à chaque passage), jamais à une autre. Plus sûr que la borne « après `docs(<slug>): plan` », que le socle n'a pas.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.
