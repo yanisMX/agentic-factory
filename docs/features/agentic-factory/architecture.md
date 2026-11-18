@@ -392,6 +392,17 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Fichier source : extension de code connue (`CODE_SUFFIXES`), hors `docs/` et hors tests. Mentionné : son chemin relatif apparaît tel quel dans l'`architecture.md` de la fonctionnalité.
 - Le passage se mesure contre HEAD (= l'instantané de `next`). Un fichier source modifié ou ajouté non mentionné est refusé, sauf si la section « Changements d'architecture » (titre `## [N.] Changements d'architecture`) diffère de HEAD.
 
+**Ticket 29 — un seul agent développeur, passages mesurés**
+- `factory-developer` remplace `factory-test-writer` et `factory-software-engineer` (7 → 6 agents). `machine._AGENTS` le nomme pour `ready`, `tests-fix` et `code`. `guards.check` choisit la règle par la phase du ticket : `ready`/`tests-fix` → `check_test_writer`, `code` → `check_software_engineer`, toute autre phase est refusée. Les modules de garde-fou gardent leur nom : ce sont les règles de chaque étape.
+- L'orchestrateur reprend le même agent par SendMessage après un commit rouge accepté ; il lance un agent neuf dans tous les autres cas, en particulier après une review bloquante.
+- `advance(..., tokens, duration_ms)` et la CLI `--tokens/--duration-ms` écrivent `Factory-Tokens` et `Factory-Duration-Ms`. Une valeur qui n'est pas un entier ≥ 0 est refusée avant tout commit.
+- `gitops.feature_commits(project, feature)` (lignes `Factory-*` de chaque commit de la fonctionnalité) ; `factory_commits` en est le filtre par ticket. `stats.pass_stats` compte par agent les passages, les refus (`attempt-*`, `blocked`), les jetons et la durée. Une valeur absente compte comme « inconnue », jamais comme 0.
+- `install` retire de `~/.claude/agents` les liens qui visent `agents/` de l'usine vers un fichier disparu (action `unlink`), et rien d'autre.
+- Constats du spike (Claude Code 2.1.326, `claude -p --agents <json>`, 2026-11-18) :
+  - le hook `SubagentStop` se déclenche à la fin de chaque passage d'un agent repris, avec le même `agent_id` et le même `agent_type` ;
+  - `maxTurns` est compté par reprise, pas en cumul, donc 60 suffit ;
+  - l'usage (`total_tokens`, `tool_uses`, `duration_ms`) de la notification est celui du seul passage, sans double comptage.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.

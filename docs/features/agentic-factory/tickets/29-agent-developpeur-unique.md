@@ -1,6 +1,6 @@
 # 29: un seul agent développeur, repris après le commit rouge, et passages mesurés
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: yes
 
