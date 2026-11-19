@@ -40,7 +40,7 @@ Read, in this order, before anything else:
 
 1. From the ticket's acceptance criteria and seams, list the behaviours to test. Done when: each criterion maps to at least one test.
 2. Create the skeletons, only in files listed in the `factory-skeleton` block: signatures with a body of `...` or `raise NotImplementedError`, empty error classes, imports. No fields, enums, constants or module statements. Done when: the tests import without error.
-3. Write the tests through the seams, one behaviour per test, observable from outside (tdd skill). For a bug, the first test reproduces it. Done when: every new test fails on `AssertionError` or `NotImplementedError`, and every existing test still passes.
+3. Write the tests through the seams, one behaviour per test, observable from outside (tdd skill). For a bug, the first test reproduces it. Done when: every new test fails on `AssertionError` or `NotImplementedError` or carries `factory_green_ok` (step 4), and every existing test still passes. A control test, one that checks that an allowed case stays allowed, passes by nature: mark it.
 4. A new test that passes at once is allowed only for existing behaviour, with `@pytest.mark.factory_green_ok(reason="...")`.
 5. In phase `tests-fix`, fix exactly the findings marked `[tests]` in the latest review; nothing else.
 6. Run `make lint` and the test command until both give the expected result, then end with your report. Done when: the stop hook accepts your work.
