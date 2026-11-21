@@ -76,3 +76,8 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 **Pourquoi :** `pytest.raises` échoue sur `Failed`, que le garde-fou refuse comme raison rouge ; chaque test réécrit coûte une tentative.
 **Comment l'appliquer :** pour attendre une exception dans un test rouge, le développeur utilise un `try/except` suivi d'un `raise AssertionError(...)`, ou un petit helper qui fait de même ; pas de `pytest.raises` dans un test rouge.
 **Source :** rétrospective du durcissement de kanban-agent, 2026-11-18 (2 refus au ticket 02).
+
+### F-016 — Un test prouve le chemin qu'il nomme   [hard]
+**Pourquoi :** un test de refus, d'erreur ou de correctif qui reste vert quand on retire le code qu'il protège ne protège rien ; 7 bloquants de kanban-etape-3-agents venaient de là.
+**Comment l'appliquer :** pour chaque test de refus, d'erreur ou de régression, le développeur retire ou casse la ligne visée, constate le rouge, restaure, et cite la mutation dans son rapport ; le reviewer en rejoue au moins une.
+**Source :** rétrospective kanban-etape-3-agents (05-1, 05-2, 05-3, 07-3, 01-security-1), validée le 2026-11-21.
