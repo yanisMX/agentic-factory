@@ -403,6 +403,13 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
   - `maxTurns` est compté par reprise, pas en cumul, donc 60 suffit ;
   - l'usage (`total_tokens`, `tool_uses`, `duration_ms`) de la notification est celui du seul passage, sans double comptage.
 
+**Ticket 30 — usage rattaché après coup**
+- `usage.record_usage` (CLI `factory usage`) écrit les lignes `Factory-Tokens`/`Factory-Duration-Ms` dans une note Git, `refs/notes/factory`, sur le dernier passage d'agent du ticket (les commits `manuel` sont ignorés).
+- Une note ne déplace ni `HEAD` ni l'arbre de travail : la commande reste sûre entre `next` et `advance`. Un commit dédié ferait refuser le passage (« HEAD a changé »).
+- `gitops.feature_commits` fusionne la note avec les lignes du commit. `pass_stats` ne change pas.
+- Le filtre `pre-bash` refuse `git notes` aux agents.
+- Limites : `git push` n'envoie pas les notes (`git push origin refs/notes/factory`). Une réécriture d'historique (rebase, amend) les perd.
+
 ## 6. Questions ouvertes
 
 1. Les valeurs de `maxTurns` sont des points de départ, à calibrer sur le projet d'essai.
@@ -442,6 +449,7 @@ factory/guards/read_only.py
 factory/advance.py
 factory/next_step.py
 factory/stats.py
+factory/usage.py
 factory/init.py
 factory/install.py
 ```
