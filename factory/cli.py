@@ -15,6 +15,7 @@ from factory.install import InstallRefused, install
 from factory.next_step import Step, next_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 from factory.stats import AgentPasses, blocking_defects, pass_stats
+from factory.usage import record_usage
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,6 +38,12 @@ def build_parser() -> argparse.ArgumentParser:
     adv.add_argument("--factory-root", type=Path, default=DEFAULT_FACTORY_ROOT)
     adv.add_argument("--tokens", type=int, help="jetons du passage (notification de l'agent)")
     adv.add_argument("--duration-ms", type=int, help="durée du passage, en millisecondes")
+    usg = sub.add_parser("usage", help="rattacher l'usage au dernier passage d'un ticket")
+    usg.add_argument("feature")
+    usg.add_argument("ticket")
+    usg.add_argument("--project", type=Path, default=Path.cwd())
+    usg.add_argument("--tokens", type=int, help="jetons du passage (notification de l'agent)")
+    usg.add_argument("--duration-ms", type=int, help="durée du passage, en millisecondes")
     sts = sub.add_parser("stats", help="défauts bloquants des reviews, par catégorie et par ticket")
     sts.add_argument("feature")
     sts.add_argument("--project", type=Path, default=Path.cwd())
@@ -185,6 +192,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _print_init(args.project)
     if args.command == "install":
         return _print_install(args.home, args.dry_run)
+    if args.command == "usage":
+        usage = record_usage(
+            args.project.resolve(), args.feature, args.ticket, args.tokens, args.duration_ms
+        )
+        print(f"{'OK' if usage.ok else 'Refusé'} : {usage.message}")
+        return 0 if usage.ok else 1
     if args.command == "stats":
         return _print_stats(args.feature, args.project)
     if args.command == "guard":

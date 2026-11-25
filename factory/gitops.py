@@ -6,6 +6,9 @@ import hashlib
 import subprocess
 from pathlib import Path
 
+NOTES_REF = "refs/notes/factory"
+USAGE_KEYS = ("Factory-Tokens", "Factory-Duration-Ms")
+
 
 class GitError(Exception):
     """Une commande git a échoué."""
@@ -126,6 +129,11 @@ def commit_paths(project: Path, message: str, paths: list[str]) -> str:
     return head(project)
 
 
+def add_note(project: Path, sha: str, text: str) -> None:
+    """Ajoute une note de l'usine ; échoue si le commit en a déjà une."""
+    git(project, "notes", f"--ref={NOTES_REF}", "add", "-F", "-", sha, stdin=text)
+
+
 def feature_commits(project: Path, feature: str, limit: int = 500) -> list[dict[str, str]]:
     """Lignes `Factory-*` (plus `sha`) des commits d'advance de la fonctionnalité, récents d'abord.
 
@@ -133,16 +141,21 @@ def feature_commits(project: Path, feature: str, limit: int = 500) -> list[dict[
     cette ligne, appartient à la fonctionnalité dont il a modifié le state.json : advance
     l'écrit à chaque passage.
     """
-    log = git(project, "log", f"-n{limit}", "--format=%H%x00%B%x1e")
+    log = git(project, "log", f"-n{limit}", f"--notes={NOTES_REF}", "--format=%H%x00%B%x00%N%x1e")
     legacy: set[str] | None = None
     found = []
     for entry in log.split("\x1e"):
         if "\x00" not in entry:
             continue
-        sha, body = entry.strip().split("\x00", 1)
+        sha, body, note = entry.strip().split("\x00", 2)
         trailers = dict(
             line.split(": ", 1) for line in body.splitlines() if line.startswith("Factory-")
         )
+        # Une note ne complète que l'usage : elle ne peut changer ni phase, ni agent, ni ticket.
+        for line in note.splitlines():
+            key, _, value = line.partition(": ")
+            if key in USAGE_KEYS:
+                trailers.setdefault(key, value)
         if "Factory-Phase" not in trailers or "Factory-Ticket" not in trailers:
             continue
         if "Factory-Feature" in trailers:

@@ -74,7 +74,7 @@ def advance(
     problems = usage_problems(tokens, duration_ms)
     if problems:
         return AdvanceResult(False, "?", problems)
-    usage = _usage_trailers(tokens, duration_ms)
+    usage = usage_trailers(tokens, duration_ms)
     if ticket == FINAL:
         return _advance_feature(project, feature, factory_root or DEFAULT_FACTORY_ROOT, usage)
     fdir = feature_dir(project, feature)
@@ -245,7 +245,7 @@ def usage_problems(tokens: object, duration_ms: object) -> list[str]:
     return problems
 
 
-def _usage_trailers(tokens: int | None, duration_ms: int | None) -> str:
+def usage_trailers(tokens: int | None, duration_ms: int | None) -> str:
     lines = ""
     if tokens is not None:
         lines += f"Factory-Tokens: {tokens}\n"

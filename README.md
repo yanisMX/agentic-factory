@@ -55,7 +55,7 @@ Le développeur travaille en deux étapes sur un même ticket : les tests rouges
 
 ## Mesurer
 
-`factory advance <fonctionnalité> <ticket> --tokens N --duration-ms N` inscrit l'usage du passage dans son commit. `factory stats <fonctionnalité>` en tire, par agent et au total : les passages, les passages refusés, les jetons et la durée. Une valeur absente est comptée « inconnue », jamais 0. On compare une fonctionnalité à une autre en ne changeant qu'une chose à la fois.
+`factory usage <fonctionnalité> <ticket> --tokens N --duration-ms N` rattache l'usage au dernier passage du ticket, par une note Git (`refs/notes/factory`). `factory advance` accepte aussi ces deux options. `git push` n'envoie pas les notes : lance `git push origin refs/notes/factory`. `stats` mesure les agents, pas la session de l'orchestrateur (`/usage` dans Claude Code). `factory stats <fonctionnalité>` en tire, par agent et au total : les passages, les passages refusés, les jetons et la durée. Une valeur absente est comptée « inconnue », jamais 0. On compare une fonctionnalité à une autre en ne changeant qu'une chose à la fois.
 
 ## Développement de l'usine
 

@@ -35,6 +35,7 @@ FORBIDDEN_GIT = {
     "revert": "les commits sont créés par factory advance",
     "am": "les commits sont créés par factory advance",
     "update-ref": "les références appartiennent à l'usine",
+    "notes": "l'usage des passages est écrit par factory usage",
     "switch": "la branche est fixée pour tout le passage",
 }
 _GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
