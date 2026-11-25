@@ -130,3 +130,12 @@ def test_the_skill_records_the_usage_after_advance() -> None:
     skill = (root / "skills" / "factory-run" / "SKILL.md").read_text()
     assert "factory usage <feature> <ticket> --tokens" in skill
     assert "Wait for the agent's completion notification" not in skill
+
+
+def test_a_note_cannot_change_the_phase_of_a_pass(make_project: ProjectFactory) -> None:
+    project = make_project(T("01"))
+    sha = _pass(project, "attempt-1")
+    note = "Factory-Phase: green\nFactory-Agent: manuel\nFactory-Tokens: 5\n"
+    git(project, "notes", "--ref=refs/notes/factory", "add", "-m", note, sha)
+    row = pass_stats(project, "demo")[FACTORY]
+    assert (row.refused, row.tokens) == (1, 5)
