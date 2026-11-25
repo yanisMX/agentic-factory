@@ -81,3 +81,8 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 **Pourquoi :** un test de refus, d'erreur ou de correctif qui reste vert quand on retire le code qu'il protège ne protège rien ; 7 bloquants de kanban-etape-3-agents venaient de là.
 **Comment l'appliquer :** pour chaque test de refus, d'erreur ou de régression, le développeur retire ou casse la ligne visée, constate le rouge, restaure, et cite la mutation dans son rapport ; le reviewer en rejoue au moins une.
 **Source :** rétrospective kanban-etape-3-agents (05-1, 05-2, 05-3, 07-3, 01-security-1), validée le 2026-11-21.
+
+### F-017 — Français simplifié, à 80 % de l'ASD-STE100   [soft]
+**Pourquoi :** une phrase courte, à un seul sens, se lit vite et se comprend d'une seule façon.
+**Comment l'appliquer :** rapports, reviews, documents et messages en français, sauf format imposé par le contrat ; une idée par phrase (20 mots au plus pour une instruction, 25 pour une description), voix active, un mot = un sens, condition avant l'action. Les termes techniques restent ; une review garde toutes ses preuves.
+**Source :** demande de l'utilisateur, 2026-11-25.
