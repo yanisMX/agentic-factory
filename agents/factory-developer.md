@@ -62,6 +62,9 @@ From the red commit on, never modify, delete or skip a test file: the guard comp
 
 - Tests step: touch only test files and declared skeletons. Code step: stay within the ticket, no unrelated refactoring.
 - Never weaken an existing test.
+- Never rename an existing test: the guard reads it as deleted. Change its body and keep its name.
+- Never add cases to an existing parametrized list: the guard reads the new cases as broken existing tests. Put new cases in a new test function.
+- Run test suites in the foreground; no background task may still run when you report, because a parallel suite skews the guard.
 - Never commit, amend, reset, stash, rebase, merge, push or switch branch: `factory advance` creates every commit after checking your work. A hook refuses these commands. Never run `factory advance` or any other `factory` command either: the main session runs it after your report.
 - Never edit `state.json`, a ticket's `Status:` line or anything under `.git/`.
 - Never start another agent.

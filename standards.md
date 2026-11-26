@@ -86,3 +86,8 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 **Pourquoi :** une phrase courte, à un seul sens, se lit vite et se comprend d'une seule façon.
 **Comment l'appliquer :** rapports, reviews, documents et messages en français, sauf format imposé par le contrat ; une idée par phrase (20 mots au plus pour une instruction, 25 pour une description), voix active, un mot = un sens, condition avant l'action. Les termes techniques restent ; une review garde toutes ses preuves.
 **Source :** demande de l'utilisateur, 2026-11-25.
+
+### F-018 — Un test de configuration lit la vraie configuration   [hard]
+**Pourquoi :** un test qui écrit lui-même la valeur qu'il vérifie reste vert quand la vraie valeur change ; au ticket 08 de kanban-etape-4-relecteur, donner des outils au juge ou le passer sur Haiku laissait toute la suite verte.
+**Comment l'appliquer :** un test qui vérifie un profil, un plafond, une liste d'outils ou un modèle lit la valeur dans le code de production, jamais dans une copie écrite dans le test ; le reviewer rejoue une mutation de cette valeur.
+**Source :** rétrospective kanban-etape-4-relecteur (08-1), validée le 2026-11-26.

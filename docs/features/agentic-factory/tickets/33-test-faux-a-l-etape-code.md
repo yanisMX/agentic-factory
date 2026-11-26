@@ -1,6 +1,6 @@
 # 33: un test faux découvert à l'étape code a un chemin de retour
 
-Status: backlog
+Status: ready
 Blocked by: None
 Security boundary: no
 
@@ -16,4 +16,6 @@ Security boundary: no
 2. À `tests-fix`, modifier un test non nommé est refusé.
 3. Après le commit `tests-fix-N`, `next` renvoie à `code` avec le commit rouge d'origine.
 
-Source : rétrospective kanban-etape-3-agents, validée le 2026-11-21.
+4. Une review bloquante qui mêle des constats `[tests]` et d'autres catégories mène d'abord à `tests-fix`, puis à `code` ; aucun constat `[tests]` ne part en phase `code`.
+
+Source : rétrospective kanban-etape-3-agents, validée le 2026-11-21. Prioritaire depuis la rétrospective kanban-etape-4-relecteur (2026-11-26) : deux commits `tests-fix` manuels de plus (05 : un ancien test hors liste de l'architecture, devenu faux ; 08 : review mêlant `[tests]` et `[spec]`, envoyée en phase `code`).
