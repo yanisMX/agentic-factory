@@ -68,4 +68,14 @@ def test_retrospective() -> None:
     assert "factory stats" in retro
     assert re.search(r"at least (2|two)", retro, re.I)
     assert re.search(r"remov|retire", retro, re.I)
-    assert re.search(r"nothing is written (until|before)", retro, re.I)
+    assert re.search(r"apply the recommended proposals yourself", retro, re.I)
+    assert re.search(r"ask first.*critical choice", retro, re.I | re.S)
+
+
+def test_the_orchestrator_takes_recommended_choices_and_asks_only_for_critical_ones() -> None:
+    stop = section("Stop and ask")
+    assert re.search(r"decide, do not ask", stop, re.I)
+    assert re.search(r"recommended answer.*take it", stop, re.I | re.S)
+    assert re.search(r"only for a critical choice", stop, re.I)
+    for critical in ("push", "merge", "deploy", "spec", "security"):
+        assert critical in stop

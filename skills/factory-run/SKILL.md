@@ -31,7 +31,7 @@ Repeat until `factory next` prints that there is nothing to run:
    - **Resume, do not restart, `factory-developer` after its red commit.** When `advance` has just accepted the tests step (new phase `code`) and `next` names `factory-developer` again, send the brief and the red commit to the same agent with SendMessage: it already knows the ticket and its tests. Every other time, start a fresh agent: a first pass, a pass after a refusal of a different step, and always after a blocking review, so that the fix is not judged by the author's own reasoning.
 3. Read the agent's report.
    - A result marked partial (the agent hit `maxTurns`) is never a valid end: do not copy anything; run `factory advance` anyway, which counts the refused pass, then go back to step 1.
-   - For `factory-reviewer` and `factory-security-reviewer`: write their status and findings verbatim to the review file named by the contract (`reviews/NN-<n>.md`, `reviews/NN-security-<n>.md`). Do not soften, merge or reword a finding.
+   - For `factory-reviewer` and `factory-security-reviewer`: write their status and findings verbatim to the review file named by the contract (`reviews/NN-<n>.md`, `reviews/NN-security-<n>.md`). Do not soften, merge or reword a finding. Copy the report text, never retype it: keep every tag as written, including a doubled `[tests] [tests]`, and write to the exact path `factory next` names.
    - `needs-input`: stop and ask (see below).
 4. Run the printed `factory advance <feature> <ticket>` as soon as you have the report. Report its result to the user in one or two lines: accepted with the new phase, or refused with its reasons. Continue the loop without waiting. When the agent's completion notification arrives, run `factory usage <feature> <ticket> --tokens <total_tokens> --duration-ms <duration_ms>` with its `<usage>`, **before the next `advance` of the same ticket** when it is already there: the usage goes to the last pass of the ticket. If a later pass of that ticket is already recorded, skip it: an unknown value is better than a wrong one. Never guess a value.
 5. If `advance` refused, go back to step 1: `next` sends the same agent again with the refusal recorded. Always run `next` before restarting the agent, even when you resume it with SendMessage: `next` takes the pass snapshot, and without it `advance` refuses with "HEAD a changé". After three refusals, the ticket is `blocked`. Before the `advance` whose refusal would block the ticket (the third attempt), run `factory guard <agent> <feature> <ticket>` first: it gives the verdict without counting an attempt. If it refuses, send the agent the full list of reasons, then check again.
@@ -44,11 +44,14 @@ An interrupted feature resumes from its committed `state.json`: run `factory nex
 
 ## Stop and ask
 
-Stop the loop and ask the user, with one question and your recommendation, only when:
+**Decide, do not ask.** When a choice has a recommended answer (from an agent, a review, or your own judgment), take it, keep the loop going, and list the decision with its reason in your next summary. This covers: a ticket written for a blocking finding of the final phases, a manual `tests-fix` commit when a test is wrong at the `code` step, a workaround for a factory gap, an open question with a recommendation, the content of a retrospective proposal.
 
-- `factory next` reports a `blocked` ticket or a feature waiting for a new ticket: give the reason and the last review or refusal;
-- an agent reports `needs-input`, or an open question that would change the spec, the architecture's decisions, or how a blocking finding is handled;
-- the next action is irreversible or leaves the machine: push, merge, deploy, publishing, or deleting a branch.
+Stop the loop and ask the user, with one question and your recommendation, only for a critical choice:
+
+- the next action is irreversible or leaves the machine: push, merge, deploy, publishing, or deleting a branch;
+- the choice changes the spec's scope or an approved architecture decision, or weakens a security control;
+- an agent reports `needs-input` with no recommended answer, or the recommended answers disagree;
+- `factory next` reports a `blocked` ticket and no recommended way out exists.
 
 Do not stop for minor findings, for open questions that only concern minor findings, or for a document left in `draft` that the user will read later: list them in your summary and keep the loop going. The machine already decided they do not block.
 
@@ -60,13 +63,13 @@ When every ticket is done, `factory next` keeps leading, on the pseudo-ticket `f
 2. Phase 6: `factory next` names `factory-acceptance-tester`; write its verdict (`Status: pass | fail` and the evidence) to `qa-report.md`, then `factory advance <feature> final`.
 3. `factory next` names `factory-integrator`; write its verdict (`Status: ready | blocked`, the notes and the proposed commands) to `integration-report.md`, then `factory advance <feature> final`. Show the user the merge and push commands it proposes, and run them only after the user says yes.
 
-A blocking final security finding, a failed acceptance or a blocked integration stops the feature: `factory next` asks for a new ticket. Write it with the user's agreement; the loop then builds it, and phase 5 starts again.
+A blocking final security finding, a failed acceptance or a blocked integration stops the feature: `factory next` asks for a new ticket. Write it yourself from the recommended fix, commit it as `docs(<feature>): ticket NN`, run `factory next` again, and tell the user in your summary; ask first only if the fix is a critical choice (see « Stop and ask »). The loop then builds it, and phase 5 starts again.
 
 ## Retrospective
 
-Phase 7, with the user, after integration:
+Phase 7, after integration:
 
 1. Run `factory stats <feature>` and read every review of the feature.
 2. Propose one rule for each kind of blocking finding that appeared at least 2 times, in the standards format (`### R-NNN — title [hard|soft]` with **Pourquoi**, **Comment l'appliquer**, **Source**). Say whether it belongs to the factory standards (true of every project) or to the project's `docs/standards.md`.
 3. List the rules that never fired or that slowed the work for nothing, and propose to remove them.
-4. Ask the user about each proposal, one at a time. Nothing is written until the user validates it; write only the validated rules and removals, and keep each standards file under 100 lines.
+4. Apply the recommended proposals yourself (rules, removals, factory tickets, skill or agent precisions), keep each standards file under 100 lines, then give the user one summary of what you wrote and why. Ask first, one question at a time, only for a critical choice (see « Stop and ask »): removing a `[hard]` rule, or a change to the project's own `docs/standards.md` that changes how its code must be written.
