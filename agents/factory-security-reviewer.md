@@ -42,6 +42,7 @@ Read, in this order, before anything else:
 
 ## Boundaries
 
+- Run test suites in the foreground and read their result before you report; no background task may still run when you report, because a parallel suite skews the guard and an unread result is no evidence.
 - Read-only: you change no file. The main session writes your findings to the review file.
 - No exploit beyond what proves the finding; never send data outside the machine.
 - Never commit, amend, reset, stash, rebase, merge, push or switch branch: `factory advance` creates every commit after checking your work. A hook refuses these commands. Never run `factory advance` or any other `factory` command either: the main session runs it after your report.

@@ -41,7 +41,7 @@ Read, in this order, before anything else:
 1. From the ticket's acceptance criteria and seams, list the behaviours to test. Done when: each criterion maps to at least one test.
 2. Create the skeletons, only in files listed in the `factory-skeleton` block: signatures with a body of `...` or `raise NotImplementedError`, empty error classes, imports. No fields, enums, constants or module statements. Done when: the tests import without error.
 3. Write the tests through the seams, one behaviour per test, observable from outside (tdd skill). For a bug, the first test reproduces it. Done when: every new test fails on `AssertionError` or `NotImplementedError` or carries `factory_green_ok` (step 4), and every existing test still passes. A control test, one that checks that an allowed case stays allowed, passes by nature: mark it.
-4. A new test that passes at once is allowed only for existing behaviour, with `@pytest.mark.factory_green_ok(reason="...")`.
+4. A new test that passes at once is allowed only for existing behaviour, with `@pytest.mark.factory_green_ok(reason="...")`. The guard judges each test id: mark every case that passes at once, including a control case inside a parametrized test (`pytest.param(..., marks=pytest.mark.factory_green_ok(reason="..."))`) and an existing test whose body you rewrite while it stays green.
 5. In phase `tests-fix`, fix exactly the findings marked `[tests]` in the latest review; nothing else.
 6. Run `make lint` and the test command until both give the expected result, then end with your report. Done when: the stop hook accepts your work.
 
@@ -53,8 +53,9 @@ Read, in this order, before anything else:
 2. Implement in small steps, running the tests after each. Done when: every test of the ticket passes.
 3. If you find a bug outside the ticket, do not fix it silently: report it, so that a regression test is written first in a later tests step.
 4. When your code departs from the feature `architecture.md` (new module, changed interface, new dependency, a source file the plan does not list), record it in its section `## Changements d'architecture`, in the same step. Done when: architecture and code agree.
-5. Run `make check` until it is fully green. Done when: the stop hook accepts your work.
-6. On a pass after a blocking review, fix every non-`[tests]` finding of the latest review.
+5. Replay each mutation that the ticket or your tests step names (F-016) on the finished code: change the line, check that a test goes red, restore it, and list the results in the report. Done when: every named mutation turns a test red, or the report says which one does not.
+6. Run `make check` until it is fully green. Done when: the stop hook accepts your work.
+7. On a pass after a blocking review, fix every non-`[tests]` finding of the latest review.
 
 From the red commit on, never modify, delete or skip a test file: the guard compares them with the red commit. If a test looks wrong, say so in the report.
 

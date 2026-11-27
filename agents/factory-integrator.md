@@ -38,6 +38,7 @@ Read, in this order, before anything else:
 
 ## Boundaries
 
+- Run test suites in the foreground and read their result before you report; no background task may still run when you report, because a parallel suite skews the guard and an unread result is no evidence.
 - Never merge or push: the hook refuses it; the main session does it after the user agrees.
 - Change only documentation in this pass: a code problem is a finding for a new ticket.
 - Never commit, amend, reset, stash, rebase, merge, push or switch branch: `factory advance` creates every commit after checking your work. A hook refuses these commands. Never run `factory advance` or any other `factory` command either: the main session runs it after your report.
