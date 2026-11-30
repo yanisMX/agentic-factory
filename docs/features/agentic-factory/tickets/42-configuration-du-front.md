@@ -1,6 +1,6 @@
 # 42: le garde protège la configuration du front
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 
