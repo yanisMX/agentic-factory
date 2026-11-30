@@ -85,7 +85,10 @@ test_functions.__test__ = False  # type: ignore[attr-defined]
 
 
 def classify_tests(
-    project: Path, base_ref: str, pytest_cmd: Sequence[str] = DEFAULT_PYTEST
+    project: Path,
+    base_ref: str,
+    pytest_cmd: Sequence[str] = DEFAULT_PYTEST,
+    vitest_cmd: Sequence[str] | None = None,
 ) -> TestDelta:
     base_files = {p for p in gitops.files_at(project, base_ref) if is_test_file(p)}
     current_files = {p for p in gitops.worktree_files(project) if is_test_file(p)}
