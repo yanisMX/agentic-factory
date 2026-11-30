@@ -12,6 +12,7 @@ from conftest import git
 from factory.guards.test_writer import ALLOWED_RED
 from factory.skeleton import skeleton_violations
 from factory.testdiff import TestDelta, classify_tests, is_test_path
+from factory.vitest import exc_type
 
 PYTEST = (sys.executable, "-m", "pytest")
 WEB = "web"
@@ -284,3 +285,66 @@ def test_un_squelette_typescript_qui_contient_de_la_logique_est_refuse(tmp_path:
 def test_un_squelette_typescript_qui_ne_fait_que_lever_est_accepte(tmp_path: Path) -> None:
     project = _skeleton_project(tmp_path, SKELETON_OK)
     assert skeleton_violations(project, "demo", "HEAD") == []
+
+
+# --- Ticket 43 : rapports réels de Vitest ---------------------------------------
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Error: Unable to find a label with the text of: /adresse e-mail/i\n\nIgnored nodes",
+        'Error: Unable to find role="button" and name `/google/i`\n\nIgnored nodes',
+        "Error: Unable to find an element with the text: eleve@example.com.",
+    ],
+)
+def test_un_element_introuvable_ecrit_par_vitest_est_un_rouge_admis(message: str) -> None:
+    assert exc_type([message]) == "TestingLibraryElementError"
+
+
+def test_une_erreur_quelconque_reste_refusee() -> None:
+    assert exc_type(["Error: boom\n    at x"]) not in ALLOWED_RED
+
+
+EACH_TS = """import { describe, it, expect } from "vitest";
+
+describe("client", () => {
+  it.each(["a.md", "b.md"])("nomme le livrable %s", (name) => {
+    expect(name).toBeTruthy();
+  });
+});
+"""
+
+
+def test_un_test_au_titre_dynamique_d_un_fichier_inchange_est_inchange(tmp_path: Path) -> None:
+    project, base = _project(tmp_path)
+    each = project / WEB / "src" / "Each.test.ts"
+    each.write_text(EACH_TS)
+    git(project, "add", "web/src/Each.test.ts")
+    git(project, "commit", "-q", "-m", "each")
+    base = git(project, "rev-parse", "HEAD")
+    report: dict[str, object] = {
+        "testResults": [
+            {
+                "name": str(each),
+                "status": "passed",
+                "message": "",
+                "assertionResults": [
+                    {
+                        "ancestorTitles": ["client"],
+                        "title": f"nomme le livrable {n}",
+                        "status": "passed",
+                        "failureMessages": [],
+                        "meta": {},
+                    }
+                    for n in ("a.md", "b.md")
+                ],
+            }
+        ]
+    }
+    delta = classify_tests(
+        project, base, pytest_cmd=PYTEST, vitest_cmd=_fake_vitest(tmp_path, report)
+    )
+    ids = {f"web/src/Each.test.ts::client > nomme le livrable {n}" for n in ("a.md", "b.md")}
+    assert ids <= delta.unchanged
+    assert not ids & delta.new_or_changed
