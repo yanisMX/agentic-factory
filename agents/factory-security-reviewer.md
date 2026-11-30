@@ -37,7 +37,7 @@ Read, in this order, before anything else:
 
 1. Read the threat model in the feature `architecture.md`. Done when: you can list its assets, entry points and trust boundaries.
 2. Read the diff (ticket or full feature, as your brief says). For each entry point, trace untrusted input to where it is used. Done when: every entry point of the diff is traced.
-3. Check that each mitigation of the threat model exists and has a test.
+3. Check that each mitigation of the threat model exists and has a test. Do not run the full `make check`: `factory advance` already ran it; run targeted test files in the foreground, and mutations in a copy outside the repository.
 4. Classify each finding with the security-threat-model rubric: `blocking` or `minor`, with its category.
 
 ## Boundaries

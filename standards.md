@@ -59,7 +59,7 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 
 ### F-012 — Toucher une porte de contrôle, c'est un ticket tooling   [hard]
 **Pourquoi :** le garde-fou refuse tout changement de configuration des contrôles dans un ticket `code` ; un ticket mal typé brûle des tentatives pour rien.
-**Comment l'appliquer :** tout ticket qui modifie `.gitleaks.toml`, une section `[tool.*]`, le Makefile ou la CI est `Kind: tooling`, même s'il contient aussi un correctif de code ; cela vaut pour l'architecte, `to-tickets` et l'orchestrateur sur `needs-ticket`.
+**Comment l'appliquer :** tout ticket qui modifie `.gitleaks.toml`, une section `[tool.*]`, une dépendance (`pyproject.toml`, `requirements.txt`, `uv.lock`), le Makefile ou la CI est `Kind: tooling`, même s'il contient aussi un correctif de code ; cela vaut pour l'architecte, `to-tickets` et l'orchestrateur sur `needs-ticket`.
 **Source :** rétrospective du socle de kanban-agent, 2026-11-17 (ticket 02, passage refusé).
 
 ### F-013 — La section « Menaces » n'est jamais vide   [hard]
@@ -91,3 +91,8 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 **Pourquoi :** un test qui écrit lui-même la valeur qu'il vérifie reste vert quand la vraie valeur change ; au ticket 08 de kanban-etape-4-relecteur, donner des outils au juge ou le passer sur Haiku laissait toute la suite verte.
 **Comment l'appliquer :** un test qui vérifie un profil, un plafond, une liste d'outils ou un modèle lit la valeur dans le code de production, jamais dans une copie écrite dans le test ; le reviewer rejoue une mutation de cette valeur.
 **Source :** rétrospective kanban-etape-4-relecteur (08-1), validée le 2026-11-26.
+
+### F-019 — Chaque protection nommée par le ticket a son test   [hard]
+**Pourquoi :** dans comptes, 4 bloquants `missing-mitigation` (C12, C22, C26, C28) et 3 bloquants `[tests]` venaient d'une protection ou d'un élément d'une liste (« chaque méthode ») sans test.
+**Comment l'appliquer :** à l'étape tests, le rapport du développeur donne, pour chaque protection `Cnn` du ticket et chaque élément d'une liste d'un critère, le test qui la prouve et la mutation qui le met au rouge ; un élément sans test est un manque, pas un oubli toléré.
+**Source :** rétrospective de comptes (kanban-agent), 2026-11-30 (02-security-1, 06-1, 06-security-1, 09-security-1, 10-security-1).

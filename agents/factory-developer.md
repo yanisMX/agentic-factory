@@ -43,7 +43,7 @@ Read, in this order, before anything else:
 3. Write the tests through the seams, one behaviour per test, observable from outside (tdd skill). For a bug, the first test reproduces it. Done when: every new test fails on `AssertionError` or `NotImplementedError` or carries `factory_green_ok` (step 4), and every existing test still passes. A control test, one that checks that an allowed case stays allowed, passes by nature: mark it.
 4. A new test that passes at once is allowed only for existing behaviour, with `@pytest.mark.factory_green_ok(reason="...")`. The guard judges each test id: mark every case that passes at once, including a control case inside a parametrized test (`pytest.param(..., marks=pytest.mark.factory_green_ok(reason="..."))`) and an existing test whose body you rewrite while it stays green.
 5. In phase `tests-fix`, fix exactly the findings marked `[tests]` in the latest review; nothing else.
-6. Run `make lint` and the test command until both give the expected result, then end with your report. Done when: the stop hook accepts your work.
+6. Run `make lint` and the targeted test files while you work; run the full test command once, in the foreground, before your report. Then end with your report. Done when: the stop hook accepts your work.
 
 **Never implement in this step**, even when the code is obvious: no production code beyond the skeletons. The code step starts only when the orchestrator's resume message gives you the red commit.
 
@@ -51,10 +51,10 @@ Read, in this order, before anything else:
 
 1. `git show <red commit>` shows the tests you must satisfy. Done when: you know which behaviour each test expects.
 2. Implement in small steps, running the tests after each. Done when: every test of the ticket passes.
-3. If you find a bug outside the ticket, do not fix it silently: report it, so that a regression test is written first in a later tests step.
+3. If you find a bug outside the ticket, or a minor point of a review, do not fix it, not even a small one, without a red test (F-001): report it, so that a regression test is written first in a later tests step.
 4. When your code departs from the feature `architecture.md` (new module, changed interface, new dependency, a source file the plan does not list), record it in its section `## Changements d'architecture`, in the same step. Done when: architecture and code agree.
 5. Replay each mutation that the ticket or your tests step names (F-016) on the finished code: change the line, check that a test goes red, restore it, and list the results in the report. Done when: every named mutation turns a test red, or the report says which one does not.
-6. Run `make check` until it is fully green. Done when: the stop hook accepts your work.
+6. Run the targeted test files while you work; run `make check` once at the end, in the foreground, and again only after a fix. Done when: the stop hook accepts your work.
 7. On a pass after a blocking review, fix every non-`[tests]` finding of the latest review.
 
 From the red commit on, never modify, delete or skip a test file: the guard compares them with the red commit. If a test looks wrong, say so in the report.

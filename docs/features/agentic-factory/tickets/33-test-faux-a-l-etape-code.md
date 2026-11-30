@@ -18,4 +18,4 @@ Security boundary: no
 
 4. Une review bloquante qui mêle des constats `[tests]` et d'autres catégories mène d'abord à `tests-fix`, puis à `code` ; aucun constat `[tests]` ne part en phase `code`.
 
-Source : rétrospective kanban-etape-3-agents, validée le 2026-11-21. Prioritaire depuis la rétrospective kanban-etape-4-relecteur (2026-11-26) : deux commits `tests-fix` manuels de plus (05 : un ancien test hors liste de l'architecture, devenu faux ; 08 : review mêlant `[tests]` et `[spec]`, envoyée en phase `code`).
+Source : rétrospective kanban-etape-3-agents, validée le 2026-11-21. Prioritaire depuis la rétrospective kanban-etape-4-relecteur (2026-11-26) : deux commits `tests-fix` manuels de plus (05 : un ancien test hors liste de l'architecture, devenu faux ; 08 : review mêlant `[tests]` et `[spec]`, envoyée en phase `code`). Retrouvé dans comptes (kanban-agent, 2026-11-30) : trois `tests-fix` manuels de plus (09, 11, 13), dont deux tests faux découverts à l'étape code.

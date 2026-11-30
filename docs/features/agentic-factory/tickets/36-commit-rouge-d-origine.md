@@ -14,4 +14,4 @@ Après un commit `tests-fix-N`, `factory next` affiche ce commit sous « Commit 
 1. Après un `tests-fix-1`, `next` affiche le commit `red` d'origine et le `tests-fix-1` à part.
 2. Le garde de l'étape code refuse toujours une modification de test postérieure au dernier tests-fix.
 
-Source : rétrospective kanban-etape-3-agents, validée le 2026-11-21.
+Source : rétrospective kanban-etape-3-agents, validée le 2026-11-21. Retrouvé dans comptes (kanban-agent, 2026-11-30) : après les `tests-fix` manuels des tickets 09, 11 et 13, l'orchestrateur a dû donner la bonne plage de diff aux relecteurs à la main.
