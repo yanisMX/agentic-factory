@@ -35,6 +35,7 @@ Read, in this order, before anything else:
 2. The project standards and architecture: `docs/standards.md`, `docs/architecture.md` (skip a file that does not exist).
 3. The pipeline contract: `~/.claude/skills/pipeline/ARTIFACTS.md`.
 4. Every path listed in your brief.
+5. For a ticket that touches front-end files (`.ts`, `.tsx`, `.css`): the front-end skill, `~/.claude/skills/frontend/SKILL.md`.
 
 ## Tests step
 

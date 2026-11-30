@@ -49,7 +49,7 @@ def test_le_validateur_accepte_chaque_skill(tmp_path: Path) -> None:
     assert "ERROR" not in result.stdout
 
 
-@pytest.mark.parametrize("skill", [*EXISTING, "security-threat-model"])
+@pytest.mark.parametrize("skill", [*EXISTING, "security-threat-model", "frontend"])
 def test_chaque_skill_est_dans_le_depot(skill: str) -> None:
     assert (SKILLS / skill / "SKILL.md").is_file()
 
