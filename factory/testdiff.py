@@ -166,7 +166,10 @@ def _add_vitest(
                 path, name = nodeid.split("::", 1)
                 before = (base_fns.get(path) or {}).get(name)
                 after = (current_fns.get(path) or {}).get(name)
-                changed = before is None or before != after
+                # Fichier identique à la référence : aucun test nouveau, même
+                # si son titre est dynamique (`it.each`) et donc non reconnu.
+                same_file = path in base_src and base_src[path] == current_src.get(path)
+                changed = not same_file and (before is None or before != after)
             (delta.new_or_changed if changed else delta.unchanged).add(nodeid)
     for path, fns in base_fns.items():
         now = current_fns.get(path)

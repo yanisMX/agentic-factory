@@ -21,6 +21,8 @@ TS_SUFFIXES = (".ts", ".tsx", ".js", ".jsx", ".mts", ".cts")
 _TEST_NAME = re.compile(r"\.(test|spec)\.[cm]?[jt]sx?$")
 _EXC = re.compile(r"^\s*([A-Za-z_][\w.]*(?:Error|Exception))\b")
 _NOT_IMPLEMENTED = re.compile(r"^\s*Error: not implemented\b")
+# Testing Library : Vitest écrit `Error: Unable to find …`, pas le nom de la classe.
+_NOT_FOUND = re.compile(r"^\s*Error: Unable to find\b")
 _CALL = re.compile(r"^(\s*)(describe|it|test)(?:\.\w+)*\(\s*(['\"`])(.*?)(?<!\\)\3")
 _SKIPPED = {"skipped", "pending", "todo", "disabled"}
 
@@ -109,6 +111,8 @@ def exc_type(messages: Sequence[str]) -> str | None:
     first = messages[0]
     if _NOT_IMPLEMENTED.match(first):
         return "NotImplementedError"
+    if _NOT_FOUND.match(first):
+        return "TestingLibraryElementError"
     found = _EXC.match(first)
     return found.group(1).rsplit(".", 1)[-1] if found else None
 
