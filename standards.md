@@ -59,7 +59,7 @@ Règles communes à tous les projets construits par l'usine. Chaque agent les li
 
 ### F-012 — Toucher une porte de contrôle, c'est un ticket tooling   [hard]
 **Pourquoi :** le garde-fou refuse tout changement de configuration des contrôles dans un ticket `code` ; un ticket mal typé brûle des tentatives pour rien.
-**Comment l'appliquer :** tout ticket qui modifie `.gitleaks.toml`, une section `[tool.*]`, une dépendance (`pyproject.toml`, `requirements.txt`, `uv.lock`), le Makefile ou la CI est `Kind: tooling`, même s'il contient aussi un correctif de code ; cela vaut pour l'architecte, `to-tickets` et l'orchestrateur sur `needs-ticket`.
+**Comment l'appliquer :** tout ticket qui modifie `.gitleaks.toml`, une section `[tool.*]`, une dépendance (`pyproject.toml`, `requirements.txt`, `uv.lock`, `package.json` et son verrou), la configuration d'un front (`eslint.config.*`, `tsconfig*.json`, `vite.config.*`, `vitest.config.*`), le Makefile ou la CI est `Kind: tooling`, même s'il contient aussi un correctif de code ; cela vaut pour l'architecte, `to-tickets` et l'orchestrateur sur `needs-ticket`.
 **Source :** rétrospective du socle de kanban-agent, 2026-11-17 (ticket 02, passage refusé).
 
 ### F-013 — La section « Menaces » n'est jamais vide   [hard]

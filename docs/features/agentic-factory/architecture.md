@@ -412,6 +412,7 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - Limites : `git push` n'envoie pas les notes (`git push origin refs/notes/factory`). Une réécriture d'historique (rebase, amend) les perd.
 
 - Ticket 41 : `factory/vitest.py`. Le garde lance aussi Vitest quand un `package.json` du projet déclare `vitest` (rapport JSON, `--outputFile`), et fusionne ses résultats avec ceux de pytest. Identifiant : `<fichier>::<describe> > … > <titre>`. Marqueur vert d'avance : méta `factory_green_ok` du test (`task.meta.factory_green_ok = "raison"`). `Error: not implemented` vaut `NotImplementedError` ; `TestingLibraryElementError` (élément attendu introuvable) est une raison rouge admise. Empreinte d'un test TypeScript : texte de l'appel `it`/`test` jusqu'à sa parenthèse fermante, espaces normalisés (lecture par lignes, pas d'analyse syntaxique). Squelette TypeScript : lecture par lignes (imports, types, signatures sur une ligne, `throw new Error("not implemented")`). `is_test_path` reconnaît `*.test.*` et `*.spec.*`.
+- Ticket 42 : `guards/config.py` reconnaît la configuration d'un front où qu'elle soit (hors `node_modules`) : `package.json`, verrous, `eslint.config.*`, `.eslintrc*`, `tsconfig*.json`, `vite.config.*`, `vitest.config.*`, `.nvmrc`, `.npmrc`. Ces fichiers ne comptent pas comme source pour la note d'architecture (F-009).
 
 ## 6. Questions ouvertes
 

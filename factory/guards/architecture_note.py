@@ -10,6 +10,7 @@ import re
 from pathlib import Path, PurePosixPath
 
 from factory import gitops
+from factory.guards.config import is_config_path
 from factory.testdiff import is_test_path
 
 CODE_SUFFIXES = {
@@ -23,7 +24,12 @@ _NEXT = re.compile(r"^##\s", re.M)
 
 def is_source_path(path: str) -> bool:
     p = PurePosixPath(path)
-    return p.suffix in CODE_SUFFIXES and p.parts[0] != "docs" and not is_test_path(path)
+    return (
+        p.suffix in CODE_SUFFIXES
+        and p.parts[0] != "docs"
+        and not is_test_path(path)
+        and not is_config_path(path)
+    )
 
 
 def changes_section(text: str | None) -> str | None:

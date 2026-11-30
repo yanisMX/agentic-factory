@@ -6,6 +6,7 @@ fichier du formatage, réduire les règles du lint, vider le Makefile.
 
 from __future__ import annotations
 
+import re
 import tomllib
 from pathlib import Path, PurePosixPath
 
@@ -26,9 +27,24 @@ CONFIG_FILES = {
 }
 
 
+# Configuration d'un front, où qu'elle soit (ticket 42) : dépendances, verrou, lint,
+# types, build et tests.
+FRONT_CONFIG = re.compile(
+    r"^(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock"
+    r"|eslint\.config\.[cm]?[jt]s|\.eslintrc(\.\w+)?|tsconfig(\.[\w-]+)?\.json"
+    r"|vite\.config\.[cm]?[jt]s|vitest\.config\.[cm]?[jt]s|\.nvmrc|\.npmrc)$"
+)
+
+
 def is_config_path(path: str) -> bool:
     p = PurePosixPath(path)
-    return path in CONFIG_FILES or p.parts[:2] == (".github", "workflows")
+    if "node_modules" in p.parts:
+        return False
+    return (
+        path in CONFIG_FILES
+        or p.parts[:2] == (".github", "workflows")
+        or FRONT_CONFIG.match(p.name) is not None
+    )
 
 
 def config_violations(project: Path, red: str) -> list[str]:
