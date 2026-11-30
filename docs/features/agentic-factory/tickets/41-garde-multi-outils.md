@@ -1,6 +1,6 @@
 # 41: le garde juge aussi les tests Vitest
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 
