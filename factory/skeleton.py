@@ -18,6 +18,7 @@ from pathlib import Path
 
 from factory import gitops
 from factory.testdiff import is_test_path
+from factory.vitest import TS_SUFFIXES
 
 _OUTER_FENCE = re.compile(r"^````.*?^````", re.M | re.S)  # exemples documentés
 _BLOCK = re.compile(r"^```factory-skeleton[ \t]*\n(.*?)^```", re.M | re.S)
@@ -54,6 +55,14 @@ def skeleton_violations(
         current = project / path
         if not current.exists():
             found.append(f"{path} : squelette supprimé")
+            continue
+        if current.suffix in TS_SUFFIXES:
+            found.extend(
+                f"{path} : {v}"
+                for v in ts_skeleton_violations(
+                    current.read_text(encoding="utf-8"), gitops.show(project, base_ref, path)
+                )
+            )
             continue
         try:
             tree = ast.parse(current.read_text(encoding="utf-8"))
@@ -173,3 +182,46 @@ def _is_declaration(node: ast.stmt) -> bool:
         return False
     value = node.value
     return value is None or not any(isinstance(n, ast.Call) for n in ast.walk(value))
+
+
+# Squelettes TypeScript (ticket 41) : lecture par lignes, sans analyse syntaxique.
+_TS_COMMENT = re.compile(r"//.*$|/\*.*?\*/")
+_TS_ALLOWED = [
+    re.compile(p)
+    for p in (
+        r"^import\b.*;?$",
+        r"^export\s*(\*|\{).*;?$",
+        r"^(export\s+)?(default\s+)?(async\s+)?function\s+\w+\s*(<[^>]*>)?\(.*\)"
+        r"\s*(:\s*[^{]+)?\{$",
+        r"^(export\s+)?const\s+\w+\s*(:\s*[^=]+)?=\s*(async\s*)?(<[^>]*>)?\(.*\)"
+        r"\s*(:\s*[^=]+)?=>\s*\{$",
+        r"^throw new Error\((['\"])not implemented\1\);?$",
+        r"^\}\)?;?$",
+        r"^(export\s+)?class\s+\w+\s+extends\s+Error\s*\{\s*\}$",
+    )
+]
+_TS_TYPE_START = re.compile(r"^(export\s+)?(declare\s+)?(interface|type|enum)\b")
+
+
+def ts_skeleton_violations(source: str, base: str | None) -> list[str]:
+    """Lignes interdites d'un squelette TypeScript ; les lignes déjà dans la référence passent.
+
+    Permis : imports et réexports, types (`interface`, `type`, `enum`), signatures de
+    fonction sur une ligne dont le corps est `throw new Error("not implemented")`,
+    classes d'erreur vides.
+    """
+    known = {line.strip() for line in (base or "").splitlines()}
+    found: list[str] = []
+    depth = 0  # profondeur d'accolades dans un bloc de type
+    for number, raw in enumerate(source.splitlines(), start=1):
+        line = _TS_COMMENT.sub("", raw).strip()
+        if not line:
+            continue
+        if depth > 0 or _TS_TYPE_START.match(line):
+            depth += line.count("{") - line.count("}")
+            depth = max(depth, 0)
+            continue
+        if raw.strip() in known or any(p.match(line) for p in _TS_ALLOWED):
+            continue
+        found.append(f"ligne {number} : instruction interdite dans un squelette TypeScript")
+    return found

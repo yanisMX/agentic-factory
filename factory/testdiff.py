@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from factory import gitops, runner
+from factory import gitops, runner, vitest
 from factory.pytest_plugin import REPORT_ENV
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 
@@ -46,7 +46,12 @@ class TestDelta:
 def is_test_path(path: str) -> bool:
     """Fichier de test : sous un dossier tests, conftest.py, test_*.py ou *_test.py."""
     p = PurePosixPath(path)
-    return "tests" in p.parts or p.name == "conftest.py" or is_test_file(path)
+    return (
+        "tests" in p.parts
+        or p.name == "conftest.py"
+        or is_test_file(path)
+        or vitest.is_ts_test_file(path)
+    )
 
 
 def is_test_file(path: str) -> bool:
@@ -123,8 +128,53 @@ def classify_tests(
         for qual in fns:
             if now is None or qual not in now:
                 delta.removed.add(f"{path}::{qual}")
+    _add_vitest(project, base_ref, delta, vitest_cmd)
     delta.unjustified_markers.sort()
     return delta
+
+
+def _add_vitest(
+    project: Path, base_ref: str, delta: TestDelta, vitest_cmd: Sequence[str] | None
+) -> None:
+    """Tests Vitest : issue, nouveau ou inchangé, supprimé ; rien sans package.json vitest."""
+    directories = vitest.vitest_dirs(project)
+    if not directories:
+        return
+    base_files = {p for p in gitops.files_at(project, base_ref) if vitest.is_ts_test_file(p)}
+    current_files = {p for p in gitops.worktree_files(project) if vitest.is_ts_test_file(p)}
+    base_src = {p: gitops.show(project, base_ref, p) for p in base_files}
+    current_src = {p: (project / p).read_text(errors="replace") for p in current_files}
+    base_fns = {p: vitest.ts_test_functions(src) for p, src in base_src.items()}
+    current_fns = {p: vitest.ts_test_functions(src) for p, src in current_src.items()}
+    for directory in directories:
+        try:
+            results = vitest.run_vitest(project, directory, vitest_cmd)
+        except vitest.VitestRunError as exc:
+            raise TestRunError(str(exc)) from exc
+        for nodeid, result in results.items():
+            delta.results[nodeid] = Outcome(
+                outcome=result.outcome,
+                exc_type=result.exc_type,
+                green_ok=result.green_ok,
+                green_ok_reason=result.green_ok_reason,
+            )
+            if result.green_ok and not result.green_ok_reason:
+                delta.unjustified_markers.append(nodeid)
+            if "::" not in nodeid:
+                changed = base_src.get(nodeid) != current_src.get(nodeid)
+            else:
+                path, name = nodeid.split("::", 1)
+                before = (base_fns.get(path) or {}).get(name)
+                after = (current_fns.get(path) or {}).get(name)
+                changed = before is None or before != after
+            (delta.new_or_changed if changed else delta.unchanged).add(nodeid)
+    for path, fns in base_fns.items():
+        now = current_fns.get(path)
+        if fns is None or (now is None and path in current_files):
+            continue
+        for name in fns:
+            if now is None or name not in now:
+                delta.removed.add(f"{path}::{name}")
 
 
 def _is_new_or_changed(

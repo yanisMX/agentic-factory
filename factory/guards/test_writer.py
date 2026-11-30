@@ -7,7 +7,8 @@ from factory.guards import GuardContext, Verdict
 from factory.skeleton import skeleton_violations
 from factory.testdiff import TestRunError, classify_tests
 
-ALLOWED_RED = ("AssertionError", "NotImplementedError")
+# TestingLibraryElementError : élément attendu introuvable (tests du front, ticket 41).
+ALLOWED_RED = ("AssertionError", "NotImplementedError", "TestingLibraryElementError")
 
 
 def check_test_writer(ctx: GuardContext, phase: str) -> Verdict:
@@ -36,7 +37,7 @@ def check_test_writer(ctx: GuardContext, phase: str) -> Verdict:
         elif result.exc_type not in ALLOWED_RED:
             reasons.append(
                 f"{nodeid} : échoue sur {result.exc_type or 'une erreur inconnue'} "
-                "(attendu : AssertionError ou NotImplementedError)"
+                "(attendu : AssertionError, NotImplementedError ou TestingLibraryElementError)"
             )
     for nodeid in sorted(delta.unchanged):
         result = delta.results[nodeid]

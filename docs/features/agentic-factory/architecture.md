@@ -29,6 +29,7 @@ agentic-factory/
 │   │   └── read_only.py      reviewer, security-reviewer, acceptance-tester
 │   ├── skeleton.py           vérification des squelettes par AST
 │   ├── testdiff.py           nouveaux tests / tests inchangés, test par test
+│   ├── vitest.py             tests Vitest d'un projet : lancement, issue, empreinte (ticket 41)
 │   ├── gitops.py             appels à git (seul module qui lance git)
 │   ├── machine.py            machine à états des tickets (pure, sans E/S)
 │   ├── advance.py            guard + commit + statut
@@ -409,6 +410,8 @@ Acteurs non fiables : les subagents (erreurs, raccourcis, injection de prompt ve
 - `gitops.feature_commits` fusionne la note avec les lignes du commit. `pass_stats` ne change pas.
 - Le filtre `pre-bash` refuse `git notes` aux agents.
 - Limites : `git push` n'envoie pas les notes (`git push origin refs/notes/factory`). Une réécriture d'historique (rebase, amend) les perd.
+
+- Ticket 41 : `factory/vitest.py`. Le garde lance aussi Vitest quand un `package.json` du projet déclare `vitest` (rapport JSON, `--outputFile`), et fusionne ses résultats avec ceux de pytest. Identifiant : `<fichier>::<describe> > … > <titre>`. Marqueur vert d'avance : méta `factory_green_ok` du test (`task.meta.factory_green_ok = "raison"`). `Error: not implemented` vaut `NotImplementedError` ; `TestingLibraryElementError` (élément attendu introuvable) est une raison rouge admise. Empreinte d'un test TypeScript : texte de l'appel `it`/`test` jusqu'à sa parenthèse fermante, espaces normalisés (lecture par lignes, pas d'analyse syntaxique). Squelette TypeScript : lecture par lignes (imports, types, signatures sur une ligne, `throw new Error("not implemented")`). `is_test_path` reconnaît `*.test.*` et `*.spec.*`.
 
 ## 6. Questions ouvertes
 
