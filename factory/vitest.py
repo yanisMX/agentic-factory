@@ -23,6 +23,9 @@ _EXC = re.compile(r"^\s*([A-Za-z_][\w.]*(?:Error|Exception))\b")
 _NOT_IMPLEMENTED = re.compile(r"^\s*Error: not implemented\b")
 # Testing Library : Vitest écrit `Error: Unable to find …`, pas le nom de la classe.
 _NOT_FOUND = re.compile(r"^\s*Error: Unable to find\b")
+# jest-dom : un matcher en échec s'écrit `Error: expect(…)…`, parfois en couleurs ANSI.
+_EXPECT = re.compile(r"^\s*Error: expect\(")
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _CALL = re.compile(r"^(\s*)(describe|it|test)(?:\.\w+)*\(\s*(['\"`])(.*?)(?<!\\)\3")
 _SKIPPED = {"skipped", "pending", "todo", "disabled"}
 
@@ -113,6 +116,8 @@ def exc_type(messages: Sequence[str]) -> str | None:
         return "NotImplementedError"
     if _NOT_FOUND.match(first):
         return "TestingLibraryElementError"
+    if _EXPECT.match(_ANSI.sub("", first)):
+        return "AssertionError"
     found = _EXC.match(first)
     return found.group(1).rsplit(".", 1)[-1] if found else None
 
