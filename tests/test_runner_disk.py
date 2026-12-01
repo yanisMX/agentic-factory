@@ -35,5 +35,5 @@ def test_une_valeur_de_l_utilisateur_est_gardee(
 )
 def test_les_agents_ne_copient_jamais_les_dependances(agent: str) -> None:
     text = (AGENTS / f"{agent}.md").read_text(encoding="utf-8")
-    assert "lien symbolique" in text
+    assert "symlink" in text
     assert "node_modules" in text
