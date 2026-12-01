@@ -348,3 +348,18 @@ def test_un_test_au_titre_dynamique_d_un_fichier_inchange_est_inchange(tmp_path:
     ids = {f"web/src/Each.test.ts::client > nomme le livrable {n}" for n in ("a.md", "b.md")}
     assert ids <= delta.unchanged
     assert not ids & delta.new_or_changed
+
+
+# --- Ticket 44 : assertions de jest-dom ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Error: \x1b[2mexpect(\x1b[22m\x1b[31melement\x1b[39m\x1b[2m).toHaveAttribute("
+        '\x1b[22m\x1b[32m"data-highlighted"\x1b[39m) // element.getAttribute',
+        "Error: expect(element).toBeInTheDocument()\n\nreceived value must be an HTMLElement",
+    ],
+)
+def test_une_assertion_de_jest_dom_est_un_rouge_admis(message: str) -> None:
+    assert exc_type([message]) == "AssertionError"
