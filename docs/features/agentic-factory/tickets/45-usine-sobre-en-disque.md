@@ -1,6 +1,6 @@
 # 45: l'usine ménage le disque
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 
