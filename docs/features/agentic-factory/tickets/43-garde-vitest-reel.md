@@ -1,6 +1,6 @@
 # 43: le garde Vitest lit les vrais rapports de Vitest
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 
