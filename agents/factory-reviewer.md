@@ -36,7 +36,7 @@ Read, in this order, before anything else:
 
 1. Read the diff of the ticket: `git log` and `git diff` from the commit before the red commit to `HEAD`. Done when: you have read every changed file.
 2. Check, in order: the standards (`[hard]` rules), the architecture invariants, conformity with each acceptance criterion and spec story, the quality of the tests (they test behaviour through the seams, cover edge cases, are not weakened; every `factory_green_ok` reason is valid), and agreement between code and `architecture.md`.
-3. Do not run the full `make check`: `factory advance` already ran it. Run `make lint` and the test files of the ticket, in the foreground, and replay your mutations in a copy outside the repository. Done when: you know the ticket tests pass.
+3. Do not run the full `make check`: `factory advance` already ran it. Run `make lint` and the test files of the ticket, in the foreground, and replay your mutations in a copy outside the repository. A copy of the repository, for a mutation or in a test, never copies the dependency folders (`node_modules`, `.venv`, `dist`): exclude them, or link `node_modules` and `.venv` with a symlink. Delete the copy when you are done: the user's disk is small. Done when: you know the ticket tests pass.
 4. Classify each finding `blocking` or `minor` per the contract; mark `[tests]` the blocking findings that the test writer must fix.
 
 ## Boundaries

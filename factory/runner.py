@@ -16,8 +16,21 @@ class RunResult:
     output: str
 
 
+# La machine a peu de disque : pytest efface ses dossiers temporaires à la fin
+# au lieu de garder les 3 derniers passages (ticket 45).
+_NO_TMP_RETENTION = "-o tmp_path_retention_policy=none"
+
+
+def _sober_env(env: Mapping[str, str] | None) -> dict[str, str]:
+    full = {**os.environ, **(env or {})}
+    current = full.get("PYTEST_ADDOPTS", "").strip()
+    if _NO_TMP_RETENTION not in current:
+        full["PYTEST_ADDOPTS"] = f"{current} {_NO_TMP_RETENTION}".strip()
+    return full
+
+
 def run(project: Path, *cmd: str, env: Mapping[str, str] | None = None) -> RunResult:
-    full_env = {**os.environ, **env} if env else None
+    full_env = _sober_env(env)
     result = subprocess.run(
         list(cmd), cwd=project, env=full_env, capture_output=True, text=True, check=False
     )
