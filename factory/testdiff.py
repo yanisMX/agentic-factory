@@ -41,6 +41,7 @@ class TestDelta:
     removed: set[str] = field(default_factory=set)
     results: dict[str, Outcome] = field(default_factory=dict)
     unjustified_markers: list[str] = field(default_factory=list)
+    touched_files: set[str] = field(default_factory=set)  # fichiers de tests modifiés
 
 
 def is_test_path(path: str) -> bool:
@@ -103,8 +104,9 @@ def classify_tests(
     current_fns = {p: test_functions(src) for p, src in current_src.items()}
 
     raw = _run_pytest(project, pytest_cmd)
+    touched = {p for p in current_files if base_src.get(p) != current_src[p]}
     markers: dict[str, dict[str, object]] = raw.get("markers", {})
-    delta = TestDelta()
+    delta = TestDelta(touched_files=touched)
     for nodeid, entry in raw.get("results", {}).items():
         mark = markers.get(nodeid)
         reason = mark.get("reason") if mark else None
@@ -145,6 +147,7 @@ def _add_vitest(
     base_src = {p: gitops.show(project, base_ref, p) for p in base_files}
     current_src = {p: (project / p).read_text(errors="replace") for p in current_files}
     base_fns = {p: vitest.ts_test_functions(src) for p, src in base_src.items()}
+    delta.touched_files.update(p for p in current_files if base_src.get(p) != current_src[p])
     current_fns = {p: vitest.ts_test_functions(src) for p, src in current_src.items()}
     for directory in directories:
         try:

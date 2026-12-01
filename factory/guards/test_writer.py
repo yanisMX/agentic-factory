@@ -23,6 +23,18 @@ def check_test_writer(ctx: GuardContext, phase: str) -> Verdict:
     except TestRunError as exc:
         return Verdict(False, [*reasons, str(exc)])
 
+    if phase == "tests-fix":
+        # Ticket 46 : un helper ou un faux corrigé dans le fichier rend rouges des tests
+        # au corps inchangé, pour la bonne raison. L'étape code devra les remettre au vert.
+        for nodeid in sorted(delta.unchanged):
+            result = delta.results[nodeid]
+            if (
+                nodeid.split("::", 1)[0] in delta.touched_files
+                and result.outcome == "failed"
+                and result.exc_type in ALLOWED_RED
+            ):
+                delta.unchanged.discard(nodeid)
+                delta.new_or_changed.add(nodeid)
     if not delta.new_or_changed:
         reasons.append("aucun test nouveau ou modifié : un passage rouge doit en écrire")
     for nodeid in sorted(delta.new_or_changed):
