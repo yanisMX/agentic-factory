@@ -1,6 +1,6 @@
 # 46: tests-fix par un helper partagé
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 
