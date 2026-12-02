@@ -79,8 +79,53 @@ def project_lock(project: Path) -> Iterator[None]:
 
 
 def check(agent: str, ctx: GuardContext) -> Verdict:
+    """Verdict de l'agent. Un verdict accepté sur la même empreinte est réutilisé
+    (ticket 48) : le hook Stop et `advance` ne lancent plus deux `make check`."""
     with project_lock(ctx.project):
-        return _check(agent, ctx)
+        key = _fingerprint(agent, ctx)
+        store = _verdict_store(ctx.project)
+        if key is not None and store.is_file() and store.read_text() == key:
+            return Verdict(True)
+        verdict = _check(agent, ctx)
+        if verdict.ok and key is not None:
+            store.write_text(key)
+        else:
+            store.unlink(missing_ok=True)
+        return verdict
+
+
+def _verdict_store(project: Path) -> Path:
+    key = hashlib.sha256(str(project.resolve()).encode()).hexdigest()[:16]
+    return Path(tempfile.gettempdir()) / f"factory-verdict-{key}.txt"
+
+
+def _tree_state(root: Path) -> str:
+    """HEAD et contenu des fichiers modifiés ou non suivis (hors ignorés)."""
+    from factory import gitops
+
+    parts = [gitops.head(root)]
+    for path in sorted(gitops.changed_paths(root)):
+        target = root / path
+        data = target.read_bytes() if target.is_file() else b"<absent>"
+        parts.append(f"{path}\0{hashlib.sha256(data).hexdigest()}")
+    return "\n".join(parts)
+
+
+def _fingerprint(agent: str, ctx: GuardContext) -> str | None:
+    """Empreinte de ce que le garde juge ; None si elle ne peut pas être calculée."""
+    try:
+        state = "\n--\n".join(
+            [
+                agent,
+                ctx.feature,
+                ctx.ticket,
+                _tree_state(ctx.project),
+                _tree_state(ctx.factory_root),
+            ]
+        )
+    except Exception:  # noqa: BLE001 — sans empreinte, on ne réutilise rien
+        return None
+    return hashlib.sha256(state.encode()).hexdigest()
 
 
 def _check(agent: str, ctx: GuardContext) -> Verdict:
