@@ -47,6 +47,19 @@ Dans Claude Code :
 
 À tout moment, sans rien lancer : `~/.claude/agentic-factory-bin/factory next <fonctionnalité>`.
 
+## Profil light : petits projets
+
+Pour une petite fonctionnalité (5 tickets au plus, sans interface, sans authentification ni secrets), écrire `Profile: light` dans `spec.md`. Les garanties restent ; la cérémonie part :
+
+| | `full` | `light` |
+|---|---|---|
+| Socle d'un projet neuf | ticket 00, mené par des agents | `factory init --light` : outillage Python posé directement |
+| Plan | spec, architecte, tickets, design | `spec.md` avec une section Plan, tickets, une validation |
+| Par ticket | rouge, vert, review (+ sécurité) | rouge, vert (+ sécurité si `Security boundary: yes`) |
+| Fin | sécurité finale, acceptation, intégration, rétrospective | une revue finale (`final-review`) sur le diff complet |
+
+Ordre de grandeur pour 3 tickets : ~7 passages d'agents au lieu de ~19.
+
 ## Agents
 
 `factory-architect`, `factory-developer`, `factory-reviewer`, `factory-security-reviewer`, `factory-acceptance-tester`, `factory-integrator`. Le contrat commun est dans `skills/pipeline/ARTIFACTS.md`.

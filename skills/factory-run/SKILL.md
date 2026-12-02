@@ -22,6 +22,17 @@ Phase 3 runs only when the feature has a user interface: write `design.md` with 
 
 Then commit the approved plan documents (spec, architecture, tickets, `design.md`) yourself, in one commit `docs(<feature>): plan`, before the first `factory next`. This is the only commit you make: during a pass, the guards refuse any uncommitted file outside the agent's scope.
 
+## Light profile
+
+A line `Profile: light` in `spec.md` cuts the ceremony, not the guarantees: red tests first, red tests untouched, `make check` green, only `advance` commits, 3 refusals block.
+
+- **Choose `light`** for a small feature: at most 5 tickets, no user interface, no authentication, secrets or deploy chain. Choose `full` otherwise, or when unsure about a trust boundary.
+- **New project:** run `factory init --light` instead of `factory init`. It lays the Python tooling (5-gate `make check`, CI, a first test) with no `socle` feature: run `uv sync` and `make check`, then commit. Skip `factory next socle`.
+- **Plan:** one `spec.md` (to-spec skill) holds the problem, the acceptance criteria and the plan (modules and files). No `factory-architect`, no `architecture.md`, no `design.md`. Write the tickets (to-tickets skill), get **one** yes from the user on spec and tickets, then commit `docs(<feature>): plan`.
+- **Loop:** unchanged. A ticket goes from `code` to `done` with no review; a ticket marked `Security boundary: yes` still gets its security review.
+- **End:** `factory next` names `factory-reviewer` on phase `final-review` (full diff, acceptance criteria, standards, security). Write its report verbatim to `reviews/final-review.md`, then `factory advance <feature> final`. `clean` ends the feature: show the user the merge and push commands, no integrator. `blocking` asks for a new ticket, as in « End of feature ».
+- No retrospective, unless the user asks.
+
 ## Loop
 
 Repeat until `factory next` prints that there is nothing to run:

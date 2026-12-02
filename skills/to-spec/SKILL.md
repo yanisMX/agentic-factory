@@ -20,6 +20,7 @@ Synthesise the current conversation, the PoC brief and your codebase understandi
 # Spec: <name>
 
 Status: draft
+Profile: full
 
 ## Problem Statement
 
@@ -58,3 +59,5 @@ No file paths or code snippets: they go stale fast. Exception: a prototype snipp
 ## Further Notes
 
 </spec-template>
+
+For a small feature (at most 5 tickets, no user interface, no authentication, secrets or deploy chain), write `Profile: light` instead of `Profile: full`, keep the user stories short, and add a `## Plan` section after `## Implementation Decisions`: the modules and files to create or change, one line each. In the light profile there is no `architecture.md`: this plan replaces it.

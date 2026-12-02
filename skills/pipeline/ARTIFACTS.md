@@ -16,6 +16,8 @@ Single source of truth for where pipeline artifacts live, what shape they take, 
 | 6 | Acceptance and integration | `factory-acceptance-tester`, then `factory-integrator` | `qa-report.md`, `integration-report.md` (`Status: ready` or `blocked`), project architecture and log |
 | 7 | Retrospective | main session with the user | rules added to or removed from the standards, after the user's decision |
 
+**Light profile** (`Profile: light` in `spec.md`): phases 2 and 3 shrink to the plan inside `spec.md` and the tickets; phase 4 has no per-ticket review (security review only for `Security boundary: yes`); phases 5 and 6 become one `final-review` by `factory-reviewer` on the full diff, written to `reviews/final-review.md`; no integrator, no retrospective.
+
 On an existing project, phase 2 starts once with "document what exists" by `factory-architect`.
 
 ## Agents
@@ -50,6 +52,7 @@ docs/
     ├── reviews/NN-<n>.md        ← phase 4, one file per review cycle
     ├── reviews/NN-security-<n>.md
     ├── reviews/final-security.md ← phase 5
+    ├── reviews/final-review.md  ← light profile, replaces phases 5 and 6
     └── qa-report.md             ← phase 6
 ```
 
