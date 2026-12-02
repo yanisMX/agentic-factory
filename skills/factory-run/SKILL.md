@@ -18,7 +18,7 @@ Contract: [ARTIFACTS.md](../pipeline/ARTIFACTS.md). `factory` below means the la
 
 ## Design
 
-Phase 3 runs only when the feature has a user interface: write `design.md` with a design skill and get it approved. Without an interface, write `design.md` with `Status: skipped` and one line saying why.
+Phase 3 runs only when the feature has a user interface: write `design.md` with the `frontend-design` skill and get it approved. `design.md` names the visual reference (mockup or captures) and the reference sizes; front-end tickets are judged against it (front-end skill, « Visual fidelity »). Without an interface, write `design.md` with `Status: skipped` and one line saying why.
 
 Then commit the approved plan documents (spec, architecture, tickets, `design.md`) yourself, in one commit `docs(<feature>): plan`, before the first `factory next`. This is the only commit you make: during a pass, the guards refuse any uncommitted file outside the agent's scope.
 

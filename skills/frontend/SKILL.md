@@ -45,9 +45,19 @@ How a front-end ticket is built and judged in the factory. The factory standards
 - Budgets: main bundle under 200 KB gzipped, cumulative layout shift under 0.1. The build reports bundle size; a ticket that crosses the budget says why.
 - Memoise (`memo`, `useMemo`, `useCallback`) only after a measured re-render problem. Polling replaces data without remounting the list: stable `key` from the server id, never the index.
 
+## Visual fidelity
+
+`design.md` names the visual reference (a mockup or a capture) and the reference sizes: desktop 1440 × 900 and phone 390 px. Tests in jsdom never render a pixel: they cannot see a layout, a cascade or a hidden element.
+
+- A ticket that changes what the user sees is done only when its screens, captured in a real browser at the reference sizes, match the reference. The developer captures and reads the images at the code step, and names them in the report. The reviewer compares the same captures with the reference, side by side; a visible gap is a `[spec]` finding.
+- Capture every screen the ticket touches (board, drawer, form, sign-in, error state), not only the first page.
+- Common traps a capture shows at once: CSS outside a cascade layer beats Tailwind utilities; a flex child without a width collapses to 0 px; a fixed drawer under a sticky header hides its own title; a display rule with a bare class (`.who`) hides the same class elsewhere.
+- Design choices come from `design.md`; for a new look, plan it first with the `frontend-design` skill.
+
 ## Review checklist
 
 1. Tests go through the seam, query by role or label, and fail on an assertion when the code is removed.
 2. No banned API (security list above), no secret in browser storage, no request to another origin.
 3. Keyboard, focus, names, `aria-live` and reduced motion are handled for every new interaction.
 4. New dependencies are pinned and listed in the architecture; the bundle budget holds.
+5. Each screen the ticket touches, captured at the reference sizes, matches the visual reference of `design.md`.
