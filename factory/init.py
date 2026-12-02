@@ -22,6 +22,10 @@ EXISTING_FILES = {
 _NOT_A_PROJECT = {".git", ".gitignore", ".DS_Store"}
 
 
+class InitError(Exception):
+    """Initialisation impossible (profil light sur un projet existant)."""
+
+
 @dataclass(frozen=True)
 class InitReport:
     existing_project: bool
@@ -41,8 +45,10 @@ def is_existing_project(project: Path) -> bool:
     return False
 
 
-def init(project: Path) -> InitReport:
+def init(project: Path, light: bool = False) -> InitReport:
     project.mkdir(parents=True, exist_ok=True)
+    if light:
+        raise NotImplementedError
     existing = is_existing_project(project)
     files = dict(BASE_FILES)
     if existing:
