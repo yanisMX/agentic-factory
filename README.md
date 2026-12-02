@@ -55,6 +55,8 @@ Design: hexagonal. A pure core (`factory/machine.py`, a state machine with no I/
 
 ## Profiles
 
+> **The `light` profile is experimental.** Its transitions are covered by tests, but it has not yet run on a real project with real agents. The `full` profile has.
+
 | | `full` (default) | `light` (`Profile: light` in `spec.md`) |
 |---|---|---|
 | New project tooling | ticket 00, run by agents | `factory init --light`: Python tooling laid out directly |
@@ -62,7 +64,7 @@ Design: hexagonal. A pure core (`factory/machine.py`, a state machine with no I/
 | Per ticket | red, green, review (+ security) | red, green (+ security if `Security boundary: yes`) |
 | End of feature | final security, acceptance, integration, retrospective | one `final-review` of the full diff |
 
-For 3 tickets: about 7 agent passes in `light` instead of about 19 in `full`. The guarantees are the same.
+For 3 tickets: about 7 agent passes in `light` instead of about 19 in `full` (estimate, not yet measured). The guarantees are the same.
 
 ## Install
 

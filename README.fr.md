@@ -51,6 +51,8 @@ Dans Claude Code :
 
 ## Profil light : petits projets
 
+> **Le profil `light` est expérimental.** Ses transitions sont couvertes par les tests, mais il n'a pas encore tourné sur un vrai projet avec de vrais agents. Le profil `full`, si.
+
 Pour une petite fonctionnalité (5 tickets au plus, sans interface, sans authentification ni secrets), écrire `Profile: light` dans `spec.md`. Les garanties restent ; la cérémonie part :
 
 | | `full` | `light` |
@@ -60,7 +62,7 @@ Pour une petite fonctionnalité (5 tickets au plus, sans interface, sans authent
 | Par ticket | rouge, vert, review (+ sécurité) | rouge, vert (+ sécurité si `Security boundary: yes`) |
 | Fin | sécurité finale, acceptation, intégration, rétrospective | une revue finale (`final-review`) sur le diff complet |
 
-Ordre de grandeur pour 3 tickets : ~7 passages d'agents au lieu de ~19.
+Ordre de grandeur pour 3 tickets : ~7 passages d'agents au lieu de ~19 (estimation, pas encore mesurée).
 
 ## Agents
 
