@@ -34,7 +34,7 @@ def test_le_readme_explique_l_usage() -> None:
     readme = (ROOT / "README.md").read_text()
     for expected in (
         "/factory-run",
-        "racine du projet",
+        "project root",
         "install.sh",
         "factory init",
         "make check",
