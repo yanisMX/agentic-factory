@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import fcntl
+import hashlib
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -59,7 +64,26 @@ def combine(*verdicts: Verdict) -> Verdict:
     return Verdict(ok=all(v.ok for v in verdicts), reasons=reasons)
 
 
+@contextmanager
+def project_lock(project: Path) -> Iterator[None]:
+    """Un garde à la fois par projet (ticket 47) : le hook Stop, `guard` et `advance`
+    lanceraient sinon deux `make check` en parallèle (verrou de build de Vite)."""
+    key = hashlib.sha256(str(project.resolve()).encode()).hexdigest()[:16]
+    path = Path(tempfile.gettempdir()) / f"factory-guard-{key}.lock"
+    with path.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
 def check(agent: str, ctx: GuardContext) -> Verdict:
+    with project_lock(ctx.project):
+        return _check(agent, ctx)
+
+
+def _check(agent: str, ctx: GuardContext) -> Verdict:
     from factory.guards.common import check_common
     from factory.guards.read_only import check_read_only
 
