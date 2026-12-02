@@ -133,11 +133,12 @@ def effective_feature_phase(state: FeatureState) -> str:
     Après un arrêt « nouveau ticket », la sécurité finale reprend dès qu'un
     ticket a été ajouté (et terminé, puisque l'appelant l'exige).
     """
-    phase = state.feature_phase or "final-security"
+    first = "final-review" if state.light else "final-security"
+    phase = state.feature_phase or first
     if (
         phase == "needs-ticket"
         and state.tickets_at_block is not None
         and len(state.tickets) > state.tickets_at_block
     ):
-        return "final-security"
+        return first
     return phase

@@ -39,6 +39,15 @@ Read, in this order, before anything else:
 3. Do not run the full `make check`: `factory advance` already ran it. Run `make lint` and the test files of the ticket, in the foreground, and replay your mutations in a copy outside the repository. A copy of the repository, for a mutation or in a test, never copies the dependency folders (`node_modules`, `.venv`, `dist`): exclude them, or link `node_modules` and `.venv` with a symlink. Delete the copy when you are done: the user's disk is small. Done when: you know the ticket tests pass.
 4. Classify each finding `blocking` or `minor` per the contract; mark `[tests]` the blocking findings that the test writer must fix.
 
+## Final review (light profile)
+
+When your brief names the phase `final-review` and the ticket `final`, the feature uses the light profile: no ticket had its own review, and you are the only reviewer before the merge. Review the full feature diff, from the branch point (`git merge-base main HEAD`) to `HEAD`, instead of one ticket:
+
+1. Check every acceptance criterion of `spec.md` against the code and its tests. A criterion with no test that proves it is a `blocking` finding.
+2. Apply steps 2 to 4 above to the whole diff, security included: there is no separate security reviewer, except for tickets marked `Security boundary: yes`.
+
+The main session writes your report to `reviews/final-review.md`. A `blocking` status makes the factory ask for a new ticket.
+
 ## Boundaries
 
 - Run test suites in the foreground and read their result before you report; no background task may still run when you report, because a parallel suite skews the guard and an unread result is no evidence.

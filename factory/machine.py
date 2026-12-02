@@ -107,16 +107,19 @@ FEATURE_AGENTS = {
     "final-security": "factory-security-reviewer",
     "acceptance": "factory-acceptance-tester",
     "integration": "factory-integrator",
+    "final-review": "factory-reviewer",  # profil light (ticket 51)
 }
+# Profil light : une seule revue finale remplace sécurité finale, acceptation et intégration.
+LIGHT_FEATURE_PHASES = ["final-review", "done"]
 
 
 def next_feature_phase(phase: str, accepted: bool, light: bool = False) -> str:
     """Phase de fonctionnalité suivante : verdict accepté, ou attente d'un nouveau ticket."""
-    if light:
-        raise NotImplementedError
     if not accepted:
         return "needs-ticket"
-    order = ["final-security", "acceptance", "integration", "done"]
+    order = (
+        LIGHT_FEATURE_PHASES if light else ["final-security", "acceptance", "integration", "done"]
+    )
     if phase not in order[:-1]:
         raise InvalidTransition(f"aucune transition de fonctionnalité depuis {phase!r}")
     return order[order.index(phase) + 1]

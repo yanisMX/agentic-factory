@@ -125,6 +125,11 @@ def expected_feature_file(
         return reviews_dir(project, feature) / (
             "final-security.md" if n == 1 else f"final-security-{n}.md"
         )
+    if phase == "final-review":
+        n = state.final_cycles + 1
+        return reviews_dir(project, feature) / (
+            "final-review.md" if n == 1 else f"final-review-{n}.md"
+        )
     if phase == "acceptance":
         n = state.qa_cycles + 1
         return fdir / ("qa-report.md" if n == 1 else f"qa-report-{n}.md")

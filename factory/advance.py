@@ -174,7 +174,7 @@ def _advance_feature(
             verdict = Verdict(False, [f"fichier attendu absent : {_rel(project, path)}"])
         else:
             try:
-                if phase == "final-security":
+                if phase in ("final-security", "final-review"):
                     accepted = parse_review(path).status == "clean"
                 elif phase == "acceptance":
                     accepted = parse_qa(path) == "pass"
@@ -185,10 +185,13 @@ def _advance_feature(
     if not verdict.ok:
         return AdvanceResult(False, phase, verdict.reasons)
 
-    new = next_feature_phase(phase, accepted)
+    new = next_feature_phase(phase, accepted, light=state.light)
     if phase == "final-security":
         state.final_cycles += 1
         label, title = f"final-security-{state.final_cycles}", "sécurité finale"
+    elif phase == "final-review":
+        state.final_cycles += 1
+        label, title = f"final-review-{state.final_cycles}", "revue finale"
     elif phase == "acceptance":
         state.qa_cycles += 1
         label, title = f"qa-{state.qa_cycles}", "acceptation"
