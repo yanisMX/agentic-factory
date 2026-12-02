@@ -29,6 +29,7 @@ class Progress:
     security_cycles: int = 0
     attempts: int = 0
     blocked_reason: str | None = None
+    light: bool = False  # profil light de la fonctionnalité (ticket 50)
 
 
 @dataclass(frozen=True)

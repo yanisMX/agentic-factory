@@ -50,6 +50,14 @@ def parse_ticket(path: Path) -> Ticket:
     )
 
 
+PROFILES = ("full", "light")
+
+
+def feature_profile(feature_dir: Path) -> str:
+    """Profil de la fonctionnalité, lu dans la ligne `Profile:` de spec.md (défaut : full)."""
+    raise NotImplementedError
+
+
 def load_tickets(feature_dir: Path) -> list[Ticket]:
     files = sorted((feature_dir / "tickets").glob("*.md"))
     return sorted((parse_ticket(f) for f in files), key=lambda t: t.num)
