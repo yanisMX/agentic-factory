@@ -1,6 +1,6 @@
 # 48: un seul make check par passage
 
-Status: ready
+Status: done
 Blocked by: 47
 Security boundary: no
 

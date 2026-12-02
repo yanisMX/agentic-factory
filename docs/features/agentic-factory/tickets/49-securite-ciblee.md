@@ -1,6 +1,6 @@
 # 49: relecture de sécurité ciblée
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 

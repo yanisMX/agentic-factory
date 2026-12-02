@@ -1,6 +1,6 @@
 # 47: un garde à la fois par projet
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 
