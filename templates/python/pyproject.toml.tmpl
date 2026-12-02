@@ -1,0 +1,35 @@
+[project]
+name = "{{name}}"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["ruff", "mypy", "pytest", "import-linter"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "{{package}}"
+
+[[tool.importlinter.contracts]]
+name = "Le cœur n'importe aucun adaptateur"
+type = "forbidden"
+source_modules = ["{{package}}.core"]
+forbidden_modules = ["{{package}}.cli"]
+allow_indirect_imports = true

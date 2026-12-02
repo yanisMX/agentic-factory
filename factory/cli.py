@@ -10,7 +10,7 @@ from pathlib import Path
 from factory import __version__
 from factory.advance import advance
 from factory.guards import build_context, check
-from factory.init import init
+from factory.init import InitError, init
 from factory.install import InstallRefused, install
 from factory.next_step import Step, next_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
@@ -52,18 +52,26 @@ def build_parser() -> argparse.ArgumentParser:
     ins.add_argument("--home", type=Path, default=Path.home())
     ini = sub.add_parser("init", help="gabarits et tickets du socle, sans jamais écraser")
     ini.add_argument("--project", type=Path, default=Path.cwd())
+    ini.add_argument("--light", action="store_true", help="profil light : socle Python sans agent")
     return parser
 
 
-def _print_init(project: Path) -> int:
-    report = init(project.resolve())
+def _print_init(project: Path, light: bool = False) -> int:
+    try:
+        report = init(project.resolve(), light=light)
+    except InitError as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
     kind = "existant" if report.existing_project else "nouveau"
     print(f"Projet {kind} : {project}")
     for rel in report.created:
         print(f"  Créé : {rel}")
     for rel in report.skipped:
         print(f"  Ignoré : {rel} (existe déjà, jamais écrasé)")
-    print("Suite : relire docs/architecture.md, puis factory next socle.")
+    if light:
+        print("Suite : uv sync, make check, puis commit du socle (uv.lock compris).")
+    else:
+        print("Suite : relire docs/architecture.md, puis factory next socle.")
     return 0
 
 
@@ -189,7 +197,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.duration_ms,
         )
     if args.command == "init":
-        return _print_init(args.project)
+        return _print_init(args.project, args.light)
     if args.command == "install":
         return _print_install(args.home, args.dry_run)
     if args.command == "usage":
