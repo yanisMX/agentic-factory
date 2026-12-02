@@ -35,7 +35,7 @@ Read, in this order, before anything else:
 1. Read the spec and the existing code where the feature lands. Done when: you can name every module the feature touches.
 2. Write `docs/features/<slug>/architecture.md` with `Status: draft`: modules and their interfaces (deep modules, few seams, per the codebase-design skill), the seams the tests go through, data shapes, the threat model (security-threat-model skill), and a section `## Changements d'architecture` left empty for later passes. Done when: each spec user story maps to a module.
 3. Add the `factory-skeleton` block listing every source file the test writer may create as a skeleton. Done when: every interface named in step 2 lives in a listed file.
-4. Mark in the report which future tickets cross a trust boundary (`Security boundary: yes`).
+4. Mark in the report which future tickets cross a trust boundary. `Security boundary: yes` only when the ticket changes (a) server code that receives untrusted input (route, MCP tool, file, model output), (b) authentication, sessions, permissions or isolation between users, or (c) secrets, production configuration, or the build, CI and deploy chain. A front-end, docs or style ticket whose server keeps the authority gets `Security boundary: no`: the reviewer's « Sécurité » section and the final security review cover it.
 5. On an existing project with no `docs/architecture.md`, first document what exists there, then stop and report.
 
 ## Boundaries

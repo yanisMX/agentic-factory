@@ -13,7 +13,7 @@ Write a short section in the feature `architecture.md`:
 
 1. **Assets**: what must not leak or be altered (secrets, user data, history, money).
 2. **Entry points**: every input the feature accepts (HTTP, CLI arguments, files, environment, model output, tool results).
-3. **Trust boundaries**: where data crosses from less trusted to more trusted. Mark the tickets that cross one with `Security boundary: yes`.
+3. **Trust boundaries**: where data crosses from less trusted to more trusted. Mark the tickets that cross one. `Security boundary: yes` only when the ticket changes (a) server code that receives untrusted input (route, MCP tool, file, model output), (b) authentication, sessions, permissions or isolation between users, or (c) secrets, production configuration, or the build, CI and deploy chain. A front-end, docs or style ticket whose server keeps the authority gets `Security boundary: no`: the reviewer's « Sécurité » section and the final security review cover it.
 4. **Threats**: per entry point, what an attacker or a misbehaving agent could do (spoofing, tampering, disclosure, denial, privilege escalation).
 5. **Mitigations**: the control for each threat, and the test that proves it.
 
