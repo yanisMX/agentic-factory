@@ -110,8 +110,10 @@ FEATURE_AGENTS = {
 }
 
 
-def next_feature_phase(phase: str, accepted: bool) -> str:
+def next_feature_phase(phase: str, accepted: bool, light: bool = False) -> str:
     """Phase de fonctionnalité suivante : verdict accepté, ou attente d'un nouveau ticket."""
+    if light:
+        raise NotImplementedError
     if not accepted:
         return "needs-ticket"
     order = ["final-security", "acceptance", "integration", "done"]
