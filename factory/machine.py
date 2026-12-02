@@ -78,7 +78,10 @@ def _guard_passed(state: Progress) -> Progress:
     if state.phase in ("ready", "tests-fix"):
         return replace(state, phase="code", attempts=0)
     if state.phase == "code":
-        return replace(state, phase="review", attempts=0)
+        if not state.light:
+            return replace(state, phase="review", attempts=0)
+        phase = "security-review" if state.security_boundary else "done"
+        return replace(state, phase=phase, attempts=0)
     raise InvalidTransition(f"un garde-fou ne fait pas sortir de la phase {state.phase!r}")
 
 

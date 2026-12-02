@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from factory.machine import Progress
-from factory.tickets import Ticket
+from factory.tickets import Ticket, feature_profile
 
 STATE_FILE = "state.json"
 
@@ -30,6 +30,7 @@ class TicketRecord:
 @dataclass
 class FeatureState:
     feature: str
+    light: bool = False  # profil light (ticket 50) : lu dans spec.md, jamais stocké
     tickets: dict[str, TicketRecord] = field(default_factory=dict)
     feature_phase: str | None = None
     final_cycles: int = 0
@@ -38,7 +39,7 @@ class FeatureState:
     tickets_at_block: int | None = None
 
 
-def _record(raw: dict[str, object], ticket: Ticket) -> TicketRecord:
+def _record(raw: dict[str, object], ticket: Ticket, light: bool) -> TicketRecord:
     def num(key: str) -> int:
         value = raw.get(key, 0)
         return value if isinstance(value, int) else 0
@@ -54,6 +55,7 @@ def _record(raw: dict[str, object], ticket: Ticket) -> TicketRecord:
         security_cycles=num("security_cycles"),
         attempts=num("attempts"),
         blocked_reason=text("blocked_reason"),
+        light=light,
     )
     return TicketRecord(
         progress, text("red_commit"), text("last_commit"), text("stash_fingerprint")
@@ -66,7 +68,7 @@ def load_state(feature_dir: Path, tickets: list[Ticket]) -> FeatureState:
     raw: dict[str, object] = json.loads(path.read_text()) if path.exists() else {}
     stored = raw.get("tickets", {})
     stored_tickets: dict[str, dict[str, object]] = stored if isinstance(stored, dict) else {}
-    state = FeatureState(feature=feature_dir.name)
+    state = FeatureState(feature=feature_dir.name, light=feature_profile(feature_dir) == "light")
     phase = raw.get("feature_phase")
     state.feature_phase = phase if isinstance(phase, str) else None
     for key in ("final_cycles", "qa_cycles", "integration_cycles"):
@@ -76,12 +78,14 @@ def load_state(feature_dir: Path, tickets: list[Ticket]) -> FeatureState:
     state.tickets_at_block = at_block if isinstance(at_block, int) else None
     for ticket in tickets:
         if ticket.num in stored_tickets:
-            state.tickets[ticket.num] = _record(stored_tickets[ticket.num], ticket)
+            state.tickets[ticket.num] = _record(stored_tickets[ticket.num], ticket, state.light)
             continue
         initial = _INITIAL_PHASE.get(ticket.status)
         if initial is None:
             raise StateError(f"ticket {ticket.num} « {ticket.status} » sans état dans {STATE_FILE}")
-        state.tickets[ticket.num] = TicketRecord(Progress(initial, ticket.security_boundary))
+        state.tickets[ticket.num] = TicketRecord(
+            Progress(initial, ticket.security_boundary, light=state.light)
+        )
     return state
 
 

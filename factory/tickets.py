@@ -55,7 +55,14 @@ PROFILES = ("full", "light")
 
 def feature_profile(feature_dir: Path) -> str:
     """Profil de la fonctionnalité, lu dans la ligne `Profile:` de spec.md (défaut : full)."""
-    raise NotImplementedError
+    spec = feature_dir / "spec.md"
+    text = spec.read_text(encoding="utf-8") if spec.exists() else ""
+    profile = _field(text, "Profile", spec, "full").lower()
+    if profile not in PROFILES:
+        raise TicketFormatError(
+            f"spec.md : Profile « {profile} » inconnu (valeurs permises : {', '.join(PROFILES)})"
+        )
+    return profile
 
 
 def load_tickets(feature_dir: Path) -> list[Ticket]:
