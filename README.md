@@ -1,79 +1,108 @@
 # Agentic Factory
 
-Usine logicielle agentique locale pour [Claude Code](https://claude.com/claude-code). Chaque ticket traverse un cycle TDD mené par des agents spécialisés : tests rouges, code vert, review, sécurité, acceptation, intégration. **La machine décide, le LLM exécute** : les transitions, les verdicts et les commits sont produits par du code testé, jamais par la bonne volonté d'un agent.
+*[Français](README.fr.md)*
 
-## Pourquoi
+A local, test-driven software factory for [Claude Code](https://claude.com/claude-code). Each ticket goes through a TDD cycle run by specialised agents: failing tests, code, review. **The machine decides, the LLM executes**: transitions, verdicts and commits come from tested Python code, never from an agent's good will.
 
-Un agent seul qui « écrit le code et les tests » peut affaiblir un test pour le faire passer, commiter du travail incomplet ou laisser la documentation dériver. Les consignes ne suffisent pas : il faut des garde-fous qu'il ne peut pas contourner.
+## Why
 
-## Garanties
+A single agent that "writes the code and the tests" can weaken a test to make it pass, commit unfinished work, or let the docs drift. Instructions are not enough: an agent needs guardrails it cannot bypass.
 
-| Règle | Comment elle est garantie |
+## Guarantees
+
+| Rule | How it is enforced |
 |---|---|
-| Les tests sont écrits avant le code | À l'étape « tests », le développeur n'écrit que des tests et des squelettes vérifiés par analyse syntaxique ; ses nouveaux tests doivent échouer sur `AssertionError` ou `NotImplementedError` |
-| Le code ne triche pas sur les tests | À l'étape « code », le même développeur, repris après le commit rouge, ne peut modifier ni un test du commit rouge, ni la configuration des contrôles |
-| Aucun agent ne commite | Seul `factory advance` commite, après le garde-fou ; un instantané détecte commit, reset, stash ou changement de branche |
-| Les reviewers ne modifient rien | Arbre de travail inchangé, vérifié après chaque passage |
-| Les boucles s'arrêtent | 3 passages refusés ou 3 reviews bloquantes → ticket `blocked`, décision humaine |
-| L'irréversible reste humain | Merge, push et déploiement passent par l'utilisateur |
+| Tests come before code | At the tests step, the developer may only write tests and skeletons (checked by AST). New tests must fail on `AssertionError` or `NotImplementedError`. |
+| Code does not cheat on tests | At the code step, the developer may change neither a test from the red commit nor the tool configuration. |
+| No agent commits | Only `factory advance` commits, after the guard. A Git snapshot catches any commit, reset, stash or branch switch. |
+| Reviewers change nothing | Working tree checked unchanged after each pass. |
+| Loops end | 3 refused passes or 3 blocking reviews → ticket `blocked`, human decision. |
+| Irreversible steps stay human | Merge, push and deploy go through the user. |
 
-Chaque garde-fou est rejoué deux fois : par le hook de fin d'agent (retour immédiat à l'agent) et par `factory advance` (garantie, même si le format des hooks change).
+Every guard runs twice: in the agent's stop hook (immediate feedback to the agent) and in `factory advance` (the guarantee, even if the hook format changes).
 
-## Installation
+**Evidence:** 11 bypass attempts on a real project, each refused by both the hook and `advance` — see the [bypass checklist](docs/features/agentic-factory/essai/controle.md).
 
-Prérequis : `uv`, `git`, `make`, `gitleaks`.
+## How it works
 
-```bash
-git clone git@github.com:<vous>/agentic-factory.git ~/dev/agentic-factory
-cd ~/dev/agentic-factory && uv sync
-./install.sh --dry-run   # relire ce qui sera lié et sauvegardé
-./install.sh             # liens dans ~/.claude, sauvegarde horodatée de l'existant
+```mermaid
+stateDiagram-v2
+    [*] --> ready
+    ready --> code: red commit (tests fail)
+    code --> review: green commit (make check passes)
+    code --> done: light profile
+    review --> security_review: clean + security boundary
+    review --> done: clean
+    review --> code: blocking
+    review --> tests_fix: blocking on tests
+    tests_fix --> code
+    security_review --> done: clean
+    security_review --> code: blocking
+    ready --> blocked: 3 refused passes
+    review --> blocked: 3rd blocking review
 ```
 
-Puis **relancer Claude Code** pour charger les agents et les skills. `install` ne touche jamais `skills/synced/`, `projects/`, `settings.json` ni les identifiants.
+The loop, driven by the main Claude Code session:
 
-## Utilisation
-
-Ouvrir Claude Code **à la racine du projet** : le hook des agents situe le projet par le dossier de la session.
-
-```bash
-~/.claude/agentic-factory-bin/factory init   # gabarits, socle, ticket 00
+```
+factory next <feature>     → picks ticket, phase and agent; takes a Git snapshot
+orchestrator (Claude)      → runs exactly that agent with that brief
+stop hook                  → replays the guard; on refusal the agent fixes its work
+factory advance            → replays the guard, commits (red / green / review), moves the ticket
 ```
 
-Dans Claude Code :
+Design: hexagonal. A pure core (`factory/machine.py`, a state machine with no I/O, enforced by import-linter) and thin adapters (CLI, Claude Code hook). No runtime dependencies.
 
-1. `/factory-run socle` : le ticket 00 pose l'outillage (`make check` à 5 portes, CI).
-2. Pour chaque fonctionnalité : spec (`/grilling`, `/to-spec`), architecture (`factory-architect`), tickets (`/to-tickets`), puis `/factory-run <fonctionnalité>`.
+## Profiles
 
-À tout moment, sans rien lancer : `~/.claude/agentic-factory-bin/factory next <fonctionnalité>`.
-
-## Profil light : petits projets
-
-Pour une petite fonctionnalité (5 tickets au plus, sans interface, sans authentification ni secrets), écrire `Profile: light` dans `spec.md`. Les garanties restent ; la cérémonie part :
-
-| | `full` | `light` |
+| | `full` (default) | `light` (`Profile: light` in `spec.md`) |
 |---|---|---|
-| Socle d'un projet neuf | ticket 00, mené par des agents | `factory init --light` : outillage Python posé directement |
-| Plan | spec, architecte, tickets, design | `spec.md` avec une section Plan, tickets, une validation |
-| Par ticket | rouge, vert, review (+ sécurité) | rouge, vert (+ sécurité si `Security boundary: yes`) |
-| Fin | sécurité finale, acceptation, intégration, rétrospective | une revue finale (`final-review`) sur le diff complet |
+| New project tooling | ticket 00, run by agents | `factory init --light`: Python tooling laid out directly |
+| Plan | spec, architect agent, tickets, design | `spec.md` with a Plan section, tickets, one approval |
+| Per ticket | red, green, review (+ security) | red, green (+ security if `Security boundary: yes`) |
+| End of feature | final security, acceptance, integration, retrospective | one `final-review` of the full diff |
 
-Ordre de grandeur pour 3 tickets : ~7 passages d'agents au lieu de ~19.
+For 3 tickets: about 7 agent passes in `light` instead of about 19 in `full`. The guarantees are the same.
 
-## Agents
+## Install
 
-`factory-architect`, `factory-developer`, `factory-reviewer`, `factory-security-reviewer`, `factory-acceptance-tester`, `factory-integrator`. Le contrat commun est dans `skills/pipeline/ARTIFACTS.md`.
-
-Le développeur travaille en deux étapes sur un même ticket : les tests rouges, puis, repris par l'orchestrateur (SendMessage) après le commit rouge, le code. Il garde ainsi le contexte du ticket, et le garde-fou de chaque étape reste celui de la phase. Après une review bloquante, l'orchestrateur lance un développeur neuf.
-
-## Mesurer
-
-`factory usage <fonctionnalité> <ticket> --tokens N --duration-ms N` rattache l'usage au dernier passage du ticket, par une note Git (`refs/notes/factory`). `factory advance` accepte aussi ces deux options. `git push` n'envoie pas les notes : lance `git push origin refs/notes/factory`. `stats` mesure les agents, pas la session de l'orchestrateur (`/usage` dans Claude Code). `factory stats <fonctionnalité>` en tire, par agent et au total : les passages, les passages refusés, les jetons et la durée. Une valeur absente est comptée « inconnue », jamais 0. On compare une fonctionnalité à une autre en ne changeant qu'une chose à la fois.
-
-## Développement de l'usine
+Requirements: `uv`, `git`, `make`, `gitleaks`.
 
 ```bash
-make check       # ruff, mypy strict, invariants d'imports, gitleaks, pytest
+git clone https://github.com/yanisMX/agentic-factory.git ~/dev/agentic-factory
+cd ~/dev/agentic-factory && uv sync
+./install.sh --dry-run   # review what will be linked and backed up
+./install.sh             # links into ~/.claude, timestamped backup of what exists
 ```
 
-Architecture hexagonale : un cœur pur (machine à états, sans entrée-sortie, vérifié par import-linter) et des adaptateurs minces (CLI, hook). L'usine n'a aucune dépendance d'exécution. Spec, architecture, tickets et projet d'essai : `docs/features/agentic-factory/`.
+Then **restart Claude Code** to load the agents and skills.
+
+## Usage
+
+Open Claude Code **at the project root**: the agents' hook finds the project from the session folder.
+
+```bash
+~/.claude/agentic-factory-bin/factory init           # full: templates, ticket 00
+~/.claude/agentic-factory-bin/factory init --light   # light: Python tooling, no agents
+```
+
+In Claude Code:
+
+1. Full profile only: `/factory-run socle` — ticket 00 sets up the tooling (5-gate `make check`, CI).
+2. For each feature: spec (`/grilling`, `/to-spec`), tickets (`/to-tickets`), then `/factory-run <feature>`.
+
+At any time, without running anything: `~/.claude/agentic-factory-bin/factory next <feature>`.
+
+Agents: `factory-architect`, `factory-developer`, `factory-reviewer`, `factory-security-reviewer`, `factory-acceptance-tester`, `factory-integrator`. Shared contract: `skills/pipeline/ARTIFACTS.md`.
+
+## Developing the factory
+
+```bash
+make check       # ruff, mypy --strict, import contracts, gitleaks, pytest
+```
+
+The factory is built with its own method: each ticket in `docs/features/agentic-factory/tickets/` has a `red` commit, then a `green` commit. Spec, architecture and the real-project trial live in `docs/features/agentic-factory/` (in French).
+
+## License
+
+MIT, see [LICENSE](LICENSE). Skills adapted from [mattpocock/skills](https://github.com/mattpocock/skills) keep their MIT license (`LICENSES/`).
