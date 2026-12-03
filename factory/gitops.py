@@ -135,19 +135,23 @@ def add_note(project: Path, sha: str, text: str) -> None:
 
 
 def feature_commits(project: Path, feature: str, limit: int = 500) -> list[dict[str, str]]:
-    """Lignes `Factory-*` (plus `sha`) des commits d'advance de la fonctionnalité, récents d'abord.
+    """Lignes `Factory-*` des commits d'advance de la fonctionnalité, récents d'abord.
+
+    S'y ajoutent `sha` et `time`, la date du commit en secondes.
 
     Un commit porte sa fonctionnalité dans `Factory-Feature`. Un ancien commit, sans
     cette ligne, appartient à la fonctionnalité dont il a modifié le state.json : advance
     l'écrit à chaque passage.
     """
-    log = git(project, "log", f"-n{limit}", f"--notes={NOTES_REF}", "--format=%H%x00%B%x00%N%x1e")
+    log = git(
+        project, "log", f"-n{limit}", f"--notes={NOTES_REF}", "--format=%H%x00%ct%x00%B%x00%N%x1e"
+    )
     legacy: set[str] | None = None
     found = []
     for entry in log.split("\x1e"):
         if "\x00" not in entry:
             continue
-        sha, body, note = entry.strip().split("\x00", 2)
+        sha, time, body, note = entry.strip().split("\x00", 3)
         trailers = dict(
             line.split(": ", 1) for line in body.splitlines() if line.startswith("Factory-")
         )
@@ -166,7 +170,7 @@ def feature_commits(project: Path, feature: str, limit: int = 500) -> list[dict[
                 legacy = _commits_touching(project, f"docs/features/{feature}/state.json", limit)
             if sha not in legacy:
                 continue
-        found.append({**trailers, "sha": sha})
+        found.append({**trailers, "sha": sha, "time": time})
     return found
 
 

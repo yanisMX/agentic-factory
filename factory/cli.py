@@ -14,7 +14,13 @@ from factory.init import InitError, init
 from factory.install import InstallRefused, install
 from factory.next_step import Step, next_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
-from factory.stats import AgentPasses, blocking_defects, pass_stats
+from factory.stats import (
+    AgentPasses,
+    PhaseDurations,
+    blocking_defects,
+    pass_stats,
+    phase_durations,
+)
 from factory.usage import record_usage
 
 
@@ -119,7 +125,25 @@ def _print_stats(feature: str, project: Path) -> int:
         for name in vars(total):
             setattr(total, name, getattr(total, name) + getattr(row, name))
     print(f"  total : {_passes_line(total)}")
+    print("Durée par phase (passages, médiane, maximum, temps agent) :")
+    durations = phase_durations(project.resolve(), feature)
+    if not durations:
+        print("  aucun passage")
+    for phase, phase_row in sorted(durations.items()):
+        print(f"  {phase} : {_durations_line(phase_row)}")
     return 0
+
+
+def _minutes(seconds: float | None) -> str:
+    return "?" if seconds is None else f"{seconds / 60:.0f} min"
+
+
+def _durations_line(row: PhaseDurations) -> str:
+    passes = f"{len(row.durations)}" + (f" (+{row.unknown} inconnu)" if row.unknown else "")
+    agent = f"{row.agent_ms / 1000:.0f} s" + (
+        f" (+{row.unknown_agent} inconnus)" if row.unknown_agent else ""
+    )
+    return f"{passes}, {_minutes(row.median)}, {_minutes(row.maximum)}, {agent}"
 
 
 def _passes_line(row: AgentPasses) -> str:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import statistics
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -75,8 +76,40 @@ def _int(value: str | None) -> int | None:
     return int(value) if value is not None and value.isdigit() else None
 
 
-class PhaseDurations: ...
+@dataclass
+class PhaseDurations:
+    durations: list[int] = field(default_factory=list)  # secondes, passages datés
+    unknown: int = 0  # premier passage de la fonctionnalité : pas de précédent
+    agent_ms: int = 0
+    unknown_agent: int = 0
+
+    @property
+    def median(self) -> float | None:
+        return statistics.median(self.durations) if self.durations else None
+
+    @property
+    def maximum(self) -> int | None:
+        return max(self.durations, default=None)
 
 
 def phase_durations(project: Path, feature: str) -> dict[str, PhaseDurations]:
-    raise NotImplementedError
+    """Durée réelle de chaque passage : de l'advance précédent de la fonctionnalité au sien.
+
+    L'orchestrateur traite les passages un par un, donc l'intervalle couvre ce passage.
+    """
+    by_phase: dict[str, PhaseDurations] = {}
+    previous: int | None = None
+    for commit in reversed(gitops.feature_commits(project, feature)):
+        row = by_phase.setdefault(commit["Factory-Phase"], PhaseDurations())
+        time = int(commit["time"])
+        if previous is None:
+            row.unknown += 1
+        else:
+            row.durations.append(time - previous)
+        previous = time
+        agent = _int(commit.get("Factory-Duration-Ms"))
+        if agent is None:
+            row.unknown_agent += 1
+        else:
+            row.agent_ms += agent
+    return by_phase

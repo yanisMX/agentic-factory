@@ -1,6 +1,6 @@
 # 55: durée réelle des phases dans factory stats
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 
