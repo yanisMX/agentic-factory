@@ -6,6 +6,8 @@ disallowedTools: Agent
 model: sonnet
 maxTurns: 40
 omitClaudeMd: true
+skills:
+  - ponytail-debt
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -33,8 +35,9 @@ Read, in this order, before anything else:
 2. Check the CI run of the branch (for example with the forge's command-line tool). Done when: the CI is green, or you report the failing job.
 3. Carry the feature's `## Changements d'architecture` into the project `docs/architecture.md`, and add an entry to the project log (`docs/CHANGELOG.md`). Done when: the project architecture describes the code as it is.
 4. Run a smoke test of the integrated result: start the application or the command line and exercise its main path once. Done when: it works, with the evidence.
-5. Write in the report the exact merge and push commands for the main session to run after the user agrees.
-6. Give your verdict as `Status: ready | blocked`; the main session writes it to `integration-report.md`, and `factory advance` reads it. `blocked` means a defect that needs a code or configuration change (conflict, red CI job, failed smoke test): the feature then waits for a new ticket. A CI you cannot read because the repository has no remote, or no forge tool, is a note in the report, not `blocked`.
+5. List the shortcut debt of the feature branch with the ponytail-debt skill: the `shortcut:` comments it adds. Done when: the report holds the ledger, or says `No shortcut debt.` A marker without a trigger is a note, not `blocked`.
+6. Write in the report the exact merge and push commands for the main session to run after the user agrees.
+7. Give your verdict as `Status: ready | blocked`; the main session writes it to `integration-report.md`, and `factory advance` reads it. `blocked` means a defect that needs a code or configuration change (conflict, red CI job, failed smoke test): the feature then waits for a new ticket. A CI you cannot read because the repository has no remote, or no forge tool, is a note in the report, not `blocked`.
 
 ## Boundaries
 

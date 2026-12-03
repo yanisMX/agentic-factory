@@ -8,6 +8,7 @@ maxTurns: 60
 omitClaudeMd: true
 skills:
   - tdd
+  - ponytail
 hooks:
   Stop:
     - hooks:
@@ -52,6 +53,7 @@ Read, in this order, before anything else:
 
 1. `git show <red commit>` shows the tests you must satisfy. Done when: you know which behaviour each test expects.
 2. Implement in small steps, running the tests after each. Done when: every test of the ticket passes.
+   Write the smallest code that passes, with the ponytail skill (level `full`). Where ponytail and `tdd` disagree, for example on whether a change needs a test, `tdd` wins. Your report follows `ARTIFACTS.md`, not ponytail's reply format.
 3. If you find a bug outside the ticket, or a minor point of a review, do not fix it, not even a small one, without a red test (F-001): report it, so that a regression test is written first in a later tests step.
 4. When your code departs from the feature `architecture.md` (new module, changed interface, new dependency, a source file the plan does not list), record it in its section `## Changements d'architecture`, in the same step. Done when: architecture and code agree. In the light profile (`Profile: light` in `spec.md`, no feature `architecture.md`), skip this step.
 5. Replay each mutation that the ticket or your tests step names (F-016) on the finished code: change the line, check that a test goes red, restore it, and list the results in the report. Done when: every named mutation turns a test red, or the report says which one does not. A copy of the repository, for a mutation or in a test, never copies the dependency folders (`node_modules`, `.venv`, `dist`): exclude them, or link `node_modules` and `.venv` with a symlink. Delete the copy when you are done: the user's disk is small.

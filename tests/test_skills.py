@@ -118,3 +118,25 @@ def test_le_skill_de_securite_definit_le_bloquant_et_le_non_bloquant() -> None:
     sections = re.findall(r"^## (.+)$", text, re.M)
     assert "Blocking" in sections
     assert "Non-blocking" in sections
+
+
+@pytest.mark.parametrize("skill", ["ponytail", "ponytail-debt"])
+def test_les_skills_ponytail_sont_dans_le_depot_avec_leur_licence(skill: str) -> None:
+    licence = (ROOT / "LICENSES" / "ponytail-MIT.txt").read_text()
+    assert "MIT License" in licence
+    assert "DietrichGebert/ponytail (MIT)" in (SKILLS / skill / "SKILL.md").read_text()
+
+
+@pytest.mark.parametrize(
+    ("agent", "skill"),
+    [("factory-developer", "ponytail"), ("factory-integrator", "ponytail-debt")],
+)
+def test_l_agent_precharge_la_skill_ponytail(agent: str, skill: str) -> None:
+    text = (ROOT / "agents" / f"{agent}.md").read_text()
+    frontmatter = text.split("---")[1]
+    assert re.search(rf"^skills:\n(?:  - .+\n)*  - {skill}$", frontmatter, re.M), agent
+
+
+def test_le_developpeur_fait_primer_tdd_sur_ponytail() -> None:
+    text = (ROOT / "agents" / "factory-developer.md").read_text()
+    assert re.search(r"^.*ponytail.*`tdd`.* wins.*$", text, re.M)
