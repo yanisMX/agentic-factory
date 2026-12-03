@@ -73,3 +73,10 @@ def pass_stats(project: Path, feature: str) -> dict[str, AgentPasses]:
 
 def _int(value: str | None) -> int | None:
     return int(value) if value is not None and value.isdigit() else None
+
+
+class PhaseDurations: ...
+
+
+def phase_durations(project: Path, feature: str) -> dict[str, PhaseDurations]:
+    raise NotImplementedError
