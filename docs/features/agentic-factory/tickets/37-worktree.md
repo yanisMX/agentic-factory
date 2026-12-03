@@ -1,6 +1,6 @@
 # 37: l'usine fonctionne dans un worktree Git
 
-Status: backlog
+Status: draft
 Blocked by: None
 Security boundary: yes
 

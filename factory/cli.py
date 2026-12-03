@@ -14,6 +14,7 @@ from factory.init import InitError, init
 from factory.install import InstallRefused, install
 from factory.next_step import Step, next_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
+from factory.state import StateError
 from factory.stats import (
     AgentPasses,
     PhaseDurations,
@@ -209,6 +210,14 @@ def _print_next(project: Path, feature: str) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    try:
+        return _run(args)
+    except StateError as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
+
+
+def _run(args: argparse.Namespace) -> int:
     if args.command == "next":
         return _print_next(args.project, args.feature)
     if args.command == "advance":

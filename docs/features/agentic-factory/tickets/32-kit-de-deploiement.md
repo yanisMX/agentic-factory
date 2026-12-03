@@ -1,6 +1,6 @@
 # 32: kit de déploiement, la prod ne se modifie que par le pipeline
 
-Status: backlog
+Status: draft
 Blocked by: None
 Security boundary: yes
 

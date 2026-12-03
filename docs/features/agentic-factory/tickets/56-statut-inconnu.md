@@ -1,6 +1,6 @@
 # 56: un statut de ticket inconnu donne un message, pas une trace Python
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 

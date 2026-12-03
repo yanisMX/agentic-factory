@@ -82,7 +82,11 @@ def load_state(feature_dir: Path, tickets: list[Ticket]) -> FeatureState:
             continue
         initial = _INITIAL_PHASE.get(ticket.status)
         if initial is None:
-            raise StateError(f"ticket {ticket.num} « {ticket.status} » sans état dans {STATE_FILE}")
+            allowed = ", ".join(_INITIAL_PHASE)
+            raise StateError(
+                f"{ticket.path} : statut « {ticket.status} » inconnu pour un ticket "
+                f"sans état (statuts permis : {allowed})"
+            )
         state.tickets[ticket.num] = TicketRecord(
             Progress(initial, ticket.security_boundary, light=state.light)
         )

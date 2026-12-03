@@ -1,6 +1,6 @@
 # 34: un ticket de retrait déclare les tests qu'il supprime
 
-Status: backlog
+Status: draft
 Blocked by: None
 Security boundary: yes
 

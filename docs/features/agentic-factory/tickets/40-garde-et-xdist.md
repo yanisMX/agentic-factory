@@ -1,6 +1,6 @@
 # 40: le garde lance la suite en parallèle
 
-Status: backlog
+Status: draft
 Blocked by: None
 Security boundary: no
 

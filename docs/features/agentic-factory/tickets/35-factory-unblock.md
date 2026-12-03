@@ -1,6 +1,6 @@
 # 35: `factory unblock` remet un ticket bloqué en route, avec une trace
 
-Status: backlog
+Status: draft
 Blocked by: None
 Security boundary: no
 
