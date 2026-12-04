@@ -1,5 +1,5 @@
 # Caddy partagé : seul détenteur des ports 80 et 443 du serveur.
-# Chaque site rejoint le réseau externe `web` ; Caddy charge un fichier par site.
+# Chaque site rejoint le réseau externe et interne `web` ; Caddy charge un fichier par site.
 name: socle
 
 services:
@@ -18,7 +18,8 @@ services:
       - /home/deploy/socle/caddy:/etc/caddy
       - caddy_data:/data
       - caddy_config:/config
-    networks: [web]
+    # web (interne) pour joindre les sites ; default pour les ports et les certificats ACME.
+    networks: [web, default]
 
 networks:
   web:

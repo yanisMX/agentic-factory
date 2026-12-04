@@ -115,6 +115,7 @@ FAKE_APPLY_DOCKER = """#!/usr/bin/env bash
 # Note chaque appel. Un « caddy validate » échoue si le dossier monté contient INVALIDE.
 here="$(dirname "$0")"
 echo "docker $*" >> "$here/calls.log"
+[ "$1 $2" = "network inspect" ] && exit 1  # serveur neuf : pas encore de réseau web
 case " $* " in *" validate "*) ;; *) exit 0;; esac
 prev=""
 for a in "$@"; do

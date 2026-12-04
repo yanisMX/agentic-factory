@@ -5,8 +5,8 @@ Dépôt **privé**. Il porte tout ce qui change le serveur : `cloud-init.yml`, l
 ## Contenu
 
 - `cloud-init.yml` : utilisateur `deploy`, Docker, pare-feu (22, 80, 443), root et mots de passe interdits.
-- `compose.yml` et `caddy/Caddyfile` : le Caddy partagé, seul détenteur des ports 80 et 443, sur le réseau Docker externe `web`.
-- `sites.yml` : un bloc par site (nom, sous-domaine, clé publique de déploiement).
+- `compose.yml` et `caddy/Caddyfile` : le Caddy partagé, seul détenteur des ports 80 et 443. Il joint les sites par le réseau Docker `web`, interne : ce réseau n'ouvre pas Internet.
+- `sites.yml` : un bloc par site (nom, sous-domaine, dépôt, clé publique de déploiement, et `entry` pour un site qui garde son propre point d'entrée).
 - `bin/socle-apply` : point d'entrée de la clé du socle. Il installe les clés bridées, les points d'entrée et le Caddy partagé depuis le commit poussé.
 - `bin/site-deploy` : point d'entrée d'un site. Sa clé ne peut écrire que son `<site>.caddy`, validé par Caddy avant le rechargement.
 - `scripts/verify-site-key.sh` : rejoue les abus d'une clé de site (shell, commande piégée, PTY, tunnel, autre site).
@@ -26,6 +26,18 @@ Dépôt **privé**. Il porte tout ce qui change le serveur : `cloud-init.yml`, l
 2. Ajoute ce bloc sous `sites:` dans `sites.yml`, pousse sur `main`.
 3. `--keep-key` garde une copie de la clé privée pour l'étape 4. Supprime-la juste après.
 4. Vérifie la clé : `scripts/verify-site-key.sh deploy@<ip> <site>_key <site>`. Chaque tentative doit être refusée.
+
+## Nouveau serveur et migration
+
+Procédure rejouable, sans shell sur aucun serveur. L'ancien serveur tourne jusqu'à la bascule.
+
+1. **Socle.** Suis « Mise en route » avec un serveur neuf créé depuis `cloud-init.yml`. Mets son adresse dans `SOCLE_HOST` et `SOCLE_KNOWN_HOSTS`. Règle `domain` : ton domaine, ou `<ip-avec-tirets>.sslip.io`, qui n'a besoin d'aucun DNS.
+2. **Site à entrée propre** (kanban-agent : sauvegarde, logs, sondes). Ajoute son bloc avec `entry: <point d'entrée>` et sa clé publique actuelle. Copie son point d'entrée dans `bin/` de ce dépôt : Apply l'amorce une fois, puis le site le met à jour lui-même. Pousse : Apply installe la clé et l'entrée.
+3. **Données.** Dans le dépôt du site, lance le workflow de migration. Il lit la base de l'ancien serveur (`backup`) et l'écrit sur le nouveau (`restore`). `restore` refuse d'écraser une base qui existe.
+4. **Bascule.** Mets la nouvelle adresse dans `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS` et la variable d'adresse du site. Ajoute la nouvelle adresse aux domaines autorisés de Firebase, si le site s'en sert. Relance le dernier Deploy : `/health` doit répondre en HTTPS.
+5. **Clients.** Mets à jour les clients qui gardent l'ancienne adresse (MCP, favoris).
+6. **Sites suivants.** Suis « Ajouter un site ».
+7. **Fin.** Après quelques jours sans incident, supprime l'ancien serveur.
 
 ## Limites à connaître
 

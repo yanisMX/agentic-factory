@@ -1,10 +1,13 @@
 """Lit sites.yml (format strict, sans dépendance) et produit les clés bridées ou l'environnement.
 
-Usage : python3 render_sites.py keys|env < sites.yml
+Usage : python3 render_sites.py keys|env|entries < sites.yml
 - keys : authorized_keys de l'utilisateur deploy. La clé du socle ne lance que socle-apply ;
   la clé d'un site ne lance que `site-deploy <nom> <sous-domaine> <dépôt>`, fixés ici, jamais
   par elle.
+  Un site au champ `entry` (kanban-agent) garde son propre point d'entrée : sa clé ne lance que
+  `/home/deploy/bin/<entry>`, sans argument.
 - env : SITES_DOMAIN et ACME_EMAIL pour le Caddy partagé.
+- entries : les points d'entrée propres, un par ligne, que socle-apply amorce.
 Toute ligne inattendue, toute valeur mal formée ou en double est refusée : rien n'est écrit.
 """
 
@@ -22,6 +25,8 @@ KEY = re.compile(
 )
 REPO = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]*/[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
 SITE_FIELDS = ("name", "subdomain", "repo", "deploy_key")
+OPTIONAL_FIELDS = ("entry",)
+RESERVED_ENTRIES = ("site-deploy", "socle-apply")
 
 
 class SitesError(Exception):
@@ -65,12 +70,15 @@ def check(top: dict[str, str], sites: list[dict[str, str]]) -> None:
         raise SitesError("domain ou email mal formé")
     keys = [top["socle_key"]]
     for site in sites:
-        if tuple(sorted(site)) != tuple(sorted(SITE_FIELDS)):
+        if not set(SITE_FIELDS) <= set(site) <= set(SITE_FIELDS + OPTIONAL_FIELDS):
             raise SitesError(f"site {site.get('name', '?')} : champs attendus {SITE_FIELDS}")
         if not NAME.match(site["name"]) or not NAME.match(site["subdomain"]):
             raise SitesError(f"site {site['name']!r} : nom ou sous-domaine mal formé")
         if not REPO.match(site["repo"]) or ".." in site["repo"]:
             raise SitesError(f"site {site['name']!r} : repo attendu propriétaire/nom")
+        entry = site.get("entry")
+        if entry is not None and (not NAME.match(entry) or entry in RESERVED_ENTRIES):
+            raise SitesError(f"site {site['name']!r} : entry mal formé ou réservé")
         keys.append(site["deploy_key"])
     for key in keys:
         if not KEY.match(key):
@@ -88,11 +96,12 @@ def check(top: dict[str, str], sites: list[dict[str, str]]) -> None:
 
 def keys(top: dict[str, str], sites: list[dict[str, str]]) -> str:
     lines = [f'restrict,command="/home/deploy/bin/socle-apply" {top["socle_key"]}']
-    lines += [
-        f'restrict,command="/home/deploy/bin/site-deploy {s["name"]} {s["subdomain"]} {s["repo"]}" '
-        f"{s['deploy_key']}"
-        for s in sites
-    ]
+    for s in sites:
+        if "entry" in s:
+            command = f"/home/deploy/bin/{s['entry']}"
+        else:
+            command = f"/home/deploy/bin/site-deploy {s['name']} {s['subdomain']} {s['repo']}"
+        lines.append(f'restrict,command="{command}" {s["deploy_key"]}')
     return "\n".join(lines) + "\n"
 
 
@@ -106,10 +115,12 @@ def main() -> int:
         return 1
     if what == "keys":
         sys.stdout.write(keys(top, sites))
+    elif what == "entries":
+        sys.stdout.write("".join(f"{s['entry']}\n" for s in sites if "entry" in s))
     elif what == "env":
         sys.stdout.write(f"SITES_DOMAIN={top['domain']}\nACME_EMAIL={top['email']}\n")
     else:
-        print("usage : render_sites.py keys|env < sites.yml", file=sys.stderr)
+        print("usage : render_sites.py keys|env|entries < sites.yml", file=sys.stderr)
         return 2
     return 0
 
