@@ -11,7 +11,9 @@ from factory.machine import Progress
 from factory.state import FeatureState
 
 _STATUS = re.compile(r"^Status:\s*(\S+)\s*$", re.M)
-_DEFECT = re.compile(r"^\s*[-*]\s*\[(blocking|minor)\]\s*\[([^\]]+)\]\s*(\[tests\])?\s*(.*)$")
+# Format minimal (v2) : `- [blocking|minor] texte`. La catégorie et `[tests]` du format v1
+# restent lus, pour les revues déjà écrites.
+_DEFECT = re.compile(r"^\s*[-*]\s*\[(blocking|minor)\]\s*(?:\[([^\]]+)\]\s*)?(\[tests\])?\s*(.*)$")
 _SECTION = re.compile(r"^##\s+(.*?)\s*$")
 _REVIEW_FILE = re.compile(r"^(\d+)-(?:security-)?\d+\.md$")
 VERDICTS = ("clean", "blocking")
@@ -95,7 +97,9 @@ def parse_review(path: Path) -> Review:
         match = _DEFECT.match(line)
         if match:
             severity, category, tests, body = match.groups()
-            defects.append(Defect(severity, category.strip(), tests is not None, body, section))
+            defects.append(
+                Defect(severity, (category or "").strip(), tests is not None, body, section)
+            )
     review = Review(status.group(1), defects)
     if review.status == "clean" and review.blocking:
         raise ReviewFormatError(

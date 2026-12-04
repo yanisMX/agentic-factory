@@ -116,6 +116,9 @@ def _print_stats(feature: str, project: Path) -> int:
     print("Par ticket :")
     for ticket, count in sorted(stats.by_ticket.items()):
         print(f"  {ticket} : {count}")
+    print("Défauts bloquants par revue :")
+    for name, count in sorted(stats.by_review.items()):
+        print(f"  {name} : {count}")
     for name in stats.unreadable:
         print(f"  (illisible : {name})")
     passes = pass_stats(project.resolve(), feature)

@@ -1,6 +1,6 @@
 # 01: format de revue minimal
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 
