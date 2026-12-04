@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
-from factory import gitops, journal
+from factory import gitops, journal, mockup, runner
 from factory.guards import FINAL, Verdict, build_context, check
 from factory.machine import (
     ARCHITECT,
@@ -83,6 +83,8 @@ def advance(
     if problems:
         return AdvanceResult(False, "?", problems)
     usage = usage_trailers(tokens, duration_ms)
+    if ticket == mockup.MOCKUP:
+        return _advance_mockup(project, feature, usage)
     if ticket == FINAL:
         return _advance_feature(project, feature, factory_root or DEFAULT_FACTORY_ROOT, usage)
     fdir = feature_dir(project, feature)
@@ -174,6 +176,33 @@ def advance(
     )
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new.phase, [], sha, message.splitlines()[0])
+
+
+def _advance_mockup(project: Path, feature: str, usage: str) -> AdvanceResult:
+    """Maquette construite : make check vert, puis commit ; l'utilisateur valide ensuite."""
+    fdir = feature_dir(project, feature)
+    state = load_state(fdir, load_tickets(fdir))
+    if not mockup.is_site(fdir) or state.mockup_done:
+        return AdvanceResult(False, "?", ["pas de maquette à faire avancer"])
+    reasons = journal.append_only_violations(project)
+    check_run = runner.run(project, "make", "check")
+    if check_run.returncode != 0:
+        tail = " | ".join(check_run.output.strip().splitlines()[-5:])
+        reasons.append(f"make check est rouge : {tail}")
+    if reasons:
+        journal.append(project, f"{feature}/{mockup.MOCKUP}", mockup.MOCKUP, "advance refusé", "-")
+        return AdvanceResult(False, mockup.MOCKUP, reasons)
+    state.mockup_done = True
+    save_state(fdir, state)
+    journal.append(
+        project, f"{feature}/{mockup.MOCKUP}", mockup.MOCKUP, "advance accepté", "validation"
+    )
+    message = _message(
+        feature, mockup.MOCKUP, mockup.MOCKUP, "maquette", "Maquette à valider.",
+        mockup.DEVELOPER, usage,
+    )  # fmt: skip
+    sha = gitops.commit_all(project, message)
+    return AdvanceResult(True, "validation", [], sha, message.splitlines()[0])
 
 
 def _advance_feature(

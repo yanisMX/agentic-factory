@@ -37,6 +37,7 @@ class FeatureState:
     qa_cycles: int = 0
     integration_cycles: int = 0
     tickets_at_block: int | None = None
+    mockup_done: bool = False  # phase maquette d'un site (v2, ticket 07)
 
 
 def _record(raw: dict[str, object], ticket: Ticket, light: bool) -> TicketRecord:
@@ -74,10 +75,13 @@ def load_state(feature_dir: Path, tickets: list[Ticket]) -> FeatureState:
     for key in ("final_cycles", "qa_cycles", "integration_cycles"):
         value = raw.get(key, 0)
         setattr(state, key, value if isinstance(value, int) else 0)
+    state.mockup_done = raw.get("mockup") == "done"
     at_block = raw.get("tickets_at_block")
     state.tickets_at_block = at_block if isinstance(at_block, int) else None
     for ticket in tickets:
-        if ticket.num in stored_tickets:
+        stored_phase = stored_tickets.get(ticket.num, {}).get("phase")
+        if ticket.num in stored_tickets and not (stored_phase == "draft" != ticket.status):
+            # un ticket draft passé en ready par l'utilisateur suit son statut (ticket 07)
             state.tickets[ticket.num] = _record(stored_tickets[ticket.num], ticket, state.light)
             continue
         initial = _INITIAL_PHASE.get(ticket.status)
@@ -117,6 +121,8 @@ def save_state(feature_dir: Path, state: FeatureState) -> Path:
     data: dict[str, object] = {"feature": state.feature}
     if state.feature_phase:
         data["feature_phase"] = state.feature_phase
+    if state.mockup_done:
+        data["mockup"] = "done"
     if state.final_cycles:
         data["final_cycles"] = state.final_cycles
     if state.qa_cycles:

@@ -1,6 +1,6 @@
 # 07: phase maquette avant les tickets
 
-Status: ready
+Status: done
 Blocked by: 05
 Security boundary: no
 
