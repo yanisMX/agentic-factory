@@ -188,12 +188,20 @@ def _run_pytest(
         report = Path(tmp) / "report.json"
         env = {REPORT_ENV: str(report), "PYTHONPATH": str(DEFAULT_FACTORY_ROOT)}
         cmd = [*pytest_cmd, "-p", "factory.pytest_plugin", "-q", "-p", "no:cacheprovider"]
+        if has_xdist(project, pytest_cmd):
+            cmd += ["-n", "auto"]
         result = runner.run(project, *cmd, "--continue-on-collection-errors", env=env)
         if not report.exists():
             tail = " | ".join(result.output.strip().splitlines()[-5:])
             raise TestRunError(f"pytest n'a pas produit de rapport : {tail}")
         data: dict[str, dict[str, dict[str, object]]] = json.loads(report.read_text())
         return data
+
+
+def has_xdist(project: Path, pytest_cmd: Sequence[str]) -> bool:
+    """pytest-xdist est installé et actif pour la commande pytest du projet (v2, ticket 03)."""
+    result = runner.run(project, *pytest_cmd, "-VV")
+    return "xdist/plugin.py" in result.output.replace("\\", "/")
 
 
 def _str_or_none(value: object) -> str | None:
