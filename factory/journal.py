@@ -56,3 +56,38 @@ def append_only_violations(project: Path) -> list[str]:
     if now.startswith(before):
         return []
     return [f"{JOURNAL} : le journal est en ajout seul, une ligne existante a changé"]
+
+
+def append_block(project: Path, text: str) -> Path:
+    """Ajoute un bloc libre (synthèse de fin de fonctionnalité) à la fin du journal."""
+    path = project / JOURNAL
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        if handle.tell() == 0:
+            handle.write(_HEADER)
+        handle.write(f"\n{text.rstrip()}\n\n")
+    return path
+
+
+def feature_minutes(project: Path, feature: str) -> int | None:
+    """Minutes depuis la première ligne de la fonctionnalité au journal."""
+    path = project / JOURNAL
+    if not path.exists():
+        return None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = [p.strip() for p in line[2:].split("|")] if line.startswith("- ") else []
+        if len(parts) >= 3 and parts[2].startswith(f"{feature}/"):
+            start = datetime.strptime(parts[0], "%Y-%m-%d %H:%M")
+            return int((datetime.now() - start).total_seconds() // 60)
+    return None
+
+
+def feature_notes(project: Path, feature: str) -> int:
+    path = project / JOURNAL
+    if not path.exists():
+        return 0
+    return sum(
+        1
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if f"| {feature}/" in line and "| note : " in line
+    )

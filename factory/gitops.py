@@ -211,3 +211,15 @@ def latest_red(project: Path, feature: str, ticket: str) -> str | None:
 
 def _sha(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
+
+
+def shortcut_markers(project: Path) -> int:
+    """Commentaires `shortcut:` des fichiers suivis (dette assumée, convention ponytail)."""
+    result = subprocess.run(
+        ["git", "grep", "-c", "-E", r"(#|//|/\*) ?shortcut:"],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return sum(int(line.rsplit(":", 1)[1]) for line in result.stdout.splitlines() if ":" in line)

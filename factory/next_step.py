@@ -90,6 +90,8 @@ def _feature_step(
 ) -> Step | Stop:
     if phase == "done":
         return Stop("fonctionnalité terminée : merge et push restent à valider par l'utilisateur")
+    if phase == "blocked":
+        return Stop("2e revue finale bloquante : décision humaine requise")
     if phase == "needs-ticket":
         return Stop(
             "défaut bloquant en sécurité finale ou échec d'acceptation : "

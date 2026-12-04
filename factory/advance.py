@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from pathlib import Path
 
 from factory import gitops, journal
@@ -30,9 +31,16 @@ from factory.reviews import (
     parse_qa,
     parse_review,
     review_number,
+    reviews_dir,
 )
 from factory.snapshot import DEFAULT_FACTORY_ROOT
-from factory.state import effective_feature_phase, load_state, save_state, status_for
+from factory.state import (
+    FeatureState,
+    effective_feature_phase,
+    load_state,
+    save_state,
+    status_for,
+)
 from factory.tickets import load_tickets, set_status
 
 # Phase de travail → libellé de base inscrit dans le commit, et titre du commit.
@@ -209,6 +217,13 @@ def _advance_feature(
         return AdvanceResult(False, phase, verdict.reasons)
 
     new = next_feature_phase(phase, accepted, light=state.light)
+    if phase == "final-review" and not accepted:
+        # v2, ticket 05 : la 1re revue finale bloquante écrit le ticket de correction
+        # groupé ; la 2e arrête la fonctionnalité pour une décision humaine.
+        if state.final_cycles + 1 >= MAX_FINAL_REVIEWS:
+            new = "blocked"
+        elif path is not None:
+            _write_correction_ticket(fdir, path)
     if phase == "final-security":
         state.final_cycles += 1
         label, title = f"final-security-{state.final_cycles}", "sécurité finale"
@@ -225,11 +240,58 @@ def _advance_feature(
         state.tickets_at_block = len(state.tickets)
     state.feature_phase = new
     save_state(fdir, state)
+    if new == "done":
+        journal.append_block(project, _synthesis(project, feature, state))
     body = f"Verdict : {'accepté' if accepted else 'refusé'} → phase de fonctionnalité {new}."
     message = _message(feature, FINAL, label, title, body, agent, usage)
     journal.append(project, f"{feature}/{FINAL}", phase, f"advance accepté ({label})", new)
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new, [], sha, message.splitlines()[0])
+
+
+MAX_FINAL_REVIEWS = 2
+
+
+def _write_correction_ticket(fdir: Path, review_path: Path) -> Path:
+    """Ticket de correction groupé : un critère par défaut bloquant de la revue finale."""
+    tickets = load_tickets(fdir)
+    num = f"{max((int(t.num) for t in tickets), default=0) + 1:02d}"
+    defects = parse_review(review_path).blocking
+    criteria = "\n".join(f"{i}. {d.text}" for i, d in enumerate(defects, 1))
+    text = (
+        f"# {num}: correction de la revue finale\n\n"
+        "Status: ready\nBlocked by: None\nSecurity boundary: no\n\n"
+        "## Ce que livre ce ticket\n"
+        f"Corrige les défauts bloquants de `{review_path.name}`, écrit par advance.\n\n"
+        f"## Critères\n{criteria}\n"
+    )
+    path = fdir / "tickets" / f"{num}-correction-revue-finale.md"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _synthesis(project: Path, feature: str, state: FeatureState) -> str:
+    """Bloc de 5 lignes : livré, décisions, dette, revues finales, temps."""
+    done = sorted(num for num, rec in state.tickets.items() if rec.progress.phase == "done")
+    reviews = sorted(reviews_dir(project, feature).glob("final-*.md"))
+    blocking = 0
+    for review in reviews:
+        try:
+            blocking += len(parse_review(review).blocking)
+        except ReviewFormatError:
+            continue
+    minutes = journal.feature_minutes(project, feature)
+    debt = gitops.shortcut_markers(project)
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    return (
+        f"### Synthèse : {feature} ({stamp})\n"
+        f"- Livré : {len(done)} tickets ({', '.join(done)})\n"
+        f"- Décisions : {journal.feature_notes(project, feature)} notes au journal\n"
+        f"- Dette : {debt} marqueurs `shortcut:` dans le dépôt\n"
+        f"- Revues finales : {len(reviews)} passages, {blocking} défauts bloquants\n"
+        f"- Temps : {'inconnu' if minutes is None else f'{minutes} min'} depuis la première "
+        "ligne de la fonctionnalité au journal\n"
+    )
 
 
 def _read_review(
