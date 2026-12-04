@@ -33,8 +33,8 @@ Procédure rejouable, sans shell sur aucun serveur. L'ancien serveur tourne jusq
 
 1. **Socle.** Suis « Mise en route » avec un serveur neuf créé depuis `cloud-init.yml`. Mets son adresse dans `SOCLE_HOST` et `SOCLE_KNOWN_HOSTS`. Règle `domain` : ton domaine, ou `<ip-avec-tirets>.sslip.io`, qui n'a besoin d'aucun DNS.
 2. **Site à entrée propre** (kanban-agent : sauvegarde, logs, sondes). Ajoute son bloc avec `entry: <point d'entrée>` et sa clé publique actuelle. Copie son point d'entrée dans `bin/` de ce dépôt : Apply l'amorce une fois, puis le site le met à jour lui-même. Pousse : Apply installe la clé et l'entrée.
-3. **Données.** Dans le dépôt du site, lance le workflow de migration. Il lit la base de l'ancien serveur (`backup`) et l'écrit sur le nouveau (`restore`). `restore` refuse d'écraser une base qui existe.
-4. **Bascule.** Mets la nouvelle adresse dans `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS` et la variable d'adresse du site. Ajoute la nouvelle adresse aux domaines autorisés de Firebase, si le site s'en sert. Relance le dernier Deploy : `/health` doit répondre en HTTPS.
+3. **Bascule.** Mets la nouvelle adresse dans `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS` et la variable d'adresse du site (`<sous-domaine>.<domain>`). Ajoute la nouvelle adresse aux domaines autorisés de Firebase, si le site s'en sert. Relance le dernier Deploy : `/health` doit répondre en HTTPS, avec une base neuve.
+4. **Données.** Dans le dépôt du site, lance le workflow de migration avec l'ancienne adresse. Il lit la base de l'ancien serveur (`backup`) et l'écrit sur le nouveau (`restore`). `restore` ne sert qu'une fois par serveur.
 5. **Clients.** Mets à jour les clients qui gardent l'ancienne adresse (MCP, favoris).
 6. **Sites suivants.** Suis « Ajouter un site ».
 7. **Fin.** Après quelques jours sans incident, supprime l'ancien serveur.
