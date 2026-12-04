@@ -87,3 +87,10 @@ def test_critere_4_next_affiche_le_detenteur_le_journal_puis_l_etape(
     note = out.index("choix de SQLite")
     step = out.index("factory-developer")
     assert holder < note < step
+
+
+def test_critere_4_une_ligne_sans_identite_prend_le_detenteur(project: Path) -> None:
+    assert claim(project, "claude-code") == 0
+    assert main(["next", "demo", "--project", str(project)]) == 0
+    journal = (project / "docs" / "journal.md").read_text()
+    assert "claude-code/m | demo/01" in journal

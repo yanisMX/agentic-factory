@@ -6,6 +6,7 @@ pointe vers le commit ou la revue. Ainsi le journal ne peut pas faire fuir de se
 
 from __future__ import annotations
 
+import json
 import os
 from datetime import datetime
 from pathlib import Path
@@ -38,12 +39,27 @@ def append(
     path = project / JOURNAL
     path.parent.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
-    line = f"- {stamp} | {who(tool, model)} | {ticket} | {phase} | {action} | {state}\n"
+    author = who(tool, model)
+    if author == f"{UNKNOWN}/{UNKNOWN}":
+        author = _lock_holder(project) or author
+    line = f"- {stamp} | {author} | {ticket} | {phase} | {action} | {state}\n"
     with path.open("a", encoding="utf-8") as handle:
         if handle.tell() == 0:
             handle.write(_HEADER)
         handle.write(line)
     return path
+
+
+def _lock_holder(project: Path) -> str | None:
+    """Détenteur du verrou du projet (ticket 06), à défaut d'outil et de modèle donnés."""
+    try:
+        path = gitops.git_dir(project) / "factory" / "lock.json"
+    except gitops.GitError:  # pas un dépôt git
+        return None
+    if not path.exists():
+        return None
+    holder = json.loads(path.read_text(encoding="utf-8")).get("holder")
+    return holder if isinstance(holder, str) else None
 
 
 def append_only_violations(project: Path) -> list[str]:

@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from factory import __version__, journal
+from factory import __version__, gitops, journal, lock
 from factory.advance import advance
 from factory.guards import build_context, check
 from factory.init import InitError, init
@@ -51,6 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
     usg.add_argument("--project", type=Path, default=Path.cwd())
     usg.add_argument("--tokens", type=int, help="jetons du passage (notification de l'agent)")
     usg.add_argument("--duration-ms", type=int, help="durée du passage, en millisecondes")
+    clm = sub.add_parser("claim", help="prendre le verrou du projet")
+    clm.add_argument("--tool", help="outil qui prend le verrou (sinon FACTORY_TOOL)")
+    clm.add_argument("--model", help="modèle qui prend le verrou (sinon FACTORY_MODEL)")
+    clm.add_argument("--force", action="store_true", help="reprendre un verrou actif")
+    clm.add_argument("--project", type=Path, default=Path.cwd())
     log = sub.add_parser("log", help="ajouter une note au journal du projet")
     log.add_argument("note")
     log.add_argument("--feature", default="-", help="fonctionnalité concernée")
@@ -203,7 +208,14 @@ def _print_guard(agent: str, feature: str, ticket: str, project: Path, factory: 
 
 
 def _print_next(project: Path, feature: str) -> int:
-    result = next_step(project.resolve(), feature)
+    project = project.resolve()
+    print(lock.describe(project))
+    result = next_step(project, feature)
+    journal_path = project / journal.JOURNAL
+    if journal_path.exists():
+        print(f"\n--- {journal.JOURNAL} ---")
+        print(journal_path.read_text(encoding="utf-8").rstrip())
+        print("---\n")
     if not isinstance(result, Step):
         print(f"Rien à lancer : {result.reason}")
         return 0
@@ -228,6 +240,17 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command == "claim":
+        try:
+            held = lock.claim(args.project.resolve(), args.tool, args.model, args.force)
+        except lock.LockHeld as exc:
+            print(f"Refusé : {exc}", file=sys.stderr)
+            return 1
+        print(f"OK : verrou pris par {held.holder}")
+        return 0
+    project = getattr(args, "project", None)
+    if project is not None and gitops.is_repo(project):
+        lock.touch(project.resolve())
     if args.command == "next":
         return _print_next(args.project, args.feature)
     if args.command == "advance":

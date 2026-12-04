@@ -1,6 +1,6 @@
 # 06: verrou du projet et reprise par next
 
-Status: ready
+Status: done
 Blocked by: 04
 Security boundary: no
 
