@@ -22,7 +22,7 @@ Ce projet est construit par l'agentic factory. Ces consignes valent pour tout ou
 4. 1ʳᵉ validation de l'utilisateur, en une fois : spec, maquette et tickets (3 au plus). Spec en `approved`, tickets en `ready`.
 5. Tickets : tests rouges, puis code. Chaque critère a un test rouge qui le cite (`critère N`).
 6. Revue finale en trois sections : code et sécurité, interface, accessibilité WCAG AA. Un défaut bloquant crée un ticket de correction ; un 2ᵉ arrête tout.
-7. 2ᵉ validation de l'utilisateur : la mise en production.
+7. 2ᵉ validation de l'utilisateur : la mise en production. Le 1er push crée le dépôt privé (`factory site setup`) ; ensuite, une CI verte sur `main` déploie. Après le déploiement, `factory publish <fonctionnalité>` passe le dépôt en public si la spec dit `Visibility: public` et que gitleaks ne trouve aucun secret.
 
 ## Pile
 

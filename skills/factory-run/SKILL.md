@@ -21,7 +21,7 @@ For a website (`Interface: web` in `spec.md`), this is the default path. The con
 5. First of the two human validations: one yes on spec, mockup and tickets together. Then set the spec to `approved` and the tickets to `ready`, and commit `docs(<feature>): plan`.
 6. Build the tickets with the loop below. Never ask the user between tickets.
 7. Final review: before running `factory-reviewer`, run `factory shots`, and add the `shots/` paths to its brief. Write its report verbatim to `reviews/final-review.md`. A `blocking` review makes `advance` write the grouped correction ticket itself: keep looping. A second `blocking` review stops the feature: ask the user.
-8. Second of the two human validations: production. Show the push command; push only after the user's yes.
+8. Second of the two human validations: production. First time only: `factory site setup <owner>/<site> --host deploy@<server> --known-hosts <file>` creates the private repository and its deploy key, and prints the `sites.yml` block to add to the server's socle repository. Show the push command; push only after the user's yes. A green CI on `main` then deploys. After the deploy, run `factory publish <feature>`: with `Visibility: public` it makes the repository public only after a green gitleaks scan of the whole history.
 9. Log each decision taken without the user with `factory log "<decision>"`, and end with one summary that lists the decisions taken without the user, each with its reason.
 
 ## Before the first ticket

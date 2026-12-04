@@ -1,38 +1,83 @@
 #!/usr/bin/env bash
-# Point d'entrée d'un site sur le serveur : /home/deploy/bin/site-deploy <nom> <sous-domaine>.
+# Point d'entrée d'un site sur le serveur : /home/deploy/bin/site-deploy <nom> <sous-domaine> <dépôt>.
 # Installé par socle-apply depuis le dépôt socle.
 #
-# Seul appelant : la clé de déploiement du site. Sa ligne d'authorized_keys, produite depuis
-# sites.yml, fixe la commande ET les arguments : la clé ne choisit jamais le site.
-# SSH_ORIGINAL_COMMAND choisit l'action, sans paramètre libre :
-#   - caddy : stdin porte le <site>.caddy du site. Il ne peut déclarer que l'adresse
-#     <sous-domaine>.{$SITES_DOMAIN}, sans import ni options globales. La configuration
-#     complète est validée par Caddy avant de remplacer le fichier, puis Caddy recharge.
-#     Invalide : échec, et le Caddy en marche garde sa configuration.
+# Seul appelant : le workflow Deploy du site, par la clé de déploiement du site. Sa ligne
+# d'authorized_keys, produite depuis sites.yml, fixe la commande ET les trois arguments : la
+# clé ne choisit jamais ni le site, ni son dépôt. Il ne fait confiance à rien de ce qu'il reçoit :
+#   - SSH_ORIGINAL_COMMAND : le SHA complet d'un commit de main du dépôt du site ;
+#   - stdin, ligne 1 : un jeton GitHub éphémère (lecture du dépôt, le temps du job) ;
+#   - stdin, la suite : le .env, une ligne NOM=valeur par nom déclaré dans .env.example.
+# Le <site>.caddy vient du commit déployé : il ne peut déclarer que l'adresse
+# <sous-domaine>.{$SITES_DOMAIN}, sans import. Toute la configuration Caddy est validée avant
+# de toucher aux conteneurs ; invalide, le déploiement échoue et Caddy garde la sienne.
 set -euo pipefail
 
 SOCLE_ROOT="/home/deploy/socle"
 CADDY_ROOT="/etc/caddy"   # $SOCLE_ROOT/caddy, vu depuis le conteneur Caddy
+GITHUB="https://github.com"
 caddy() { docker exec socle-caddy caddy "$@"; }
 
 fail() { echo "site-deploy : $*" >&2; exit 1; }
 
-[ $# -eq 2 ] || fail "usage : site-deploy <nom> <sous-domaine> (fixés par authorized_keys)"
-site="$1"
-subdomain="$2"
+[ $# -eq 3 ] || fail "usage : site-deploy <nom> <sous-domaine> <dépôt> (fixés par authorized_keys)"
+site="$1"; subdomain="$2"; repo="$3"
 name_re='^[a-z][a-z0-9-]{0,40}$'
+repo_re='^[A-Za-z0-9_-][A-Za-z0-9_.-]*/[A-Za-z0-9_-][A-Za-z0-9_.-]*$'
 [[ "$site" =~ $name_re && "$subdomain" =~ $name_re ]] || fail "nom ou sous-domaine invalide"
+[[ "$repo" =~ $repo_re && "$repo" != *..* ]] || fail "dépôt invalide"
 
-cmd="${SSH_ORIGINAL_COMMAND:-}"
-[ "$cmd" = caddy ] || fail "commande inconnue : caddy (le déploiement par SHA arrive avec le ticket 11)"
+sha="${SSH_ORIGINAL_COMMAND:-}"
+[[ "$sha" =~ ^[0-9a-f]{40}$ ]] || fail "commande inconnue : un SHA complet (40 caractères hexadécimaux)"
+IFS= read -r token || fail "jeton GitHub absent"
+[[ "$token" =~ ^[[:graph:]]+$ ]] && [ "${#token}" -ge 20 ] && [ "${#token}" -le 4096 ] || fail "jeton GitHub mal formé (${#token} caractères)"
+env_content="$(head -c 65536)"
 
-content="$(head -c 65536)"
-[ -n "$content" ] || fail "refus, $site.caddy vide"
+domain="$(sed -n 's/^SITES_DOMAIN=//p' "$SOCLE_ROOT/.env")"
+[ -n "$domain" ] || fail "refus, SITES_DOMAIN absent : appliquer d'abord le dépôt socle"
 
-# Le fichier ne parle que de son site : au niveau racine, une seule adresse, exactement la
-# sienne ; aucun import. Caddy ignore les accolades entre guillemets, dans un commentaire ou
-# un heredoc : pour que ce contrôle et Caddy lisent la même structure, seules passent les
-# accolades structurelles (« … { » en fin de ligne, « } » seul) et les placeholders {…}.
+# Un déploiement à la fois par site.
+mkdir -p "$SOCLE_ROOT/apps"
+exec 8>"$SOCLE_ROOT/apps/.$site.lock"
+flock -n 8 || fail "refus, un autre déploiement de $site est en cours"
+
+# Le jeton passe par l'environnement de git, jamais par un fichier ni la ligne de commande.
+auth="$(printf 'x-access-token:%s' "$token" | base64 | tr -d '\n')"
+git_auth() {
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader \
+    GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" git "$@"
+}
+dir="$SOCLE_ROOT/apps/$site"
+url="$GITHUB/$repo.git"
+[ -d "$dir/.git" ] || git_auth clone --quiet "$url" "$dir"
+cd "$dir"
+git remote set-url origin "$url"
+git_auth fetch --quiet origin
+git merge-base --is-ancestor "$sha" origin/main || fail "refus, ${sha:0:7} n'est pas dans origin/main"
+
+# Deux CI peuvent finir dans le désordre : un commit plus ancien que la prod est ignoré.
+# Le même commit reste accepté (changement de secret) ; un retour arrière passe par git revert.
+record="$SOCLE_ROOT/apps/.$site-deployed"
+deployed="$(cat "$record" 2>/dev/null || true)"
+if [[ "$deployed" =~ ^[0-9a-f]{40}$ && "$deployed" != "$sha" ]] \
+  && git merge-base --is-ancestor "$sha" "$deployed"; then
+  echo "site-deploy : ${sha:0:7} est antérieur au commit en production (${deployed:0:7}) : ignoré"
+  exit 0
+fi
+
+# Le .env : seuls les noms déclarés dans le .env.example du commit visé.
+allowed="$(git show "$sha:.env.example" 2>/dev/null | sed -n 's/^\([A-Z][A-Z0-9_]*\)=.*/\1/p')"
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=[^[:cntrl:]]*$ ]] || fail "refus, ligne de .env mal formée"
+  grep -qx "${BASH_REMATCH[1]}" <<<"$allowed" || fail "refus, variable inconnue : ${BASH_REMATCH[1]}"
+done <<<"$env_content"
+
+# Le <site>.caddy du commit : contrôlé, puis validé avec toute la configuration.
+content="$(git show "$sha:$site.caddy" 2>/dev/null)" || fail "refus, $site.caddy absent du commit"
+# Caddy ignore les accolades entre guillemets, dans un commentaire ou un heredoc : pour que ce
+# contrôle et Caddy lisent la même structure, seules passent les accolades structurelles
+# (« … { » en fin de ligne, « } » seul) et les placeholders {…}.
 expected="$subdomain.{\$SITES_DOMAIN}"
 printf '%s\n' "$content" | awk -v expected="$expected" '
   function refuse(why) { print why ": " $0; bad = 1; exit }
@@ -60,10 +105,8 @@ printf '%s\n' "$content" | awk -v expected="$expected" '
   END { if (!bad && (depth != 0 || !seen)) { print "bloc du site incomplet"; bad = 1 } exit bad }
 ' >&2 || fail "refus, $site.caddy doit tenir dans le seul bloc $expected"
 
-# Un changement de Caddy à la fois, pour tous les sites.
 exec 9>"$SOCLE_ROOT/caddy/.lock"
 flock -w 120 9 || fail "refus, un autre changement de Caddy est en cours"
-
 sites="$SOCLE_ROOT/caddy/sites"
 staging="$SOCLE_ROOT/caddy/staging"
 rm -rf "$staging"
@@ -72,11 +115,19 @@ trap 'rm -rf "$staging"' EXIT
 cp "$sites"/*.caddy "$staging/sites/" 2>/dev/null || true
 printf '%s\n' "$content" > "$staging/sites/$site.caddy"
 sed "s#$CADDY_ROOT/sites/#$CADDY_ROOT/staging/sites/#" "$SOCLE_ROOT/caddy/Caddyfile" > "$staging/Caddyfile"
-
-# Validation de la configuration complète, avec le nouveau fichier, avant tout remplacement.
 caddy validate --adapter caddyfile --config "$CADDY_ROOT/staging/Caddyfile" >&2 \
   || fail "refus, configuration Caddy invalide : le Caddy en marche garde la sienne"
 
+# Les conteneurs : la prod doit rester exactement un commit.
+[ -z "$(git status --porcelain)" ] || fail "refus, modifications locales sur le serveur"
+git checkout --quiet --detach "$sha"
+umask 077
+printf '%s\n' "$env_content" | sed '/^$/d' > .env.new
+mv -f .env.new .env
+umask 022
+docker compose -p "$site" up -d --build
+
+# Caddy : remplacement atomique, puis rechargement ; remise en état s'il échoue.
 target="$sites/$site.caddy"
 previous=""
 [ -f "$target" ] && previous="$(cat "$target")"
@@ -86,4 +137,17 @@ if ! caddy reload --adapter caddyfile --config "$CADDY_ROOT/Caddyfile" >&2; then
   if [ -n "$previous" ]; then printf '%s\n' "$previous" > "$target"; else rm -f "$target"; fi
   fail "refus, Caddy n'a pas rechargé : $site.caddy est remis comme avant"
 fi
-echo "site-deploy : $site.caddy installé, Caddy rechargé"
+
+# Vérification de bout en bout, en HTTPS. Pas de retour arrière automatique : la panne peut
+# venir de Caddy, du DNS ou du certificat. Revenir en arrière : git revert sur main, puis push.
+url="https://$subdomain.$domain/health"
+for _ in $(seq 1 30); do
+  if curl -fsS --max-time 5 "$url" >/dev/null 2>&1; then
+    printf '%s\n' "$sha" > "$record.new"
+    mv -f "$record.new" "$record"
+    echo "site-deploy : ${sha:0:7} en production, $url répond"
+    exit 0
+  fi
+  sleep 2
+done
+fail "$url ne répond pas après 60 s ; revenir en arrière : git revert sur main, puis push"

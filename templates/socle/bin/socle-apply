@@ -19,7 +19,7 @@ fail() { echo "socle-apply : $*" >&2; exit 1; }
 sha="${SSH_ORIGINAL_COMMAND:-}"
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || fail "commande inconnue : un SHA complet (40 caractères hexadécimaux)"
 IFS= read -r token || fail "jeton GitHub absent"
-[[ "$token" =~ ^[[:graph:]]{20,4096}$ ]] || fail "jeton GitHub mal formé (${#token} caractères)"
+[[ "$token" =~ ^[[:graph:]]+$ ]] && [ "${#token}" -ge 20 ] && [ "${#token}" -le 4096 ] || fail "jeton GitHub mal formé (${#token} caractères)"
 
 exec 9>"$HOME/.socle-apply.lock"
 flock -n 9 || fail "refus, une autre application est en cours"

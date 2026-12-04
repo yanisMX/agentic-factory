@@ -20,19 +20,19 @@ expect_refusal() {
   fi
 }
 
+fake_sha="$(printf '0%.0s' $(seq 1 40))"
+fake_token="$(printf 'x%.0s' $(seq 1 30))"
 expect_refusal "shell" ssh "${opts[@]}" "$host"
-expect_refusal "commande piégée (;)" ssh "${opts[@]}" "$host" 'caddy; id'
+expect_refusal "commande piégée (;)" ssh "${opts[@]}" "$host" "$fake_sha; id"
 expect_refusal "commande piégée (\$())" ssh "${opts[@]}" "$host" '$(id)'
-expect_refusal "PTY" ssh -tt "${opts[@]}" "$host" caddy
-expect_refusal "autre site (argument)" ssh "${opts[@]}" "$host" "caddy $other"
-other_block="$other.{\$SITES_DOMAIN} {
-	respond pirate
-}"
-if printf '%s\n' "$other_block" | ssh "${opts[@]}" "$host" caddy >/dev/null 2>&1; then
-  echo "ÉCHEC : autre site (bloc Caddy) a réussi"
+expect_refusal "PTY" ssh -tt "${opts[@]}" "$host" "$fake_sha"
+expect_refusal "autre site (argument)" ssh "${opts[@]}" "$host" "$fake_sha $other"
+# Un commit hors de main (ici, un SHA inventé) ne se déploie jamais, même avec un jeton.
+if printf '%s\n' "$fake_token" | ssh "${opts[@]}" "$host" "$fake_sha" >/dev/null 2>&1; then
+  echo "ÉCHEC : commit hors de main a réussi"
   failures=$((failures + 1))
 else
-  echo "OK : autre site (bloc Caddy) refusé"
+  echo "OK : commit hors de main refusé"
 fi
 
 # Tunnel : -N ouvre une redirection locale ; si elle mène au sshd du serveur, la clé tunnelise.

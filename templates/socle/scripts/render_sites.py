@@ -2,7 +2,8 @@
 
 Usage : python3 render_sites.py keys|env < sites.yml
 - keys : authorized_keys de l'utilisateur deploy. La clé du socle ne lance que socle-apply ;
-  la clé d'un site ne lance que `site-deploy <nom> <sous-domaine>`, fixés ici, jamais par elle.
+  la clé d'un site ne lance que `site-deploy <nom> <sous-domaine> <dépôt>`, fixés ici, jamais
+  par elle.
 - env : SITES_DOMAIN et ACME_EMAIL pour le Caddy partagé.
 Toute ligne inattendue, toute valeur mal formée ou en double est refusée : rien n'est écrit.
 """
@@ -19,7 +20,8 @@ EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 KEY = re.compile(
     r"^(ssh-ed25519|ecdsa-sha2-nistp256) [A-Za-z0-9+/]{40,}={0,3}( [A-Za-z0-9@._-]+)?$"
 )
-SITE_FIELDS = ("name", "subdomain", "deploy_key")
+REPO = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]*/[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
+SITE_FIELDS = ("name", "subdomain", "repo", "deploy_key")
 
 
 class SitesError(Exception):
@@ -67,6 +69,8 @@ def check(top: dict[str, str], sites: list[dict[str, str]]) -> None:
             raise SitesError(f"site {site.get('name', '?')} : champs attendus {SITE_FIELDS}")
         if not NAME.match(site["name"]) or not NAME.match(site["subdomain"]):
             raise SitesError(f"site {site['name']!r} : nom ou sous-domaine mal formé")
+        if not REPO.match(site["repo"]) or ".." in site["repo"]:
+            raise SitesError(f"site {site['name']!r} : repo attendu propriétaire/nom")
         keys.append(site["deploy_key"])
     for key in keys:
         if not KEY.match(key):
@@ -85,7 +89,7 @@ def check(top: dict[str, str], sites: list[dict[str, str]]) -> None:
 def keys(top: dict[str, str], sites: list[dict[str, str]]) -> str:
     lines = [f'restrict,command="/home/deploy/bin/socle-apply" {top["socle_key"]}']
     lines += [
-        f'restrict,command="/home/deploy/bin/site-deploy {s["name"]} {s["subdomain"]}" '
+        f'restrict,command="/home/deploy/bin/site-deploy {s["name"]} {s["subdomain"]} {s["repo"]}" '
         f"{s['deploy_key']}"
         for s in sites
     ]

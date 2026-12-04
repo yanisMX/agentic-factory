@@ -1,6 +1,6 @@
 # 11: déploiement du site et passage en public
 
-Status: ready
+Status: done
 Blocked by: 08, 10
 Security boundary: yes
 

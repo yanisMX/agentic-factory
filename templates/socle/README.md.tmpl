@@ -22,9 +22,9 @@ Dépôt **privé**. Il porte tout ce qui change le serveur : `cloud-init.yml`, l
 
 ## Ajouter un site
 
-1. Génère sa clé : `ssh-keygen -t ed25519 -f <site>_key -C <site> -N ""`.
-2. Ajoute son bloc à `sites.yml`, pousse sur `main`.
-3. Mets la clé privée dans les secrets du dépôt du site (ticket « déploiement du site »).
+1. Dans le projet du site : `factory site setup <propriétaire>/<site> --host deploy@<ip> --known-hosts <fichier> --keep-key ~/<site>_key`. Il crée le dépôt privé, sa clé de déploiement et ses secrets, puis affiche le bloc du site.
+2. Ajoute ce bloc sous `sites:` dans `sites.yml`, pousse sur `main`.
+3. `--keep-key` garde une copie de la clé privée pour l'étape 4. Supprime-la juste après.
 4. Vérifie la clé : `scripts/verify-site-key.sh deploy@<ip> <site>_key <site>`. Chaque tentative doit être refusée.
 
 ## Limites à connaître

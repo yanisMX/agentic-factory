@@ -29,10 +29,18 @@ def _sober_env(env: Mapping[str, str] | None) -> dict[str, str]:
     return full
 
 
-def run(project: Path, *cmd: str, env: Mapping[str, str] | None = None) -> RunResult:
+def run(
+    project: Path, *cmd: str, env: Mapping[str, str] | None = None, stdin: str | None = None
+) -> RunResult:
     full_env = _sober_env(env)
     result = subprocess.run(
-        list(cmd), cwd=project, env=full_env, capture_output=True, text=True, check=False
+        list(cmd),
+        cwd=project,
+        env=full_env,
+        input=stdin,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     return RunResult(result.returncode, result.stdout + result.stderr)
 

@@ -192,3 +192,12 @@ def test_site_setup_cree_le_depot_prive_et_la_cle(
     out = capsys.readouterr().out
     assert "repo: owner/demo" in out and "deploy_key: ssh-ed25519 " in out
     assert "PRIVATE KEY" not in out and not list(published.rglob("*deploy_key*"))
+
+
+def test_site_setup_refuse_de_garder_la_cle_dans_le_projet(published: Path, tmp_path: Path) -> None:
+    known = tmp_path / "known_hosts"
+    known.write_text("srv ssh-ed25519 AAAA\n")
+    args = ["site", "setup", "owner/demo", "--host", "deploy@1.2.3.4", "--known-hosts", str(known)]
+    inside = published / "deploy_key"
+    assert main([*args, "--keep-key", str(inside), "--project", str(published)]) == 1
+    assert not inside.exists() and fake_calls(published, tmp_path) == ""

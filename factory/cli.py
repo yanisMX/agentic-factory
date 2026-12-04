@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from factory import __version__, gitops, journal, lock, shots, vault
+from factory import __version__, gitops, journal, lock, publish, shots, vault
 from factory.advance import advance
 from factory.guards import build_context, check
 from factory.init import InitError, init, init_socle
@@ -51,6 +51,17 @@ def build_parser() -> argparse.ArgumentParser:
     usg.add_argument("--project", type=Path, default=Path.cwd())
     usg.add_argument("--tokens", type=int, help="jetons du passage (notification de l'agent)")
     usg.add_argument("--duration-ms", type=int, help="durée du passage, en millisecondes")
+    pub = sub.add_parser("publish", help="passer le dépôt en public si la spec le demande")
+    pub.add_argument("feature")
+    pub.add_argument("--project", type=Path, default=Path.cwd())
+    sit = sub.add_parser("site", help="mise en ligne d'un site")
+    ssub = sit.add_subparsers(dest="site_command", required=True)
+    sset = ssub.add_parser("setup", help="dépôt privé, clé de déploiement et secrets")
+    sset.add_argument("repo", help="propriétaire/nom-du-site")
+    sset.add_argument("--host", required=True, help="deploy@<serveur>")
+    sset.add_argument("--known-hosts", type=Path, required=True, help="sortie de ssh-keyscan")
+    sset.add_argument("--keep-key", type=Path, help="copie de la clé privée, hors du projet")
+    sset.add_argument("--project", type=Path, default=Path.cwd())
     vlt = sub.add_parser("vault", help="mémoire Obsidian de l'usine")
     vsub = vlt.add_subparsers(dest="vault_command", required=True)
     vin = vsub.add_parser("init", help="poser le coffre et l'enregistrer")
@@ -272,6 +283,25 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command == "publish":
+        try:
+            print(f"OK : {publish.publish(args.project.resolve(), args.feature)}")
+        except publish.PublishError as exc:
+            print(f"Refusé : {exc}", file=sys.stderr)
+            return 1
+        return 0
+    if args.command == "site":
+        try:
+            done = publish.setup(
+                args.project.resolve(), args.repo, args.host, args.known_hosts, args.keep_key
+            )
+        except publish.PublishError as exc:
+            print(f"Refusé : {exc}", file=sys.stderr)
+            return 1
+        print(f"OK : dépôt privé {done.repo}, clé de déploiement rangée dans ses secrets.")
+        print("Bloc à ajouter sous « sites: » dans sites.yml du dépôt socle :\n")
+        print(done.sites_block)
+        return 0
     if args.command == "vault":
         if args.vault_command == "init":
             for path in vault.init(args.path, args.project):
