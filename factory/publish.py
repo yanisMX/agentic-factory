@@ -7,12 +7,13 @@ tout l'historique, journal compris ; sinon le dépôt reste privé et le journal
 
 from __future__ import annotations
 
+import json
 import re
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from factory import journal, runner
+from factory import gitops, journal, runner
 
 _REPO = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]*/([a-z][a-z0-9-]{0,40})$")
 
@@ -25,6 +26,31 @@ class PublishError(Exception):
 class Setup:
     repo: str
     sites_block: str
+
+
+def record_deployment(project: Path, feature: str) -> str:
+    """Note le déploiement au journal, seulement si le dernier Deploy de main a réussi sur HEAD."""
+    sha = gitops.head(project)
+    result = runner.run(
+        project, "gh", "run", "list", "--workflow", "Deploy", "--branch", "main",
+        "--limit", "1", "--json", "conclusion,headSha,status",
+    )  # fmt: skip
+    if result.returncode != 0:
+        raise PublishError(f"gh run list en échec : {result.output.strip()[-300:]}")
+    try:
+        runs = json.loads(result.output)
+    except json.JSONDecodeError as exc:
+        raise PublishError("réponse de gh illisible") from exc
+    last = runs[0] if isinstance(runs, list) and runs else {}
+    if last.get("headSha") != sha or last.get("conclusion") != "success":
+        raise PublishError(
+            f"aucun Deploy réussi pour {sha[:7]} (dernier : {last.get('headSha', '?')[:7]}, "
+            f"{last.get('conclusion') or last.get('status') or 'aucun'})"
+        )
+    journal.append(
+        project, f"{feature}/-", "-", f"{journal.DEPLOYMENT}{sha[:7]} en production", "en ligne"
+    )
+    return f"déploiement de {sha[:7]} noté au journal"
 
 
 def visibility(project: Path, feature: str) -> str:

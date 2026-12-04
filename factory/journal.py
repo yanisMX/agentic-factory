@@ -107,3 +107,38 @@ def feature_notes(project: Path, feature: str) -> int:
         for line in path.read_text(encoding="utf-8").splitlines()
         if f"| {feature}/" in line and "| note : " in line
     )
+
+
+VALIDATION = "validation : "
+DEPLOYMENT = "déploiement : "
+
+
+def _events(project: Path, feature: str) -> list[tuple[datetime, str]]:
+    path = project / JOURNAL
+    if not path.exists():
+        return []
+    found = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = [p.strip() for p in line[2:].split("|")] if line.startswith("- ") else []
+        if len(parts) >= 5 and parts[2].startswith(f"{feature}/"):
+            try:
+                found.append((datetime.strptime(parts[0], "%Y-%m-%d %H:%M"), parts[4]))
+            except ValueError:
+                continue
+    return found
+
+
+def has_validation(project: Path, feature: str) -> bool:
+    return any(action.startswith(VALIDATION) for _, action in _events(project, feature))
+
+
+def yes_to_deploy_minutes(project: Path, feature: str) -> int | None:
+    """Minutes du 1er « oui » sur la maquette au 1er déploiement qui le suit ; None sinon."""
+    events = _events(project, feature)
+    yes = next((when for when, action in events if action.startswith(VALIDATION)), None)
+    if yes is None:
+        return None
+    deploy = next(
+        (when for when, action in events if action.startswith(DEPLOYMENT) and when >= yes), None
+    )
+    return None if deploy is None else int((deploy - yes).total_seconds() // 60)

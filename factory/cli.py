@@ -51,6 +51,9 @@ def build_parser() -> argparse.ArgumentParser:
     usg.add_argument("--project", type=Path, default=Path.cwd())
     usg.add_argument("--tokens", type=int, help="jetons du passage (notification de l'agent)")
     usg.add_argument("--duration-ms", type=int, help="durée du passage, en millisecondes")
+    dep = sub.add_parser("deployed", help="noter au journal le déploiement réussi de HEAD")
+    dep.add_argument("feature")
+    dep.add_argument("--project", type=Path, default=Path.cwd())
     pub = sub.add_parser("publish", help="passer le dépôt en public si la spec le demande")
     pub.add_argument("feature")
     pub.add_argument("--project", type=Path, default=Path.cwd())
@@ -184,6 +187,9 @@ def _print_stats(feature: str, project: Path) -> int:
         for name in vars(total):
             setattr(total, name, getattr(total, name) + getattr(row, name))
     print(f"  total : {_passes_line(total)}")
+    minutes = journal.yes_to_deploy_minutes(project.resolve(), feature)
+    shown = "inconnu" if minutes is None else f"{minutes // 60} h {minutes % 60:02d} min"
+    print(f"Du oui sur la maquette au déploiement : {shown}")
     print("Durée par phase (passages, médiane, maximum, temps agent) :")
     durations = phase_durations(project.resolve(), feature)
     if not durations:
@@ -283,6 +289,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command == "deployed":
+        try:
+            print(f"OK : {publish.record_deployment(args.project.resolve(), args.feature)}")
+        except publish.PublishError as exc:
+            print(f"Refusé : {exc}", file=sys.stderr)
+            return 1
+        return 0
     if args.command == "publish":
         try:
             print(f"OK : {publish.publish(args.project.resolve(), args.feature)}")

@@ -103,7 +103,15 @@ def _mockup_gate(
         return Stop(problem)
     if done:
         waiting = mockup.validation_problem(fdir, tickets)
-        return Stop(waiting) if waiting is not None else None
+        if waiting is not None:
+            return Stop(waiting)
+        if not journal.has_validation(project, feature):
+            # Le « oui » de l'utilisateur : début de la mesure jusqu'au déploiement (ticket 15).
+            journal.append(
+                project, f"{feature}/{mockup.MOCKUP}", "ready",
+                f"{journal.VALIDATION}spec, maquette et tickets", "ouverts",
+            )  # fmt: skip
+        return None
     names = ("spec.md", "design.md")
     step = Step(
         agent=mockup.DEVELOPER,

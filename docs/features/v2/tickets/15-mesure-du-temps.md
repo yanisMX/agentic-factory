@@ -1,6 +1,6 @@
 # 15: mesure du temps, du oui sur la maquette au déploiement
 
-Status: ready
+Status: done
 Blocked by: 04, 07, 11
 Security boundary: no
 
