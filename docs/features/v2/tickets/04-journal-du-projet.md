@@ -1,6 +1,6 @@
 # 04: journal du projet
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 

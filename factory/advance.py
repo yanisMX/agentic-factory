@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from factory import gitops
+from factory import gitops, journal
 from factory.guards import FINAL, Verdict, build_context, check
 from factory.machine import (
     ARCHITECT,
@@ -121,6 +121,18 @@ def advance(
             set_status(t.path, status_for(new.phase))
             paths.append(_rel(project, t.path))
         phase_label = "blocked" if new.phase == "blocked" else f"attempt-{new.attempts}"
+        paths.append(
+            _rel(
+                project,
+                journal.append(
+                    project,
+                    f"{feature}/{ticket}",
+                    progress.phase,
+                    f"advance refusé ({phase_label}, raisons dans le commit)",
+                    new.phase,
+                ),
+            )
+        )
         message = _message(
             feature,
             ticket,
@@ -149,6 +161,9 @@ def advance(
     if isinstance(event, ReviewRead):
         body = f"Verdict : {event.verdict} → phase {new.phase}."
     message = _message(feature, ticket, label, title, body, agent, usage)
+    journal.append(
+        project, f"{feature}/{ticket}", progress.phase, f"advance accepté ({label})", new.phase
+    )
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new.phase, [], sha, message.splitlines()[0])
 
@@ -176,6 +191,13 @@ def _advance_feature(
             try:
                 if phase in ("final-security", "final-review"):
                     accepted = parse_review(path).status == "clean"
+                    journal.append(
+                        project,
+                        f"{feature}/{FINAL}",
+                        phase,
+                        f"revue {_rel(project, path)} lue",
+                        "clean" if accepted else "blocking",
+                    )
                 elif phase == "acceptance":
                     accepted = parse_qa(path) == "pass"
                 else:
@@ -183,6 +205,7 @@ def _advance_feature(
             except ReviewFormatError as exc:
                 verdict = Verdict(False, [str(exc)])
     if not verdict.ok:
+        journal.append(project, f"{feature}/{FINAL}", phase, "advance refusé", phase)
         return AdvanceResult(False, phase, verdict.reasons)
 
     new = next_feature_phase(phase, accepted, light=state.light)
@@ -204,6 +227,7 @@ def _advance_feature(
     save_state(fdir, state)
     body = f"Verdict : {'accepté' if accepted else 'refusé'} → phase de fonctionnalité {new}."
     message = _message(feature, FINAL, label, title, body, agent, usage)
+    journal.append(project, f"{feature}/{FINAL}", phase, f"advance accepté ({label})", new)
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new, [], sha, message.splitlines()[0])
 
@@ -220,6 +244,13 @@ def _read_review(
         review = parse_review(path)
     except ReviewFormatError as exc:
         return Verdict(False, [str(exc)]), GuardPassed()
+    journal.append(
+        project,
+        f"{feature}/{ticket}",
+        progress.phase,
+        f"revue {_rel(project, path)} lue",
+        review.status,
+    )
     return Verdict(True), ReviewRead(kind, review.status, review.targets_tests)
 
 

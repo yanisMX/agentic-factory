@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from factory import __version__
+from factory import __version__, journal
 from factory.advance import advance
 from factory.guards import build_context, check
 from factory.init import InitError, init
@@ -51,6 +51,13 @@ def build_parser() -> argparse.ArgumentParser:
     usg.add_argument("--project", type=Path, default=Path.cwd())
     usg.add_argument("--tokens", type=int, help="jetons du passage (notification de l'agent)")
     usg.add_argument("--duration-ms", type=int, help="durée du passage, en millisecondes")
+    log = sub.add_parser("log", help="ajouter une note au journal du projet")
+    log.add_argument("note")
+    log.add_argument("--feature", default="-", help="fonctionnalité concernée")
+    log.add_argument("--ticket", default="-", help="ticket concerné")
+    log.add_argument("--tool", help="outil qui écrit (sinon FACTORY_TOOL)")
+    log.add_argument("--model", help="modèle qui écrit (sinon FACTORY_MODEL)")
+    log.add_argument("--project", type=Path, default=Path.cwd())
     sts = sub.add_parser("stats", help="défauts bloquants des reviews, par catégorie et par ticket")
     sts.add_argument("feature")
     sts.add_argument("--project", type=Path, default=Path.cwd())
@@ -242,6 +249,18 @@ def _run(args: argparse.Namespace) -> int:
         )
         print(f"{'OK' if usage.ok else 'Refusé'} : {usage.message}")
         return 0 if usage.ok else 1
+    if args.command == "log":
+        path = journal.append(
+            args.project.resolve(),
+            f"{args.feature}/{args.ticket}",
+            "-",
+            f"note : {args.note}",
+            "-",
+            args.tool,
+            args.model,
+        )
+        print(f"OK : note ajoutée à {path}")
+        return 0
     if args.command == "stats":
         return _print_stats(args.feature, args.project)
     if args.command == "guard":

@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from factory import snapshot
+from factory import journal, snapshot
 from factory.gitops import git_dir, latest_red
 from factory.machine import ARCHITECT, ARCHITECT_KINDS, FEATURE_AGENTS, agent_for
 from factory.state import effective_feature_phase, load_state
@@ -78,6 +78,9 @@ def next_step(project: Path, feature: str, factory_root: Path | None = None) -> 
         then=f"factory advance {feature} {chosen}",
     )
     _write_current(project, feature, step)
+    journal.append(
+        project, f"{feature}/{step.ticket}", step.phase, f"next : lancer {step.agent}", "en cours"
+    )
     snapshot.take(project, feature, chosen, agent, factory_root or snapshot.DEFAULT_FACTORY_ROOT)
     return step
 
@@ -105,6 +108,9 @@ def _feature_step(
         then=f"factory advance {feature} final",
     )
     _write_current(project, feature, step)
+    journal.append(
+        project, f"{feature}/{step.ticket}", step.phase, f"next : lancer {step.agent}", "en cours"
+    )
     snapshot.take(project, feature, "final", agent, factory_root or snapshot.DEFAULT_FACTORY_ROOT)
     return step
 

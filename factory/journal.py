@@ -1,0 +1,58 @@
+"""Journal du projet (docs/journal.md) : une ligne par événement, en ajout seul.
+
+Une ligne ne recopie jamais de détail (raison de refus, sortie de make check) : elle
+pointe vers le commit ou la revue. Ainsi le journal ne peut pas faire fuir de secret.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import datetime
+from pathlib import Path
+
+from factory import gitops
+
+JOURNAL = gitops.JOURNAL
+_HEADER = (
+    "# Journal du projet\n\nFormat : date heure | outil/modèle | ticket | phase | action | état\n\n"
+)
+UNKNOWN = "inconnu"
+
+
+def who(tool: str | None = None, model: str | None = None) -> str:
+    """Outil et modèle : option de la CLI, sinon variable d'environnement, sinon inconnu."""
+    tool = tool or os.environ.get("FACTORY_TOOL") or UNKNOWN
+    model = model or os.environ.get("FACTORY_MODEL") or UNKNOWN
+    return f"{tool}/{model}"
+
+
+def append(
+    project: Path,
+    ticket: str,
+    phase: str,
+    action: str,
+    state: str,
+    tool: str | None = None,
+    model: str | None = None,
+) -> Path:
+    path = project / JOURNAL
+    path.parent.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    line = f"- {stamp} | {who(tool, model)} | {ticket} | {phase} | {action} | {state}\n"
+    with path.open("a", encoding="utf-8") as handle:
+        if handle.tell() == 0:
+            handle.write(_HEADER)
+        handle.write(line)
+    return path
+
+
+def append_only_violations(project: Path) -> list[str]:
+    """Le journal de HEAD doit rester le début du journal courant."""
+    before = gitops.show_head(project, JOURNAL)
+    if before is None:
+        return []
+    path = project / JOURNAL
+    now = path.read_text(encoding="utf-8") if path.exists() else ""
+    if now.startswith(before):
+        return []
+    return [f"{JOURNAL} : le journal est en ajout seul, une ligne existante a changé"]

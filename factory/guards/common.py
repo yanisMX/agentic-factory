@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from factory import gitops, snapshot
+from factory import gitops, journal, snapshot
 from factory.guards import GuardContext, Verdict
 
 _STATUS = re.compile(r"^Status:\s*(.*?)\s*$", re.M)
@@ -28,6 +28,7 @@ def check_common(ctx: GuardContext) -> Verdict:
         reasons.append("la configuration ou les hooks Git du projet ont changé")
     reasons.extend(_factory_reasons(ctx, snap.factory_commit))
     reasons.extend(_bookkeeping_reasons(ctx))
+    reasons.extend(journal.append_only_violations(p))
     return Verdict(not reasons, reasons)
 
 

@@ -50,8 +50,16 @@ def stash_fingerprint(project: Path) -> str:
     return _sha(git(project, "stash", "list", "--format=%H"))
 
 
+# Journal du projet (v2, ticket 04) : écrit par l'usine et par les LLM pendant un passage.
+# Il échappe aux contrôles de périmètre ; un contrôle à part l'oblige à rester en ajout seul.
+JOURNAL = "docs/journal.md"
+
+
 def changed_paths(project: Path) -> list[str]:
-    """Chemins modifiés, ajoutés, supprimés ou non suivis par rapport à HEAD (hors ignorés)."""
+    """Chemins modifiés, ajoutés, supprimés ou non suivis par rapport à HEAD (hors ignorés).
+
+    Le journal du projet n'y figure pas (voir JOURNAL).
+    """
     raw = subprocess.run(
         ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
         cwd=project,
@@ -68,7 +76,8 @@ def changed_paths(project: Path) -> list[str]:
             i += 1
             continue
         status, path = entry[:2], entry[3:]
-        paths.append(path)
+        if path != JOURNAL:
+            paths.append(path)
         if "R" in status or "C" in status:
             i += 1  # chemin d'origine du renommage ou de la copie
         i += 1
@@ -111,10 +120,13 @@ def meta_fingerprint(project: Path) -> str:
 
 
 def changed_since(project: Path, ref: str) -> list[str]:
-    """Chemins qui diffèrent de ref dans l'arbre de travail, fichiers non suivis compris."""
+    """Chemins qui diffèrent de ref dans l'arbre de travail, fichiers non suivis compris.
+
+    Le journal du projet n'y figure pas (voir JOURNAL).
+    """
     tracked = git(project, "diff", "--name-only", ref).splitlines()
     untracked = git(project, "ls-files", "--others", "--exclude-standard").splitlines()
-    return sorted({p for p in tracked + untracked if p})
+    return sorted({p for p in tracked + untracked if p and p != JOURNAL})
 
 
 def commit_all(project: Path, message: str) -> str:
