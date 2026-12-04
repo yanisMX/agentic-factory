@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from conftest import ProjectFactory, T, git
+from socle_fakes import KEY_SOCLE, docker_calls, make_apply, run_apply
 
 from factory import journal, shots
 from factory.cli import main
@@ -22,71 +23,16 @@ FEATURE = Path("docs/features/demo")
 
 # --- Critère 1 : socle-apply valide avant de toucher au serveur ----------------------------
 
-KEY_SOCLE = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAISocleSocleSocleSocleSocleSocleSocleSocle0 socle"
 KEY_DEMO = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoDemoDemoDemoDemoDemoDemoDemoDemoDemo0 demo"
 SITES = (
     f"domain: example.com\nemail: a@example.com\nsocle_key: {KEY_SOCLE}\nsites:\n"
     f"  - name: demo\n    subdomain: demo\n    repo: owner/demo\n    deploy_key: {KEY_DEMO}\n"
 )
-FAKE_DOCKER = """#!/usr/bin/env bash
-# Note chaque appel. Un « caddy validate » échoue si le dossier monté contient INVALIDE.
-here="$(dirname "$0")"
-echo "docker $*" >> "$here/calls.log"
-case " $* " in *" validate "*) ;; *) exit 0;; esac
-prev=""
-for a in "$@"; do
-  if [ "$prev" = "-v" ]; then ! grep -rq INVALIDE "${a%%:*}" || exit 1; fi
-  prev="$a"
-done
-"""
 
 
 @pytest.fixture
 def apply_env(tmp_path: Path) -> dict[str, Path]:
-    socle = tmp_path / "socle-src"
-    socle.mkdir()
-    assert main(["init", "--socle", "--repo", "owner/socle", "--project", str(socle)]) == 0
-    (socle / "sites.yml").write_text(SITES)
-    remote = tmp_path / "github" / "socle.git"
-    remote.parent.mkdir()
-    shutil.copytree(socle, remote)
-    git(remote, "init", "-q", "-b", "main")
-    git(remote, "config", "user.email", "t@example.com")
-    git(remote, "config", "user.name", "T")
-    git(remote, "add", "-A")
-    git(remote, "commit", "-q", "-m", "socle")
-    home = tmp_path / "home"
-    (home / ".ssh").mkdir(parents=True)
-    (home / ".ssh" / "authorized_keys").write_text("ancienne\n")
-    (home / "socle" / "caddy" / "sites").mkdir(parents=True)
-    (home / "socle" / "caddy" / "Caddyfile").write_text("ancien\n")
-    (home / "socle" / "caddy" / "sites" / "blog.caddy").write_text("journal.x {\n}\n")
-    (home / "socle" / ".env").write_text("SITES_DOMAIN=ancien\n")
-    fake = tmp_path / "fakebin"
-    fake.mkdir()
-    for name, text in {"docker": FAKE_DOCKER, "flock": "#!/bin/sh\nexit 0\n"}.items():
-        (fake / name).write_text(text)
-        (fake / name).chmod(0o755)
-    script = (socle / "bin" / "socle-apply").read_text()
-    old = 'REPO_URL="https://github.com/owner/socle.git"'
-    assert old in script
-    (fake / "socle-apply").write_text(script.replace(old, f'REPO_URL="file://{remote}"'))
-    return {"remote": remote, "home": home, "fake": fake}
-
-
-def run_apply(env: dict[str, Path]) -> subprocess.CompletedProcess[str]:
-    sha = git(env["remote"], "rev-parse", "main")
-    full = {**os.environ, "HOME": str(env["home"]), "SSH_ORIGINAL_COMMAND": sha}
-    full["PATH"] = f"{env['fake']}:{os.environ['PATH']}"
-    return subprocess.run(
-        ["bash", str(env["fake"] / "socle-apply")],
-        input="t" * 30 + "\n", capture_output=True, text=True, env=full, check=False,
-    )  # fmt: skip
-
-
-def docker_calls(env: dict[str, Path]) -> str:
-    log = env["fake"] / "calls.log"
-    return log.read_text() if log.exists() else ""
+    return make_apply(tmp_path, SITES)
 
 
 def test_critere_1_un_caddyfile_valide_est_valide_avant_les_conteneurs(
