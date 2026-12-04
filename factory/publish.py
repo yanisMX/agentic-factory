@@ -8,6 +8,7 @@ tout l'historique, journal compris ; sinon le dépôt reste privé et le journal
 from __future__ import annotations
 
 import json
+import os
 import re
 import tempfile
 from dataclasses import dataclass
@@ -38,13 +39,13 @@ def record_deployment(project: Path, feature: str) -> str:
     if result.returncode != 0:
         raise PublishError(f"gh run list en échec : {result.output.strip()[-300:]}")
     try:
-        runs = json.loads(result.output)
+        runs = json.loads(result.stdout)
     except json.JSONDecodeError as exc:
         raise PublishError("réponse de gh illisible") from exc
-    last = runs[0] if isinstance(runs, list) and runs else {}
+    last = runs[0] if isinstance(runs, list) and runs and isinstance(runs[0], dict) else {}
     if last.get("headSha") != sha or last.get("conclusion") != "success":
         raise PublishError(
-            f"aucun Deploy réussi pour {sha[:7]} (dernier : {last.get('headSha', '?')[:7]}, "
+            f"aucun Deploy réussi pour {sha[:7]} (dernier : {str(last.get('headSha') or '?')[:7]}, "
             f"{last.get('conclusion') or last.get('status') or 'aucun'})"
         )
     journal.append(
@@ -133,8 +134,10 @@ def setup(
         gh("secret", "set", "DEPLOY_SSH_KEY", "--repo", repo, stdin=key.read_text())
         public = key.with_suffix(".pub").read_text().strip()
         if keep_key is not None:  # pour verify-site-key.sh, à supprimer ensuite
-            keep_key.write_text(key.read_text())
-            keep_key.chmod(0o600)
+            # Créée en 0600 d'emblée : aucun instant où un autre utilisateur la lirait.
+            fd = os.open(keep_key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(key.read_text(encoding="utf-8"))
     gh("secret", "set", "DEPLOY_HOST", "--repo", repo, stdin=host)
     gh("secret", "set", "DEPLOY_KNOWN_HOSTS", "--repo", repo, stdin=known_hosts.read_text())
     block = f"  - name: {name}\n    subdomain: {name}\n    repo: {repo}\n    deploy_key: {public}\n"

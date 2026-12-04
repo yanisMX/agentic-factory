@@ -14,6 +14,7 @@ from pathlib import Path
 class RunResult:
     returncode: int
     output: str
+    stdout: str = ""
 
 
 # La machine a peu de disque : pytest efface ses dossiers temporaires à la fin
@@ -42,7 +43,7 @@ def run(
         text=True,
         check=False,
     )
-    return RunResult(result.returncode, result.stdout + result.stderr)
+    return RunResult(result.returncode, result.stdout + result.stderr, result.stdout)
 
 
 def start(project: Path, *cmd: str) -> subprocess.Popen[bytes]:
@@ -54,6 +55,16 @@ def start(project: Path, *cmd: str) -> subprocess.Popen[bytes]:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
+
+
+def stop(process: subprocess.Popen[bytes]) -> None:
+    """Arrête un processus lancé par start ; tué s'il ignore l'arrêt poli."""
+    process.terminate()
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
 
 
 def pytest_command(project: Path) -> tuple[str, ...]:

@@ -13,3 +13,11 @@ paths = [
   '''(^|/)node_modules/''',
   '''(^|/)web/dist/''',
 ]
+
+[[allowlists]]
+description = "Fichiers locaux ignorés par git : la CI et l'historique les scannent sans eux"
+paths = [
+  '''(^|/)\.env$''',
+  '''\.db$''',
+  '''(^|/)shots/''',
+]

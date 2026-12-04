@@ -49,6 +49,8 @@ def take_shots(project: Path, shooter: Shooter | None = None) -> list[Path]:
     _ignore(project)
     out = project / OUT
     out.mkdir(exist_ok=True)
+    for old in out.glob("*.png"):  # une page retirée de pages.txt ne garde pas sa capture
+        old.unlink()
     (shooter or _playwright(project))(pages(project), SIZES, out)
     return sorted(out.glob("*.png"))
 
@@ -94,7 +96,6 @@ def _playwright(project: Path) -> Shooter:
                     if result.returncode != 0:
                         raise ShotsError(f"capture {page} {label} : {result.output[-500:]}")
         finally:
-            server.terminate()
-            server.wait(timeout=10)
+            runner.stop(server)
 
     return shoot

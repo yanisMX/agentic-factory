@@ -25,7 +25,7 @@ exec 9>"$HOME/.socle-apply.lock"
 flock -n 9 || fail "refus, une autre application est en cours"
 
 # Le jeton passe par l'environnement de git, jamais par un fichier ni la ligne de commande.
-auth="$(printf 'x-access-token:%s' "$token" | base64 -w0)"
+auth="$(printf 'x-access-token:%s' "$token" | base64 | tr -d '\n')"
 git_auth() {
   GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader \
     GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" git "$@"
@@ -52,21 +52,32 @@ grep -q '^restrict,command="/home/deploy/bin/socle-apply" ' "$HOME/.ssh/authoriz
 python3 scripts/render_sites.py env < sites.yml > "$SOCLE_ROOT.env.new"
 umask 022
 
-# 2. Points d'entrée, par renommage atomique.
-mkdir -p "$HOME/bin" "$SOCLE_ROOT/caddy/sites"
+# 2. Caddy partagé : la configuration du commit, avec les sites en place, est validée dans un
+#    conteneur jetable AVANT de toucher au .env, aux conteneurs, aux points d'entrée et au
+#    Caddyfile en marche. Invalide : le serveur garde toute sa configuration.
+staging="$(mktemp -d)"
+trap 'rm -rf "$staging" "$SOCLE_ROOT.env.new" "$HOME/.ssh/authorized_keys.new"' EXIT
+mkdir -p "$staging/sites" "$SOCLE_ROOT/caddy/sites"
+cp "$SOCLE_ROOT/caddy/sites/"*.caddy "$staging/sites/" 2>/dev/null || true
+sed 's#/etc/caddy/sites/#/etc/caddy-staging/sites/#' caddy/Caddyfile > "$staging/Caddyfile"
+docker network inspect web >/dev/null 2>&1 || docker network create web >/dev/null
+docker compose -p socle -f compose.yml --env-file "$SOCLE_ROOT.env.new" run --rm --no-deps -T \
+  -v "$staging:/etc/caddy-staging:ro" caddy \
+  caddy validate --adapter caddyfile --config /etc/caddy-staging/Caddyfile >&2 \
+  || fail "refus, Caddyfile invalide : le serveur garde sa configuration"
+
+# 3. Points d'entrée, par renommage atomique.
+mkdir -p "$HOME/bin"
 for entry in site-deploy socle-apply; do
   install -m 755 "bin/$entry" "$HOME/bin/$entry.new"
   mv -f "$HOME/bin/$entry.new" "$HOME/bin/$entry"
 done
 
-# 3. Caddy partagé : réseau commun, configuration validée avant le rechargement.
-cp caddy/Caddyfile "$SOCLE_ROOT/caddy/Caddyfile.new"
-docker network inspect web >/dev/null 2>&1 || docker network create web >/dev/null
+# 4. Caddy partagé : .env, conteneur, puis Caddyfile validé et rechargement.
 mv -f "$SOCLE_ROOT.env.new" "$SOCLE_ROOT/.env"
 docker compose -p socle -f compose.yml --env-file "$SOCLE_ROOT/.env" up -d --remove-orphans
+cp caddy/Caddyfile "$SOCLE_ROOT/caddy/Caddyfile.new"
 mv -f "$SOCLE_ROOT/caddy/Caddyfile.new" "$SOCLE_ROOT/caddy/Caddyfile"
-docker exec socle-caddy caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile \
-  || fail "refus, Caddyfile invalide"
 docker exec socle-caddy caddy reload --adapter caddyfile --config /etc/caddy/Caddyfile
 
 mv -f "$HOME/.ssh/authorized_keys.new" "$HOME/.ssh/authorized_keys"

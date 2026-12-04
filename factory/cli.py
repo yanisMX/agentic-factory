@@ -343,7 +343,11 @@ def _run(args: argparse.Namespace) -> int:
         return 0
     project = getattr(args, "project", None)
     if project is not None and gitops.is_repo(project):
-        lock.touch(project.resolve())
+        try:
+            lock.touch(project.resolve(), getattr(args, "tool", None), getattr(args, "model", None))
+        except lock.LockHeld as exc:
+            print(f"Refusé : {exc}", file=sys.stderr)
+            return 1
     if args.command == "next":
         return _print_next(args.project, args.feature)
     if args.command == "advance":

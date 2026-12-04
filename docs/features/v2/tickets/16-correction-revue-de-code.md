@@ -1,6 +1,6 @@
 # 16: correction de la revue de code de la branche
 
-Status: ready
+Status: done
 Blocked by: 15
 Security boundary: yes
 

@@ -21,6 +21,9 @@ class LockHeld(Exception):
     """Un autre orchestrateur tient le verrou, et il est actif."""
 
 
+ANONYMOUS = f"{journal.UNKNOWN}/{journal.UNKNOWN}"
+
+
 @dataclass(frozen=True)
 class Lock:
     holder: str
@@ -64,6 +67,8 @@ def claim(
     """Prend le verrou. Refuse si un autre le tient et qu'il est actif, sauf force."""
     now = datetime.now()
     holder = journal.who(tool, model)
+    if journal.UNKNOWN in holder.split("/"):
+        raise LockHeld("claim exige --tool et --model (ou FACTORY_TOOL et FACTORY_MODEL)")
     current = read(project)
     if current is not None and current.holder != holder and current.active(now):
         if not force:
@@ -81,11 +86,23 @@ def claim(
     return lock
 
 
-def touch(project: Path) -> None:
-    """Renouvelle l'activité du verrou, s'il existe."""
+def touch(project: Path, tool: str | None = None, model: str | None = None) -> None:
+    """Renouvelle l'activité du verrou. Refuse un autre orchestrateur identifié s'il est actif.
+
+    Une commande sans identité est celle du détenteur (claim donne l'identité une fois) :
+    le verrou coordonne des orchestrateurs qui suivent les consignes, il ne les authentifie pas.
+    """
     current = read(project)
-    if current is not None:
-        _write(project, Lock(current.holder, current.since, datetime.now()))
+    if current is None:
+        return
+    caller = journal.who(tool, model)
+    now = datetime.now()
+    if caller != ANONYMOUS and caller != current.holder and current.active(now):
+        raise LockHeld(
+            f"verrou tenu par {current.holder}, actif à {current.activity:%H:%M} : "
+            f"{caller} doit attendre son expiration ou faire factory claim --force"
+        )
+    _write(project, Lock(current.holder, current.since, now))
 
 
 def describe(project: Path) -> str:

@@ -42,12 +42,18 @@ def append(
     author = who(tool, model)
     if author == f"{UNKNOWN}/{UNKNOWN}":
         author = _lock_holder(project) or author
-    line = f"- {stamp} | {author} | {ticket} | {phase} | {action} | {state}\n"
+    fields = (_field(f) for f in (author, ticket, phase, action, state))
+    line = f"- {stamp} | {' | '.join(fields)}\n"
     with path.open("a", encoding="utf-8") as handle:
         if handle.tell() == 0:
             handle.write(_HEADER)
         handle.write(line)
     return path
+
+
+def _field(value: str) -> str:
+    """Un champ tient sur une ligne et ne contient pas de séparateur."""
+    return " ".join(value.replace("|", "/").split())
 
 
 def _lock_holder(project: Path) -> str | None:
@@ -93,7 +99,10 @@ def feature_minutes(project: Path, feature: str) -> int | None:
     for line in path.read_text(encoding="utf-8").splitlines():
         parts = [p.strip() for p in line[2:].split("|")] if line.startswith("- ") else []
         if len(parts) >= 3 and parts[2].startswith(f"{feature}/"):
-            start = datetime.strptime(parts[0], "%Y-%m-%d %H:%M")
+            try:
+                start = datetime.strptime(parts[0], "%Y-%m-%d %H:%M")
+            except ValueError:
+                continue
             return int((datetime.now() - start).total_seconds() // 60)
     return None
 

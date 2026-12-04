@@ -173,7 +173,9 @@ def init_socle(project: Path, repo: str, socle_key: str | None = None) -> InitRe
     for rel, template in SOCLE_FILES.items():
         target = project / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(_fill((TEMPLATES / template).read_text(encoding="utf-8"), values))
+        target.write_text(
+            _fill((TEMPLATES / template).read_text(encoding="utf-8"), values), encoding="utf-8"
+        )
         if rel in _EXECUTABLE:
             target.chmod(0o755)
         report.created.append(rel)

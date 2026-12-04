@@ -21,6 +21,8 @@ _CITE = re.compile(r"crit[eè]re[\s_-]*(\d+)", re.I)
 _SECTION = re.compile(r"^##\s+Crit[eè]res\s*$", re.M | re.I)
 _ITEM = re.compile(r"^\s*(\d+)\.\s", re.M)
 RED = ("failed", "error")
+# En tests-fix, seul un échec d'assertion prouve qu'un helper corrigé a changé l'attendu.
+_FIX_RED = ("AssertionError", "NotImplementedError")
 
 
 def check_test_writer(ctx: GuardContext, phase: str) -> Verdict:
@@ -39,7 +41,8 @@ def check_test_writer(ctx: GuardContext, phase: str) -> Verdict:
         # au corps inchangé, pour la bonne raison. L'étape code devra les remettre au vert.
         for nodeid in sorted(delta.unchanged):
             result = delta.results[nodeid]
-            if nodeid.split("::", 1)[0] in delta.touched_files and result.outcome == "failed":
+            touched = nodeid.split("::", 1)[0] in delta.touched_files
+            if touched and result.outcome == "failed" and result.exc_type in _FIX_RED:
                 delta.unchanged.discard(nodeid)
                 delta.new_or_changed.add(nodeid)
     if not delta.new_or_changed:
