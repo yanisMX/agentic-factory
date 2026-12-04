@@ -1,4 +1,4 @@
-"""Plugin pytest de l'usine : issue de chaque test et marqueur factory_green_ok.
+"""Plugin pytest de l'usine : issue de chaque test.
 
 Chargé par `pytest -p factory.pytest_plugin` ; écrit un rapport JSON dans le
 fichier désigné par FACTORY_PYTEST_REPORT.
@@ -15,25 +15,9 @@ from pathlib import Path
 import pytest
 
 REPORT_ENV = "FACTORY_PYTEST_REPORT"
-MARKER = "factory_green_ok"
 _EXC = re.compile(r"^E\s+([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt))\b", re.M)
 
 _results: dict[str, dict[str, object]] = {}
-_markers: dict[str, dict[str, object]] = {}
-
-
-def pytest_configure(config: pytest.Config) -> None:
-    config.addinivalue_line(
-        "markers", f"{MARKER}(reason): test nouveau vert d'avance, avec justification"
-    )
-
-
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    for item in items:
-        marker = item.get_closest_marker(MARKER)
-        if marker is not None:
-            reason = marker.kwargs.get("reason")
-            _markers[item.nodeid] = {"reason": reason if isinstance(reason, str) else None}
 
 
 def pytest_collectreport(report: pytest.CollectReport) -> None:
@@ -60,4 +44,4 @@ def pytest_runtest_makereport(
 def pytest_sessionfinish(session: pytest.Session) -> None:
     target = os.environ.get(REPORT_ENV)
     if target:
-        Path(target).write_text(json.dumps({"results": _results, "markers": _markers}))
+        Path(target).write_text(json.dumps({"results": _results}))

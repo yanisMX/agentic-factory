@@ -58,12 +58,10 @@ def test_param(n):
     assert n == 0
 
 
-@pytest.mark.factory_green_ok(reason="caractérise le comportement existant")
 def test_vert_justifie():
     assert True
 
 
-@pytest.mark.factory_green_ok
 def test_vert_sans_justification():
     assert True
 """
@@ -128,12 +126,3 @@ def test_erreur_de_syntaxe_d_un_fichier_de_test(delta: TestDelta) -> None:
     result = delta.results["tests/test_syntaxe.py"]
     assert result.outcome == "error"
     assert result.exc_type == "SyntaxError"
-
-
-def test_marqueur_vert_d_avance(delta: TestDelta) -> None:
-    justified = delta.results[f"{A}::test_vert_justifie"]
-    assert (
-        justified.green_ok and justified.green_ok_reason == "caractérise le comportement existant"
-    )
-    assert f"{A}::test_vert_sans_justification" in delta.unjustified_markers
-    assert f"{A}::test_vert_justifie" not in delta.unjustified_markers

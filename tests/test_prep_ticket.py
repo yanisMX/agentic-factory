@@ -88,26 +88,6 @@ def test_types_honnetes_acceptes_puis_ticket_suivant(project: Path, fake_factory
     assert (step.ticket, step.agent) == ("02", "factory-developer")
 
 
-def test_logique_dans_un_type_refusee(project: Path, fake_factory: Path) -> None:
-    write(
-        project,
-        "app/types.py",
-        TYPES.replace("        raise NotImplementedError", "        return self.titre.upper()"),
-    )
-    assert "resume" in refusal(project, fake_factory)
-
-
-def test_effet_de_bord_au_niveau_du_module_refuse(project: Path, fake_factory: Path) -> None:
-    write(project, "app/types.py", TYPES + "\nprint('chargé')\n")
-    assert "ligne" in refusal(project, fake_factory)
-
-
-def test_fichier_non_declare_refuse(project: Path, fake_factory: Path) -> None:
-    write(project, "app/types.py", TYPES)
-    write(project, "app/autre.py", "X = 1\n")
-    assert "app/autre.py" in refusal(project, fake_factory)
-
-
 def test_test_modifie_refuse(project: Path, fake_factory: Path) -> None:
     write(project, "app/types.py", TYPES)
     write(project, "tests/test_x.py", "def test_x():\n    assert 1\n")

@@ -45,7 +45,7 @@ docs/
 └── features/<slug>/
     ├── poc-brief.md
     ├── spec.md                  ← phase 1
-    ├── architecture.md          ← phase 2, with threat model and factory-skeleton block
+    ├── architecture.md          ← phase 2, with threat model
     ├── design.md                ← phase 3
     ├── state.json               ← written by factory advance only
     ├── tickets/NN-<slug>.md     ← phase 2
@@ -87,21 +87,9 @@ Kind: feature | tooling | docs  ← optional, feature by default
 ## Notes
 ```
 
-## Skeleton declaration
+## Red step
 
-The feature `architecture.md` lists, in one fenced block, the source files the developer may create as skeletons in its tests step:
-
-````
-```factory-skeleton
-src/module.py
-```
-````
-
-A skeleton holds only functions and methods whose body is an optional docstring then `...` or `raise NotImplementedError`, empty error classes, classes of skeleton methods, and imports. Fields, enums, constants and module statements are refused.
-
-## Green-ahead tests
-
-A new test may pass at once (characterisation of existing behaviour) only with `@pytest.mark.factory_green_ok(reason="...")`. The reviewer checks every marker.
+Each criterion of the ticket has at least one failing test that cites it, in its name (`test_critere_3_...`) or docstring (`critère 3`), or in a Vitest title. A failing test may fail for any reason. A new test green at once is allowed. Refused: a criterion no failing test cites, a broken existing test, a suite that no longer starts.
 
 ## state.json
 

@@ -1,6 +1,6 @@
 # 02: garde rouge par critère, sans squelettes, marqueur ni garde d'architecture
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 

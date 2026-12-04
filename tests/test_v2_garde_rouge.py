@@ -123,7 +123,7 @@ def test_critere_7_et_8_un_fichier_hors_plan_sans_note_est_accepte(
     red(project, fake_factory)
     write(project, str(FEATURE / "architecture.md"), architecture)
     git(project, "add", "-A")
-    git(project, "commit", "-q", "-m", "plan sans note")
+    git(project, "commit", "-q", "--allow-empty", "-m", "plan sans note")
     next_step(project, "demo", factory_root=fake_factory)
     write(project, "app/nouveau.py", "def mul(a, b):\n    return a * b\n")
     write(project, "app/hors_plan.py", "VALEUR = 1\n")

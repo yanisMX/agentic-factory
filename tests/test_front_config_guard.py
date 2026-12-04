@@ -54,7 +54,6 @@ def test_un_ticket_d_outillage_peut_changer_la_configuration_du_front(
     assert result.ok, result.reasons
 
 
-@pytest.mark.factory_green_ok(reason="témoin : node_modules n'est pas de la configuration")
 def test_un_package_json_de_node_modules_n_est_pas_de_la_configuration(
     make_project: ProjectFactory, fake_factory: Path
 ) -> None:

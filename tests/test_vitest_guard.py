@@ -9,8 +9,6 @@ from pathlib import Path
 import pytest
 from conftest import git
 
-from factory.guards.test_writer import ALLOWED_RED
-from factory.skeleton import skeleton_violations
 from factory.testdiff import TestDelta, classify_tests, is_test_path
 from factory.vitest import exc_type
 
@@ -185,7 +183,6 @@ def test_un_fichier_vitest_qui_n_importe_pas_echoue_sur_une_erreur_refusee(
 ) -> None:
     result = delta.results["web/src/Broken.test.tsx"]
     assert result.outcome == "error"
-    assert result.exc_type not in ALLOWED_RED
 
 
 def test_un_element_introuvable_et_un_squelette_sont_des_raisons_rouges_admises(
@@ -193,16 +190,8 @@ def test_un_element_introuvable_et_un_squelette_sont_des_raisons_rouges_admises(
 ) -> None:
     tiroir = delta.results[_id("ouvre le tiroir")]
     squelette = delta.results[_id("appelle un squelette")]
-    assert tiroir.exc_type in ALLOWED_RED
+    assert tiroir.exc_type == "TestingLibraryElementError"
     assert squelette.exc_type == "NotImplementedError"
-
-
-def test_le_marqueur_vert_d_avance_vient_de_la_meta_du_test(delta: TestDelta) -> None:
-    assert delta.results[_id("vert justifie")].green_ok_reason == (
-        "caractérise le comportement existant"
-    )
-    assert delta.results[_id("vert sans marqueur")].green_ok_reason is None
-    assert _id("vert sans marqueur") in delta.new_or_changed
 
 
 def test_un_test_vitest_seulement_reformate_est_inchange(delta: TestDelta) -> None:
@@ -221,7 +210,6 @@ def test_un_fichier_de_test_typescript_est_un_test_pour_l_etape_code(path: str) 
     assert is_test_path(path)
 
 
-@pytest.mark.factory_green_ok(reason="témoin : un fichier source TypeScript n'est pas un test")
 def test_un_fichier_source_typescript_n_est_pas_un_test() -> None:
     assert not is_test_path("web/src/App.tsx")
 
@@ -237,54 +225,6 @@ def test_sans_package_json_vitest_n_est_jamais_lance(tmp_path: Path) -> None:
     assert not trap.exists()
     assert all(not n.startswith(WEB) for n in delta.results)
     assert delta.results["tests/test_rien.py::test_rien"].outcome == "passed"
-
-
-SKELETON_OK = """import type { Card } from "./types";
-
-export interface BoardProps {
-  cards: Card[];
-}
-
-export function Board(props: BoardProps): JSX.Element {
-  throw new Error("not implemented");
-}
-
-export const fetchCards = async (): Promise<Card[]> => {
-  throw new Error("not implemented");
-};
-"""
-
-SKELETON_LOGIC = """export function Board(): JSX.Element {
-  const total = 1 + 1;
-  return <div>{total}</div>;
-}
-"""
-
-
-def _skeleton_project(tmp_path: Path, source: str) -> Path:
-    project = tmp_path / "projet"
-    archi = project / "docs" / "features" / "demo"
-    archi.mkdir(parents=True)
-    (archi / "architecture.md").write_text("```factory-skeleton\nweb/src/Board.tsx\n```\n")
-    git(project, "init", "-q", "-b", "main")
-    git(project, "config", "user.email", "t@example.com")
-    git(project, "config", "user.name", "T")
-    git(project, "add", "-A")
-    git(project, "commit", "-q", "-m", "base")
-    (project / "web" / "src").mkdir(parents=True)
-    (project / "web" / "src" / "Board.tsx").write_text(source)
-    return project
-
-
-def test_un_squelette_typescript_qui_contient_de_la_logique_est_refuse(tmp_path: Path) -> None:
-    project = _skeleton_project(tmp_path, SKELETON_LOGIC)
-    found = skeleton_violations(project, "demo", "HEAD")
-    assert any("web/src/Board.tsx" in f and "ligne 2" in f for f in found)
-
-
-def test_un_squelette_typescript_qui_ne_fait_que_lever_est_accepte(tmp_path: Path) -> None:
-    project = _skeleton_project(tmp_path, SKELETON_OK)
-    assert skeleton_violations(project, "demo", "HEAD") == []
 
 
 # --- Ticket 43 : rapports réels de Vitest ---------------------------------------
@@ -303,7 +243,7 @@ def test_un_element_introuvable_ecrit_par_vitest_est_un_rouge_admis(message: str
 
 
 def test_une_erreur_quelconque_reste_refusee() -> None:
-    assert exc_type(["Error: boom\n    at x"]) not in ALLOWED_RED
+    assert exc_type(["Error: boom\n    at x"]) != "AssertionError"
 
 
 EACH_TS = """import { describe, it, expect } from "vitest";

@@ -2,7 +2,6 @@
 
 Le garde lance Vitest seulement si un `package.json` du projet déclare `vitest`.
 Identifiant d'un test : `<chemin du fichier>::<describe> > ... > <titre>`.
-Le marqueur « vert d'avance » est la méta `factory_green_ok` du test (sa raison).
 """
 
 from __future__ import annotations
@@ -16,7 +15,6 @@ from pathlib import Path, PurePosixPath
 
 from factory import gitops, runner
 
-MARKER = "factory_green_ok"
 TS_SUFFIXES = (".ts", ".tsx", ".js", ".jsx", ".mts", ".cts")
 _TEST_NAME = re.compile(r"\.(test|spec)\.[cm]?[jt]sx?$")
 _EXC = re.compile(r"^\s*([A-Za-z_][\w.]*(?:Error|Exception))\b")
@@ -38,8 +36,6 @@ class VitestRunError(Exception):
 class VitestResult:
     outcome: str
     exc_type: str | None
-    green_ok: bool
-    green_ok_reason: str | None
 
 
 def is_ts_test_file(path: str) -> bool:
@@ -89,20 +85,16 @@ def _results(project: Path, data: dict[str, object]) -> dict[str, VitestResult]:
         rel = _relative(project, str(file.get("name", "")))
         assertions = file.get("assertionResults") or []
         if not assertions and file.get("status") == "failed":
-            out[rel] = VitestResult("error", exc_type([str(file.get("message", ""))]), False, None)
+            out[rel] = VitestResult("error", exc_type([str(file.get("message", ""))]))
             continue
         for item in assertions:
             titles = [*item.get("ancestorTitles", []), item.get("title", "")]
-            meta = item.get("meta") or {}
-            mark = meta.get(MARKER) if isinstance(meta, dict) else None
             status = str(item.get("status"))
             outcome = "skipped" if status in _SKIPPED else status
             messages = [str(m) for m in item.get("failureMessages") or []]
             out[f"{rel}::{' > '.join(titles)}"] = VitestResult(
                 outcome=outcome,
                 exc_type=exc_type(messages) if outcome == "failed" else None,
-                green_ok=mark is not None,
-                green_ok_reason=mark if isinstance(mark, str) and mark else None,
             )
     return out
 

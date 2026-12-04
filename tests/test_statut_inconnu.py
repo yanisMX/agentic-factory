@@ -39,7 +39,6 @@ def test_advance_refuse_un_statut_inconnu_sans_commit(
     assert git(project, "rev-parse", "HEAD") == head
 
 
-@pytest.mark.factory_green_ok(reason="témoin : un ticket draft reste lisible")
 def test_next_accepte_un_ticket_draft(
     make_project: ProjectFactory, capsys: pytest.CaptureFixture[str]
 ) -> None:
