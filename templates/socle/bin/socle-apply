@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Point d'entrée du dépôt socle sur le serveur : /home/deploy/bin/socle-apply.
+# Installé par cloud-init.yml (copie identique) puis mis à jour par lui-même à chaque commit.
+#
+# Seul appelant : le workflow Apply du dépôt socle, par la clé du socle, dont la commande
+# forcée est ce script. Il ne fait confiance à rien de ce qu'il reçoit :
+#   - SSH_ORIGINAL_COMMAND : le SHA complet du commit de main à appliquer ;
+#   - stdin, ligne 1 : un jeton GitHub éphémère (lecture du dépôt, le temps du job).
+# Il installe depuis ce commit : les points d'entrée, les clés bridées tirées de sites.yml,
+# le Caddyfile et le Caddy partagé (seul détenteur des ports 80 et 443).
+set -euo pipefail
+
+REPO_URL="https://github.com/{{repo}}.git"
+REPO="$HOME/socle-repo"
+SOCLE_ROOT="$HOME/socle"
+
+fail() { echo "socle-apply : $*" >&2; exit 1; }
+
+sha="${SSH_ORIGINAL_COMMAND:-}"
+[[ "$sha" =~ ^[0-9a-f]{40}$ ]] || fail "commande inconnue : un SHA complet (40 caractères hexadécimaux)"
+IFS= read -r token || fail "jeton GitHub absent"
+[[ "$token" =~ ^[[:graph:]]{20,4096}$ ]] || fail "jeton GitHub mal formé (${#token} caractères)"
+
+exec 9>"$HOME/.socle-apply.lock"
+flock -n 9 || fail "refus, une autre application est en cours"
+
+# Le jeton passe par l'environnement de git, jamais par un fichier ni la ligne de commande.
+auth="$(printf 'x-access-token:%s' "$token" | base64 -w0)"
+git_auth() {
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader \
+    GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" git "$@"
+}
+[ -d "$REPO/.git" ] || git_auth clone --quiet "$REPO_URL" "$REPO"
+cd "$REPO"
+git remote set-url origin "$REPO_URL"
+git_auth fetch --quiet origin
+git merge-base --is-ancestor "$sha" origin/main || fail "refus, ${sha:0:7} n'est pas dans origin/main"
+applied="$(cat "$HOME/.socle-applied" 2>/dev/null || true)"
+if [[ "$applied" =~ ^[0-9a-f]{40}$ && "$applied" != "$sha" ]] \
+  && git merge-base --is-ancestor "$sha" "$applied"; then
+  echo "socle-apply : ${sha:0:7} est antérieur au commit appliqué (${applied:0:7}) : ignoré"
+  exit 0
+fi
+git checkout --quiet --detach "$sha"
+
+# 1. Clés bridées : tout ou rien. Un sites.yml refusé ne touche pas aux clés en place.
+umask 077
+python3 scripts/render_sites.py keys < sites.yml > "$HOME/.ssh/authorized_keys.new" \
+  || { rm -f "$HOME/.ssh/authorized_keys.new"; fail "refus, sites.yml invalide"; }
+grep -q '^restrict,command="/home/deploy/bin/socle-apply" ' "$HOME/.ssh/authorized_keys.new" \
+  || fail "refus, la clé du socle manque : le serveur deviendrait injoignable"
+python3 scripts/render_sites.py env < sites.yml > "$SOCLE_ROOT.env.new"
+umask 022
+
+# 2. Points d'entrée, par renommage atomique.
+mkdir -p "$HOME/bin" "$SOCLE_ROOT/caddy/sites"
+for entry in site-deploy socle-apply; do
+  install -m 755 "bin/$entry" "$HOME/bin/$entry.new"
+  mv -f "$HOME/bin/$entry.new" "$HOME/bin/$entry"
+done
+
+# 3. Caddy partagé : réseau commun, configuration validée avant le rechargement.
+cp caddy/Caddyfile "$SOCLE_ROOT/caddy/Caddyfile.new"
+docker network inspect web >/dev/null 2>&1 || docker network create web >/dev/null
+mv -f "$SOCLE_ROOT.env.new" "$SOCLE_ROOT/.env"
+docker compose -p socle -f compose.yml --env-file "$SOCLE_ROOT/.env" up -d --remove-orphans
+mv -f "$SOCLE_ROOT/caddy/Caddyfile.new" "$SOCLE_ROOT/caddy/Caddyfile"
+docker exec socle-caddy caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile \
+  || fail "refus, Caddyfile invalide"
+docker exec socle-caddy caddy reload --adapter caddyfile --config /etc/caddy/Caddyfile
+
+mv -f "$HOME/.ssh/authorized_keys.new" "$HOME/.ssh/authorized_keys"
+printf '%s\n' "$sha" > "$HOME/.socle-applied"
+echo "socle-apply : ${sha:0:7} appliqué"

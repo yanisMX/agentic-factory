@@ -66,6 +66,22 @@ SITE_FILES = {
     "web/src/lib/utils.ts": "site/web/src/lib/utils.ts",
     "web/src/components/ui/button.tsx": "site/web/src/components/ui/button.tsx",
 }
+# Dépôt socle d'un serveur (v2, ticket 10) : cloud-init, Caddy partagé, sites.yml.
+SOCLE_FILES = {
+    "README.md": "socle/README.md.tmpl",
+    ".gitignore": "socle/gitignore",
+    "sites.yml": "socle/sites.yml.tmpl",
+    "compose.yml": "socle/compose.yml",
+    "caddy/Caddyfile": "socle/caddy/Caddyfile",
+    "bin/site-deploy": "socle/bin/site-deploy",
+    "bin/socle-apply": "socle/bin/socle-apply",
+    "scripts/render_sites.py": "socle/scripts/render_sites.py",
+    "scripts/verify-site-key.sh": "socle/scripts/verify-site-key.sh",
+    ".github/workflows/apply.yml": "socle/workflows/apply.yml",
+    "cloud-init.yml": "socle/cloud-init.yml.tmpl",
+}
+_EXECUTABLE = {"bin/site-deploy", "bin/socle-apply", "scripts/verify-site-key.sh"}
+_REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _SITE_NAME = re.compile(r"^[a-z][a-z0-9-]{0,40}$")  # sous-domaine du site
 _NOT_A_PROJECT = {".git", ".gitignore", ".DS_Store"}
 
@@ -134,6 +150,29 @@ def _init_site(project: Path, site: str, existing: bool) -> InitReport:
         target.parent.mkdir(parents=True, exist_ok=True)
         text = (TEMPLATES / template).read_text(encoding="utf-8")
         target.write_text(_fill(text, values), encoding="utf-8")
+        report.created.append(rel)
+    return report
+
+
+def init_socle(project: Path, repo: str, socle_key: str | None = None) -> InitReport:
+    """Pose un dépôt socle neuf ; refuse un dossier non vide sans rien écrire."""
+    if not _REPO.match(repo):
+        raise InitError(f"dépôt « {repo} » invalide : propriétaire/nom")
+    project.mkdir(parents=True, exist_ok=True)
+    if is_existing_project(project):
+        raise InitError(f"{project} n'est pas vide : init --socle pose un dépôt neuf")
+    values = {"{{repo}}": repo, "{{socle_key}}": socle_key or "ssh-ed25519 À_REMPLACER socle"}
+    apply = _fill((TEMPLATES / SOCLE_FILES["bin/socle-apply"]).read_text(encoding="utf-8"), values)
+    values["{{socle_apply}}"] = "".join(
+        f"      {line}\n" if line else "\n" for line in apply.splitlines()
+    ).rstrip("\n")
+    report = InitReport(existing_project=False)
+    for rel, template in SOCLE_FILES.items():
+        target = project / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(_fill((TEMPLATES / template).read_text(encoding="utf-8"), values))
+        if rel in _EXECUTABLE:
+            target.chmod(0o755)
         report.created.append(rel)
     return report
 

@@ -10,7 +10,7 @@ from pathlib import Path
 from factory import __version__, gitops, journal, lock, shots, vault
 from factory.advance import advance
 from factory.guards import build_context, check
-from factory.init import InitError, init
+from factory.init import InitError, init, init_socle
 from factory.install import InstallRefused, install
 from factory.next_step import Step, next_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
@@ -81,7 +81,25 @@ def build_parser() -> argparse.ArgumentParser:
     ini.add_argument("--project", type=Path, default=Path.cwd())
     ini.add_argument("--light", action="store_true", help="profil light : socle Python sans agent")
     ini.add_argument("--site", help="point de départ d'un site : API FastAPI et front React")
+    ini.add_argument("--socle", action="store_true", help="dépôt socle d'un serveur")
+    ini.add_argument("--repo", help="dépôt GitHub du socle, propriétaire/nom (avec --socle)")
+    ini.add_argument("--socle-key", help="clé publique du socle (avec --socle)")
     return parser
+
+
+def _print_socle(project: Path, repo: str | None, socle_key: str | None) -> int:
+    if not repo:
+        print("Refusé : --socle demande --repo propriétaire/nom", file=sys.stderr)
+        return 1
+    try:
+        report = init_socle(project.resolve(), repo, socle_key)
+    except InitError as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
+    for rel in report.created:
+        print(f"  Créé : {rel}")
+    print("Suite : lire README.md, section « Mise en route ».")
+    return 0
 
 
 def _print_init(project: Path, light: bool = False, site: str | None = None) -> int:
@@ -295,6 +313,8 @@ def _run(args: argparse.Namespace) -> int:
             args.duration_ms,
         )
     if args.command == "init":
+        if args.socle:
+            return _print_socle(args.project, args.repo, args.socle_key)
         return _print_init(args.project, args.light, args.site)
     if args.command == "install":
         return _print_install(args.home, args.dry_run)

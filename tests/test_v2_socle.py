@@ -130,6 +130,16 @@ def test_critere_1_la_cle_d_un_site_refuse_de_deployer_un_autre_site(server: Pat
     assert sites_snapshot(server) == before
 
 
+def test_critere_2_les_placeholders_de_caddy_restent_permis(server: Path) -> None:
+    content = (
+        "# commentaire\ndemo.{$SITES_DOMAIN} {\n"
+        "\theader X-Host {http.request.host}\n"
+        "\thandle /api/* {\n\t\treverse_proxy demo:8000\n\t}\n}\n"
+    )
+    result = entry(server, ["demo", "demo"], "caddy", content)
+    assert result.returncode == 0, result.stderr
+
+
 def test_critere_2_le_point_d_entree_n_ecrit_que_son_fichier(server: Path) -> None:
     before = sites_snapshot(server)
     result = entry(server, ["demo", "demo"], "caddy", DEMO_CADDY)
@@ -147,6 +157,11 @@ def test_critere_2_le_point_d_entree_n_ecrit_que_son_fichier(server: Path) -> No
         DEMO_CADDY + "\tjournal.example.com {\n}\n",  # un 2e bloc indenté
         "demo.{$SITES_DOMAIN} {\n\timport /etc/caddy/sites/blog.caddy\n}\n",
         "{\n\tdebug\n}\n" + DEMO_CADDY,  # options globales
+        # Accolades que Caddy ne lit pas comme structure : le contrôle ne doit pas s'y tromper.
+        'demo.{$SITES_DOMAIN} {\n\trespond "{"\n}\njournal.example.com {\n}\n}\n',
+        'demo.{$SITES_DOMAIN} {\n\trespond "#}"\n}\n',
+        "demo.{$SITES_DOMAIN} {\n\trespond <<TXT\n}\nTXT\n}\n",
+        "demo.{$SITES_DOMAIN} {\n}\nrespond pirate\n",  # directive au niveau racine
     ],
 )
 def test_critere_2_un_fichier_qui_deborde_de_son_site_est_refuse(

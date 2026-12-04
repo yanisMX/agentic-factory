@@ -1,0 +1,7 @@
+# Caddy partagé. Les certificats HTTPS vivent dans le volume caddy_data.
+{
+	email {$ACME_EMAIL}
+}
+
+# Un fichier par site, écrit seulement par son point d'entrée (site-deploy).
+import /etc/caddy/sites/*.caddy

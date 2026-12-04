@@ -1,0 +1,33 @@
+# Socle du serveur
+
+Dépôt **privé**. Il porte tout ce qui change le serveur : `cloud-init.yml`, le Caddy partagé et la liste des sites. Le serveur ne change que par le workflow Apply, sur un push de `main`.
+
+## Contenu
+
+- `cloud-init.yml` : utilisateur `deploy`, Docker, pare-feu (22, 80, 443), root et mots de passe interdits.
+- `compose.yml` et `caddy/Caddyfile` : le Caddy partagé, seul détenteur des ports 80 et 443, sur le réseau Docker externe `web`.
+- `sites.yml` : un bloc par site (nom, sous-domaine, clé publique de déploiement).
+- `bin/socle-apply` : point d'entrée de la clé du socle. Il installe les clés bridées, les points d'entrée et le Caddy partagé depuis le commit poussé.
+- `bin/site-deploy` : point d'entrée d'un site. Sa clé ne peut écrire que son `<site>.caddy`, validé par Caddy avant le rechargement.
+- `scripts/verify-site-key.sh` : rejoue les abus d'une clé de site (shell, commande piégée, PTY, tunnel, autre site).
+
+## Mise en route
+
+1. Crée ce dépôt en privé sur GitHub et pousse-le.
+2. Génère la clé du socle sur ton poste : `ssh-keygen -t ed25519 -f socle_key -C socle -N ""`. Mets la clé publique dans `sites.yml` (`socle_key`) et dans `cloud-init.yml`, à la place de `À_REMPLACER`.
+3. Mets la clé privée dans le secret `SOCLE_SSH_KEY` du dépôt, puis supprime-la du poste.
+4. Crée le serveur avec `cloud-init.yml`. Mets son adresse dans `SOCLE_HOST` (`deploy@<ip>`) et la sortie de `ssh-keyscan <ip>` dans `SOCLE_KNOWN_HOSTS`.
+5. Règle `domain` et `email` dans `sites.yml`, et crée un enregistrement DNS joker `*.<domain>` vers le serveur.
+6. Pousse sur `main` : Apply installe le Caddy partagé.
+
+## Ajouter un site
+
+1. Génère sa clé : `ssh-keygen -t ed25519 -f <site>_key -C <site> -N ""`.
+2. Ajoute son bloc à `sites.yml`, pousse sur `main`.
+3. Mets la clé privée dans les secrets du dépôt du site (ticket « déploiement du site »).
+4. Vérifie la clé : `scripts/verify-site-key.sh deploy@<ip> <site>_key <site>`. Chaque tentative doit être refusée.
+
+## Limites à connaître
+
+- L'utilisateur `deploy` est dans le groupe `docker` : il équivaut à root. Le cloisonnement entre sites tient aux commandes forcées et aux points d'entrée. Ne donne jamais une de ces clés à un agent de code, et ne fais pas tourner d'agent sous `deploy`.
+- Un changement de `sites.yml` refusé ne touche à aucune clé en place.

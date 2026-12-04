@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Point d'entrée d'un site sur le serveur : /home/deploy/bin/site-deploy <nom> <sous-domaine>.
+# Installé par socle-apply depuis le dépôt socle.
+#
+# Seul appelant : la clé de déploiement du site. Sa ligne d'authorized_keys, produite depuis
+# sites.yml, fixe la commande ET les arguments : la clé ne choisit jamais le site.
+# SSH_ORIGINAL_COMMAND choisit l'action, sans paramètre libre :
+#   - caddy : stdin porte le <site>.caddy du site. Il ne peut déclarer que l'adresse
+#     <sous-domaine>.{$SITES_DOMAIN}, sans import ni options globales. La configuration
+#     complète est validée par Caddy avant de remplacer le fichier, puis Caddy recharge.
+#     Invalide : échec, et le Caddy en marche garde sa configuration.
+set -euo pipefail
+
+SOCLE_ROOT="/home/deploy/socle"
+CADDY_ROOT="/etc/caddy"   # $SOCLE_ROOT/caddy, vu depuis le conteneur Caddy
+caddy() { docker exec socle-caddy caddy "$@"; }
+
+fail() { echo "site-deploy : $*" >&2; exit 1; }
+
+[ $# -eq 2 ] || fail "usage : site-deploy <nom> <sous-domaine> (fixés par authorized_keys)"
+site="$1"
+subdomain="$2"
+name_re='^[a-z][a-z0-9-]{0,40}$'
+[[ "$site" =~ $name_re && "$subdomain" =~ $name_re ]] || fail "nom ou sous-domaine invalide"
+
+cmd="${SSH_ORIGINAL_COMMAND:-}"
+[ "$cmd" = caddy ] || fail "commande inconnue : caddy (le déploiement par SHA arrive avec le ticket 11)"
+
+content="$(head -c 65536)"
+[ -n "$content" ] || fail "refus, $site.caddy vide"
+
+# Le fichier ne parle que de son site : au niveau racine, une seule adresse, exactement la
+# sienne ; aucun import. Caddy ignore les accolades entre guillemets, dans un commentaire ou
+# un heredoc : pour que ce contrôle et Caddy lisent la même structure, seules passent les
+# accolades structurelles (« … { » en fin de ligne, « } » seul) et les placeholders {…}.
+expected="$subdomain.{\$SITES_DOMAIN}"
+printf '%s\n' "$content" | awk -v expected="$expected" '
+  function refuse(why) { print why ": " $0; bad = 1; exit }
+  /^[ \t]*#/ { next }
+  { line = $0; gsub(/^[ \t]+|[ \t]+$/, "", line) }
+  line == "" { next }
+  line ~ /#|<<|`/ { refuse("caractère interdit (#, <<, `)") }
+  line ~ /(^|[ \t])import([ \t]|$)/ { refuse("import interdit") }
+  {
+    bare = line
+    gsub(/\{[^{}[:space:]"]+\}/, "", bare)
+    if (bare ~ /^[^{}"]* \{$/) {
+      if (depth == 0 && (line != expected " {" || seen)) refuse("bloc hors du site")
+      if (depth == 0) seen = 1
+      depth++
+    } else if (bare == "}") {
+      if (depth == 0) refuse("accolade fermante en trop")
+      depth--
+    } else if (bare ~ /[{}]/) {
+      refuse("accolade inattendue")
+    } else if (depth == 0) {
+      refuse("directive hors du bloc du site")
+    }
+  }
+  END { if (!bad && (depth != 0 || !seen)) { print "bloc du site incomplet"; bad = 1 } exit bad }
+' >&2 || fail "refus, $site.caddy doit tenir dans le seul bloc $expected"
+
+# Un changement de Caddy à la fois, pour tous les sites.
+exec 9>"$SOCLE_ROOT/caddy/.lock"
+flock -w 120 9 || fail "refus, un autre changement de Caddy est en cours"
+
+sites="$SOCLE_ROOT/caddy/sites"
+staging="$SOCLE_ROOT/caddy/staging"
+rm -rf "$staging"
+mkdir -p "$staging/sites"
+trap 'rm -rf "$staging"' EXIT
+cp "$sites"/*.caddy "$staging/sites/" 2>/dev/null || true
+printf '%s\n' "$content" > "$staging/sites/$site.caddy"
+sed "s#$CADDY_ROOT/sites/#$CADDY_ROOT/staging/sites/#" "$SOCLE_ROOT/caddy/Caddyfile" > "$staging/Caddyfile"
+
+# Validation de la configuration complète, avec le nouveau fichier, avant tout remplacement.
+caddy validate --adapter caddyfile --config "$CADDY_ROOT/staging/Caddyfile" >&2 \
+  || fail "refus, configuration Caddy invalide : le Caddy en marche garde la sienne"
+
+target="$sites/$site.caddy"
+previous=""
+[ -f "$target" ] && previous="$(cat "$target")"
+cp "$staging/sites/$site.caddy" "$target.new"
+mv -f "$target.new" "$target"
+if ! caddy reload --adapter caddyfile --config "$CADDY_ROOT/Caddyfile" >&2; then
+  if [ -n "$previous" ]; then printf '%s\n' "$previous" > "$target"; else rm -f "$target"; fi
+  fail "refus, Caddy n'a pas rechargé : $site.caddy est remis comme avant"
+fi
+echo "site-deploy : $site.caddy installé, Caddy rechargé"

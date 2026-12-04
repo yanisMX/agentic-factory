@@ -1,6 +1,6 @@
 # 10: dépôt socle du serveur
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: yes
 
