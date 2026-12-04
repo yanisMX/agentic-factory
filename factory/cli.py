@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from factory import __version__, gitops, journal, lock, shots
+from factory import __version__, gitops, journal, lock, shots, vault
 from factory.advance import advance
 from factory.guards import build_context, check
 from factory.init import InitError, init
@@ -51,6 +51,12 @@ def build_parser() -> argparse.ArgumentParser:
     usg.add_argument("--project", type=Path, default=Path.cwd())
     usg.add_argument("--tokens", type=int, help="jetons du passage (notification de l'agent)")
     usg.add_argument("--duration-ms", type=int, help="durée du passage, en millisecondes")
+    vlt = sub.add_parser("vault", help="mémoire Obsidian de l'usine")
+    vsub = vlt.add_subparsers(dest="vault_command", required=True)
+    vin = vsub.add_parser("init", help="poser le coffre et l'enregistrer")
+    vin.add_argument("path", type=Path, nargs="?", default=Path("~/obsidian/agentic-factory"))
+    vin.add_argument("--project", type=Path, action="append", default=[])
+    vsub.add_parser("path", help="afficher l'emplacement du coffre")
     sht = sub.add_parser("shots", help="captures mobile et bureau des pages principales")
     sht.add_argument("--project", type=Path, default=Path.cwd())
     clm = sub.add_parser("claim", help="prendre le verrou du projet")
@@ -248,6 +254,15 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command == "vault":
+        if args.vault_command == "init":
+            for path in vault.init(args.path, args.project):
+                print(f"  Créé : {path}")
+            print(f"OK : coffre enregistré, {vault.location()}")
+            return 0
+        where = vault.location()
+        print(where if where is not None else "aucun coffre configuré (factory vault init)")
+        return 0 if where is not None else 1
     if args.command == "shots":
         try:
             taken = shots.take_shots(args.project.resolve())

@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
-from factory import gitops, journal, mockup, runner
+from factory import gitops, journal, mockup, runner, vault
 from factory.guards import FINAL, Verdict, build_context, check
 from factory.machine import (
     ARCHITECT,
@@ -277,7 +277,13 @@ def _advance_feature(
     state.feature_phase = new
     save_state(fdir, state)
     if new == "done":
-        journal.append_block(project, _synthesis(project, feature, state))
+        synthesis = _synthesis(project, feature, state)
+        journal.append_block(project, synthesis)
+        if vault.record_synthesis(project, synthesis) is None:
+            journal.append(
+                project, f"{feature}/{FINAL}", "done",
+                "coffre Obsidian non configuré : synthèse gardée au journal seul", "-",
+            )  # fmt: skip
     body = f"Verdict : {'accepté' if accepted else 'refusé'} → phase de fonctionnalité {new}."
     message = _message(feature, FINAL, label, title, body, agent, usage)
     journal.append(project, f"{feature}/{FINAL}", phase, f"advance accepté ({label})", new)

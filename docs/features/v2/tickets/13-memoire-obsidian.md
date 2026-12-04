@@ -1,6 +1,6 @@
 # 13: mémoire Obsidian
 
-Status: ready
+Status: done
 Blocked by: 05
 Security boundary: no
 
