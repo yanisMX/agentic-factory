@@ -12,7 +12,7 @@ Un agent seul qui « écrit le code et les tests » peut affaiblir un test pour 
 
 | Règle | Comment elle est garantie |
 |---|---|
-| Les tests sont écrits avant le code | À l'étape « tests », le développeur n'écrit que des tests et des squelettes vérifiés par analyse syntaxique ; ses nouveaux tests doivent échouer sur `AssertionError` ou `NotImplementedError` |
+| Les tests sont écrits avant le code | À l'étape « tests », chaque critère du ticket a un test rouge qui le cite (`critère N`). Les tests du commit rouge restent intacts jusqu'au vert. |
 | Le code ne triche pas sur les tests | À l'étape « code », le même développeur, repris après le commit rouge, ne peut modifier ni un test du commit rouge, ni la configuration des contrôles |
 | Aucun agent ne commite | Seul `factory advance` commite, après le garde-fou ; un instantané détecte commit, reset, stash ou changement de branche |
 | Les reviewers ne modifient rien | Arbre de travail inchangé, vérifié après chaque passage |

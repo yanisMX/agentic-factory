@@ -49,7 +49,7 @@ def test_les_gabarits_ont_exactement_les_sections_convenues() -> None:
     assert headings(TEMPLATES / "project-architecture.md") == PROJECT_SECTIONS
     feature = TEMPLATES / "feature-architecture.md"
     assert headings(feature) == FEATURE_SECTIONS
-    assert "```factory-skeleton" in feature.read_text()
+    assert "factory-skeleton" not in feature.read_text()  # v2, ticket 02 : plus de squelettes
 
 
 def test_dossier_vide(tmp_path: Path) -> None:

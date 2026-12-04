@@ -38,6 +38,7 @@ LIGHT_FILES = {
 # sur la même origine. Les règles du front viennent de la skill frontend.
 SITE_FILES = {
     "AGENTS.md": "site/AGENTS.md.tmpl",
+    "CLAUDE.md": "site/CLAUDE.md",
     "Dockerfile": "site/Dockerfile",
     "Makefile": "site/Makefile",
     "{{name}}.caddy": "site/site.caddy",

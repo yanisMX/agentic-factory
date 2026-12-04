@@ -1,6 +1,6 @@
 # 14: consignes multi-outils et agents v2
 
-Status: ready
+Status: done
 Blocked by: 05, 06, 07, 09
 Security boundary: no
 

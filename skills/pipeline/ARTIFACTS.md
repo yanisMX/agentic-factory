@@ -25,7 +25,7 @@ On an existing project, phase 2 starts once with "document what exists" by `fact
 | Agent | Writes | Guard checked by `factory advance` |
 |-------|--------|------------------------------------|
 | `factory-architect` | documents only | — |
-| `factory-developer`, phase `ready` or `tests-fix` | tests and declared skeletons | lint green, only tests and skeletons, new tests red on `AssertionError` or `NotImplementedError` |
+| `factory-developer`, phase `ready` or `tests-fix` | tests | lint green, each ticket criterion cited by a failing test, existing tests green |
 | `factory-developer`, phase `code` | source code, `architecture.md` changes | `make check` green, no test changed since the red commit, every unplanned source file noted in `Changements d'architecture` |
 | `factory-reviewer` | nothing (findings in its report) | working tree unchanged |
 | `factory-security-reviewer` | nothing (findings in its report) | working tree unchanged |

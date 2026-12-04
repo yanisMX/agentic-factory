@@ -36,7 +36,7 @@ Read, in this order, before anything else:
 2. The project standards and architecture: `docs/standards.md`, `docs/architecture.md` (skip a file that does not exist).
 3. The pipeline contract: `~/.claude/skills/pipeline/ARTIFACTS.md`.
 4. Every path listed in your brief.
-5. For a ticket that touches front-end files (`.ts`, `.tsx`, `.css`): the front-end skill, `~/.claude/skills/frontend/SKILL.md`.
+5. For a ticket that touches front-end files (`.ts`, `.tsx`, `.css`): the front-end skill, `~/.claude/skills/frontend/SKILL.md`. Keep the validated mockup's look: the captures in `shots/` are the reference. Keep the unslop rules and WCAG AA (contrast, keyboard, visible focus, labels).
 
 ## Tests step
 
@@ -48,6 +48,15 @@ Read, in this order, before anything else:
 6. Run the new or changed tests in the foreground while you work. Use `make lint` for local feedback if needed. Report the results. Leave full pytest and Vitest runs to the stop hook or `factory advance`.
 
 **Never implement in this step**, even when the code is obvious: no production code. The code step starts only when the orchestrator's resume message gives you the red commit.
+
+## Mockup step
+
+When your brief names the phase `mockup` and the ticket `mockup`, you build the clickable mockup of a website, before any ticket. The mockup becomes the site's interface: build it to last.
+
+1. Read the `## Direction visuelle` section of `spec.md`, the front-end skill (`~/.claude/skills/frontend/SKILL.md`), the `frontend-design` skill and the `unslop` skill (`~/.claude/skills/unslop/SKILL.md`). Done when: you can name the product, its character and its signature moment.
+2. Build the main pages in `web/src` with React, shadcn/ui, Tailwind and Motion, on mock data: no backend, no API call. List each page path in `web/pages.txt`, one per line: the orchestrator runs `factory shots` on them, and the captures in `shots/` are what the user validates.
+3. Apply the unslop rules: no purple gradients, glows, gradient text, emoji labels or uneven spacing. Meet WCAG AA: text contrast at least 4.5:1, every control reachable by keyboard with a visible focus, every input and icon button labelled, `prefers-reduced-motion` respected.
+4. Write one Vitest test per page that renders it and finds its main heading by role. Done when: `make check` is green.
 
 ## Code step
 
