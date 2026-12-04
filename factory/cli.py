@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from factory import __version__, gitops, journal, lock
+from factory import __version__, gitops, journal, lock, shots
 from factory.advance import advance
 from factory.guards import build_context, check
 from factory.init import InitError, init
@@ -51,6 +51,8 @@ def build_parser() -> argparse.ArgumentParser:
     usg.add_argument("--project", type=Path, default=Path.cwd())
     usg.add_argument("--tokens", type=int, help="jetons du passage (notification de l'agent)")
     usg.add_argument("--duration-ms", type=int, help="durée du passage, en millisecondes")
+    sht = sub.add_parser("shots", help="captures mobile et bureau des pages principales")
+    sht.add_argument("--project", type=Path, default=Path.cwd())
     clm = sub.add_parser("claim", help="prendre le verrou du projet")
     clm.add_argument("--tool", help="outil qui prend le verrou (sinon FACTORY_TOOL)")
     clm.add_argument("--model", help="modèle qui prend le verrou (sinon FACTORY_MODEL)")
@@ -246,6 +248,15 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command == "shots":
+        try:
+            taken = shots.take_shots(args.project.resolve())
+        except shots.ShotsError as exc:
+            print(f"Refusé : {exc}", file=sys.stderr)
+            return 1
+        for path in taken:
+            print(f"  Capture : {path}")
+        return 0
     if args.command == "claim":
         try:
             held = lock.claim(args.project.resolve(), args.tool, args.model, args.force)

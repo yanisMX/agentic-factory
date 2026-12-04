@@ -54,6 +54,7 @@ SITE_FILES = {
     "web/package.json": "site/web/package.json.tmpl",
     "web/components.json": "site/web/components.json",
     "web/index.html": "site/web/index.html.tmpl",
+    "web/pages.txt": "site/web/pages.txt",
     "web/tsconfig.json": "site/web/tsconfig.json",
     "web/vite.config.ts": "site/web/vite.config.ts",
     "web/src/main.tsx": "site/web/src/main.tsx",

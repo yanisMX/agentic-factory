@@ -17,7 +17,10 @@ from factory.tickets import load_tickets
 
 E2E = os.environ.get("FACTORY_SITE_E2E") == "1"
 FEATURE = Path("docs/features/demo")
-SITE_SPEC = "# Spec\n\nStatus: approved\nProfile: light\nInterface: web\n"
+SITE_SPEC = (
+    "# Spec\n\nStatus: approved\nProfile: light\nInterface: web\n\n## Direction visuelle\n"
+    + "".join(f"- {line}\n" for line in ("produit", "caractère", "univers", "moment", "signature"))
+)
 SECTIONS = (
     "## Code et sécurité\n- [minor] nom flou\n\n"
     "## Interface\n{interface}\n\n"

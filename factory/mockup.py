@@ -55,6 +55,16 @@ def direction_problem(fdir: Path) -> str | None:
     return None
 
 
+REVIEW_SECTIONS = ("Code et sécurité", "Interface", "Accessibilité")
+
+
+def missing_review_sections(review: Path) -> list[str]:
+    """Sections absentes d'une revue finale de site (v2, ticket 09)."""
+    text = review.read_text(encoding="utf-8")
+    headings = {m.strip().lower() for m in re.findall(r"^##\s+(.*?)\s*$", text, re.M)}
+    return [name for name in REVIEW_SECTIONS if name.lower() not in headings]
+
+
 def validation_problem(fdir: Path, tickets: list[Ticket]) -> str | None:
     """Raison d'attendre l'utilisateur après la maquette, ou None si tout est validé."""
     if not tickets:

@@ -226,6 +226,13 @@ def _advance_feature(
             verdict = Verdict(False, [f"fichier attendu absent : {_rel(project, path)}"])
         else:
             try:
+                if phase == "final-review" and mockup.is_site(fdir):
+                    missing = mockup.missing_review_sections(path)
+                    if missing:
+                        raise ReviewFormatError(
+                            f"{path.name} : section(s) absente(s) : {', '.join(missing)} "
+                            "(revue finale d'un site : code et sécurité, interface, accessibilité)"
+                        )
                 if phase in ("final-security", "final-review"):
                     accepted = parse_review(path).status == "clean"
                     journal.append(
@@ -286,7 +293,9 @@ def _write_correction_ticket(fdir: Path, review_path: Path) -> Path:
     tickets = load_tickets(fdir)
     num = f"{max((int(t.num) for t in tickets), default=0) + 1:02d}"
     defects = parse_review(review_path).blocking
-    criteria = "\n".join(f"{i}. {d.text}" for i, d in enumerate(defects, 1))
+    criteria = "\n".join(
+        f"{i}. {f'[{d.section}] ' if d.section else ''}{d.text}" for i, d in enumerate(defects, 1)
+    )
     text = (
         f"# {num}: correction de la revue finale\n\n"
         "Status: ready\nBlocked by: None\nSecurity boundary: no\n\n"

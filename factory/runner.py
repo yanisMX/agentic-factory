@@ -37,6 +37,17 @@ def run(project: Path, *cmd: str, env: Mapping[str, str] | None = None) -> RunRe
     return RunResult(result.returncode, result.stdout + result.stderr)
 
 
+def start(project: Path, *cmd: str) -> subprocess.Popen[bytes]:
+    """Lance un processus en arrière-plan (serveur de prévisualisation), sortie ignorée."""
+    return subprocess.Popen(
+        list(cmd),
+        cwd=project,
+        env=_sober_env(None),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
 def pytest_command(project: Path) -> tuple[str, ...]:
     """pytest du projet : via uv s'il a un pyproject.toml, sinon l'interpréteur courant."""
     if (project / "pyproject.toml").exists():

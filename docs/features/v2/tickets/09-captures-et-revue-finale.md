@@ -1,6 +1,6 @@
 # 09: captures d'écran et revue finale en trois sections
 
-Status: ready
+Status: done
 Blocked by: 01, 08
 Security boundary: no
 
