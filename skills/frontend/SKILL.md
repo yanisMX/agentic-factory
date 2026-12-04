@@ -11,6 +11,7 @@ How a front-end ticket is built and judged in the factory. The factory standards
 
 - React with TypeScript `strict`, built by Vite into static files served by the project's own service, on the same origin as its API: no CORS, no server rendering.
 - shadcn/ui components copied into the repository (Radix UI + Tailwind). A component taken from elsewhere is reviewed as our own code.
+- For a content "moment" (device mockup, social card, rich card), copy a component from opensourceui.in (MIT, React + Tailwind v4, https://github.com/bidyut10/opensourceui). It is not a shadcn registry and has no dark mode: keep shadcn/ui for controls (buttons, forms, dialogs, menus), whose Radix primitives handle keyboard, focus and ARIA.
 - Motion for animation. Vitest and Testing Library for tests. No state library until a real need is shown: React state and one data-fetching hook first.
 - Every new dependency is pinned in the lockfile and named in the feature architecture (F-009).
 
