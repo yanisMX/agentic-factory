@@ -72,12 +72,13 @@ def build_parser() -> argparse.ArgumentParser:
     ini = sub.add_parser("init", help="gabarits et tickets du socle, sans jamais écraser")
     ini.add_argument("--project", type=Path, default=Path.cwd())
     ini.add_argument("--light", action="store_true", help="profil light : socle Python sans agent")
+    ini.add_argument("--site", help="point de départ d'un site : API FastAPI et front React")
     return parser
 
 
-def _print_init(project: Path, light: bool = False) -> int:
+def _print_init(project: Path, light: bool = False, site: str | None = None) -> int:
     try:
-        report = init(project.resolve(), light=light)
+        report = init(project.resolve(), light=light, site=site)
     except InitError as exc:
         print(f"Refusé : {exc}", file=sys.stderr)
         return 1
@@ -87,7 +88,12 @@ def _print_init(project: Path, light: bool = False) -> int:
         print(f"  Créé : {rel}")
     for rel in report.skipped:
         print(f"  Ignoré : {rel} (existe déjà, jamais écrasé)")
-    if light:
+    if site:
+        print(
+            "Suite : git init, uv sync, npm install --prefix web, make check, "
+            "puis commit du socle (uv.lock et web/package-lock.json compris)."
+        )
+    elif light:
         print("Suite : uv sync, make check, puis commit du socle (uv.lock compris).")
     else:
         print("Suite : relire docs/architecture.md, puis factory next socle.")
@@ -263,7 +269,7 @@ def _run(args: argparse.Namespace) -> int:
             args.duration_ms,
         )
     if args.command == "init":
-        return _print_init(args.project, args.light)
+        return _print_init(args.project, args.light, args.site)
     if args.command == "install":
         return _print_install(args.home, args.dry_run)
     if args.command == "usage":

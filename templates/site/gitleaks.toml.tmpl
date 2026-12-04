@@ -1,0 +1,15 @@
+title = "{{name}}"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Dossiers générés ou internes, hors du code versionné"
+paths = [
+  '''(^|/)\.venv/''',
+  '''(^|/)\.git/''',
+  '''(^|/)\.(mypy|ruff|pytest)_cache/''',
+  '''__pycache__/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)web/dist/''',
+]

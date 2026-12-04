@@ -1,6 +1,6 @@
 # 08: point de départ « site »
 
-Status: ready
+Status: done
 Blocked by: None
 Security boundary: no
 

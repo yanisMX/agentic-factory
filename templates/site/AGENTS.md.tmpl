@@ -1,0 +1,22 @@
+# {{name}} : consignes des agents
+
+Ce projet est construit par l'agentic factory. Tout LLM qui y travaille suit ces règles, quel que soit son outil.
+
+## Reprendre le travail
+
+1. Prends le verrou : `factory claim --tool <outil> --model <modèle>`. Si un autre orchestrateur le tient, arrête-toi.
+2. Lis `docs/journal.md` en entier : il dit qui a fait quoi, et où en est chaque ticket.
+3. Lance `factory next <fonctionnalité>` et suis l'étape qu'il donne, puis `factory advance`.
+4. Note chaque décision : `factory log "<décision>"`. Ne modifie jamais une ligne existante du journal.
+
+## Pile
+
+- API : FastAPI et SQLite, dans `src/{{package}}/`. Tests pytest dans `tests/`.
+- Front : React, Vite, TypeScript, shadcn/ui, Tailwind et Motion, dans `web/`. Tests Vitest et Testing Library. Règles : skill `frontend`.
+- Même origine : FastAPI sert le front construit (`web/dist`).
+- `make check` est la seule porte : lint, types, secrets, pytest et Vitest.
+
+## Interdits
+
+- Pas de secret dans le dépôt : il peut devenir public.
+- Pas de déploiement à la main : la production change seulement par le pipeline.

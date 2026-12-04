@@ -1,0 +1,22 @@
+"""Application FastAPI : /health, puis le front construit (web/dist) sur la même origine."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
+
+app = FastAPI(title="{{name}}")
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+# Le front en dernier : les routes de l'API restent prioritaires.
+if WEB_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")

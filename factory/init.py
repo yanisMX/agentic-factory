@@ -34,6 +34,37 @@ LIGHT_FILES = {
     "src/{{package}}/cli.py": "python/cli.py.tmpl",
     "tests/test_socle.py": "python/test_socle.py.tmpl",
 }
+# Point de départ « site » (v2, ticket 08) : API FastAPI + SQLite, front React servi
+# sur la même origine. Les règles du front viennent de la skill frontend.
+SITE_FILES = {
+    "AGENTS.md": "site/AGENTS.md.tmpl",
+    "Dockerfile": "site/Dockerfile",
+    "Makefile": "site/Makefile",
+    "{{name}}.caddy": "site/site.caddy",
+    ".github/workflows/ci.yml": "site/ci.yml",
+    ".gitignore": "site/gitignore.tmpl",
+    ".gitleaks.toml": "site/gitleaks.toml.tmpl",
+    "pyproject.toml": "site/pyproject.toml.tmpl",
+    "docs/architecture.md": "project-architecture.md",
+    "docs/standards.md": "project-standards.md",
+    "src/{{package}}/__init__.py": "site/init.py.tmpl",
+    "src/{{package}}/api.py": "site/api.py.tmpl",
+    "src/{{package}}/db.py": "site/db.py.tmpl",
+    "tests/test_health.py": "site/test_health.py.tmpl",
+    "web/package.json": "site/web/package.json.tmpl",
+    "web/components.json": "site/web/components.json",
+    "web/index.html": "site/web/index.html.tmpl",
+    "web/tsconfig.json": "site/web/tsconfig.json",
+    "web/vite.config.ts": "site/web/vite.config.ts",
+    "web/src/main.tsx": "site/web/src/main.tsx",
+    "web/src/index.css": "site/web/src/index.css",
+    "web/src/test-setup.ts": "site/web/src/test-setup.ts",
+    "web/src/App.tsx": "site/web/src/App.tsx.tmpl",
+    "web/src/App.test.tsx": "site/web/src/App.test.tsx.tmpl",
+    "web/src/lib/utils.ts": "site/web/src/lib/utils.ts",
+    "web/src/components/ui/button.tsx": "site/web/src/components/ui/button.tsx",
+}
+_SITE_NAME = re.compile(r"^[a-z][a-z0-9-]{0,40}$")  # sous-domaine du site
 _NOT_A_PROJECT = {".git", ".gitignore", ".DS_Store"}
 
 
@@ -60,9 +91,11 @@ def is_existing_project(project: Path) -> bool:
     return False
 
 
-def init(project: Path, light: bool = False) -> InitReport:
+def init(project: Path, light: bool = False, site: str | None = None) -> InitReport:
     project.mkdir(parents=True, exist_ok=True)
     existing = is_existing_project(project)
+    if site is not None:
+        return _init_site(project, site, existing)
     if light and existing:
         raise InitError(
             "init --light ne s'applique qu'à un projet neuf ; pour un projet existant, "
@@ -79,6 +112,23 @@ def init(project: Path, light: bool = False) -> InitReport:
         if target.exists() or target.is_symlink():
             report.skipped.append(rel)
             continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        text = (TEMPLATES / template).read_text(encoding="utf-8")
+        target.write_text(_fill(text, values), encoding="utf-8")
+        report.created.append(rel)
+    return report
+
+
+def _init_site(project: Path, site: str, existing: bool) -> InitReport:
+    if not _SITE_NAME.match(site):
+        raise InitError(f"nom de site « {site} » invalide : minuscules, chiffres et tirets")
+    if existing:
+        raise InitError(f"{project} n'est pas vide : init --site pose un projet neuf")
+    values = {"{{name}}": site, "{{package}}": package_name(site)}
+    report = InitReport(existing_project=False)
+    for rel_template, template in SITE_FILES.items():
+        rel = _fill(rel_template, values)
+        target = project / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         text = (TEMPLATES / template).read_text(encoding="utf-8")
         target.write_text(_fill(text, values), encoding="utf-8")

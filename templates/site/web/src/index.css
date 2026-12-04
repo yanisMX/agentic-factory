@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/* Jetons du thème : la direction visuelle de la spec les remplace. */
+@theme {
+  --color-background: oklch(0.99 0 0);
+  --color-foreground: oklch(0.2 0 0);
+  --color-primary: oklch(0.3 0 0);
+  --color-primary-foreground: oklch(0.98 0 0);
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
