@@ -4,6 +4,8 @@ Status: draft
 Blocked by: None
 Security boundary: yes
 
+> **Remplacé le 2026-12-04** par les tickets 10 (dépôt socle), 11 (déploiement du site) et 12 (migration de kanban-agent) de la fonctionnalité `v2`. Ne pas lancer ce ticket.
+
 > **À ne pas lancer avant le 2ᵉ projet qui se déploie.** Décision prise avec l'élève le 2026-11-19 : on généralise avec deux exemples réels, pas un seul (démarche lean, « règle de trois »). Ce ticket conserve le savoir-faire et les leçons de kanban-agent jusque-là. Au démarrage, le confronter au 2ᵉ projet et corriger le tableau « générique / propre au projet » avant d'écrire du code.
 >
 > **Mise à jour du 2026-12-04 :** l'utilisateur veut héberger plusieurs sites sur le même serveur. Le kit se coupe en deux niveaux : un **socle serveur**, posé une fois par machine, et un **kit projet**, posé une fois par site (section « Plusieurs sites sur un serveur »).
