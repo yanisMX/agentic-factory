@@ -65,6 +65,15 @@ def build_parser() -> argparse.ArgumentParser:
     sset.add_argument("--known-hosts", type=Path, required=True, help="sortie de ssh-keyscan")
     sset.add_argument("--keep-key", type=Path, help="copie de la clé privée, hors du projet")
     sset.add_argument("--project", type=Path, default=Path.cwd())
+    les = sub.add_parser("lesson", help="écrire au coffre une leçon pour l'usine")
+    les.add_argument("feature")
+    les.add_argument("finding", help="le constat, en une ligne")
+    les.add_argument("--fix", required=True, help="la correction proposée pour l'usine")
+    les.add_argument("--project", type=Path, default=Path.cwd())
+    lss = sub.add_parser("lessons", help="leçons ouvertes du coffre ; done <id> <commit> coche")
+    lss.add_argument("action", nargs="?", choices=["done"])
+    lss.add_argument("ident", nargs="?")
+    lss.add_argument("sha", nargs="?")
     vlt = sub.add_parser("vault", help="mémoire Obsidian de l'usine")
     vsub = vlt.add_subparsers(dest="vault_command", required=True)
     vin = vsub.add_parser("init", help="poser le coffre et l'enregistrer")
@@ -162,6 +171,27 @@ def _print_install(home: Path, dry_run: bool) -> int:
         arrow = f" → {action.source}" if action.source else ""
         print(f"  {_KIND_LABEL.get(action.kind, action.kind)} : {action.target}{arrow}")
     print("Relancer Claude Code pour charger les agents et les skills.")
+    return 0
+
+
+def _print_lessons(args: argparse.Namespace) -> int:
+    try:
+        if args.command == "lesson":
+            where = vault.add_lesson(args.project.resolve(), args.feature, args.finding, args.fix)
+            print(f"OK : leçon écrite dans {where}")
+        elif args.action == "done":
+            if not args.ident or not args.sha:
+                raise vault.LessonError("usage : factory lessons done <id> <commit>")
+            print(f"OK : leçon cochée : {vault.close_lesson(args.ident, args.sha)}")
+        else:
+            lessons = vault.open_lessons()
+            for ident, body in lessons:
+                print(f"{ident} {body}")
+            if not lessons:
+                print("aucune leçon ouverte")
+    except vault.LessonError as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -315,6 +345,8 @@ def _run(args: argparse.Namespace) -> int:
         print("Bloc à ajouter sous « sites: » dans sites.yml du dépôt socle :\n")
         print(done.sites_block)
         return 0
+    if args.command in ("lesson", "lessons"):
+        return _print_lessons(args)
     if args.command == "vault":
         if args.vault_command == "init":
             for path in vault.init(args.path, args.project):
