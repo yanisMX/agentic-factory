@@ -92,6 +92,15 @@ def build_parser() -> argparse.ArgumentParser:
     clm.add_argument("--model", help="modèle qui prend le verrou (sinon FACTORY_MODEL)")
     clm.add_argument("--force", action="store_true", help="reprendre un verrou actif")
     clm.add_argument("--project", type=Path, default=Path.cwd())
+    tfx = sub.add_parser(
+        "tests-fix", help="commiter un test faux corrigé par l'orchestrateur, en phase code"
+    )
+    tfx.add_argument("feature")
+    tfx.add_argument("ticket")
+    tfx.add_argument("reason", help="quel test est faux, et pourquoi")
+    tfx.add_argument("--tool", help="outil qui écrit (sinon FACTORY_TOOL)")
+    tfx.add_argument("--model", help="modèle qui écrit (sinon FACTORY_MODEL)")
+    tfx.add_argument("--project", type=Path, default=Path.cwd())
     log = sub.add_parser("log", help="ajouter une note au journal du projet")
     log.add_argument("note")
     log.add_argument("--feature", default="-", help="fonctionnalité concernée")
@@ -420,6 +429,14 @@ def _run(args: argparse.Namespace) -> int:
         )
         print(f"{'OK' if usage.ok else 'Refusé'} : {usage.message}")
         return 0 if usage.ok else 1
+    if args.command == "tests-fix":
+        from factory.tests_fix import commit_tests_fix  # testdiff importe pytest
+
+        fix = commit_tests_fix(
+            args.project.resolve(), args.feature, args.ticket, args.reason, args.tool, args.model
+        )
+        print(f"{'OK' if fix.ok else 'Refusé'} : {fix.message}")
+        return 0 if fix.ok else 1
     if args.command == "log":
         path = journal.append(
             args.project.resolve(),
