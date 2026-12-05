@@ -12,7 +12,7 @@ A single agent that "writes the code and the tests" can weaken a test to make it
 
 | Rule | How it is enforced |
 |---|---|
-| Tests come before code | At the tests step, the developer may only write tests and skeletons (checked by AST). New tests must fail on `AssertionError` or `NotImplementedError`. |
+| Tests come before code | At the tests step, each criterion of the ticket needs a failing test that cites it (`critère N`). Tests from the red commit stay untouched until the code is green. |
 | Code does not cheat on tests | At the code step, the developer may change neither a test from the red commit nor the tool configuration. |
 | No agent commits | Only `factory advance` commits, after the guard. A Git snapshot catches any commit, reset, stash or branch switch. |
 | Reviewers change nothing | Working tree checked unchanged after each pass. |

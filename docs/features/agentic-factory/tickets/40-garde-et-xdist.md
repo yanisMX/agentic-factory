@@ -4,6 +4,8 @@ Status: draft
 Blocked by: None
 Security boundary: no
 
+> **Remplacé le 2026-12-04** par le ticket 03 (garde parallèle) de la fonctionnalité `v2`. Ne pas lancer ce ticket.
+
 ## Ce que livre ce ticket
 Le projet kanban-agent lance `pytest -n auto` (pytest-xdist) depuis le 2026-11-29 : `make check` passe de ~6 min à ~1 min 20. Le garde de l'usine relance la suite avec son plugin (`factory/pytest_plugin.py`), qui ne gère pas xdist : chaque `advance` tourne en série, ~6 min, et devient l'étape la plus longue d'un passage.
 

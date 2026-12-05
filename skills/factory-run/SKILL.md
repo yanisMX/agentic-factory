@@ -10,6 +10,20 @@ You are the orchestrator: the main session. **The machine decides, you execute.*
 
 Contract: [ARTIFACTS.md](../pipeline/ARTIFACTS.md). `factory` below means the launcher installed by `factory install`, `~/.claude/agentic-factory-bin/factory`, run from the project root.
 
+## Site path (v2, default)
+
+For a website (`Interface: web` in `spec.md`), this is the default path. The contract shared with every other tool is the project's `AGENTS.md`: read it first; this skill only adds what is specific to Claude Code.
+
+1. Take the lock: `factory claim --tool claude-code --model <your model>`. `factory next` then prints the lock holder and the whole `docs/journal.md`: read it before acting.
+2. New project: `factory init --site <name>` in an empty folder, then `git init`, `uv sync`, `npm install --prefix web`, `make check`, and commit the starting point (lock files included).
+3. Spec (to-spec skill): `Profile: light`, `Interface: web`, and a `## Direction visuelle` section of 5 lines from the `frontend-design` skill: product, character, world, signature moment, signature. Cut the idea into at most 3 tickets (to-tickets skill), left in `draft`. More than 3 means the idea is too big: cut the scope, not the tickets.
+4. Mockup: `factory next` names `factory-developer` on phase `mockup`. Run it, then `factory advance <feature> mockup`. Run `factory shots` and give the user the paths under `shots/` and the command `make dev`.
+5. First of the two human validations: one yes on spec, mockup and tickets together. Then set the spec to `approved` and the tickets to `ready`, and commit `docs(<feature>): plan`.
+6. Build the tickets with the loop below. Never ask the user between tickets.
+7. Final review: before running `factory-reviewer`, run `factory shots`, and add the `shots/` paths to its brief. Write its report verbatim to `reviews/final-review.md`. A `blocking` review makes `advance` write the grouped correction ticket itself: keep looping. A second `blocking` review stops the feature: ask the user.
+8. Second of the two human validations: production. First time only: `factory site setup <owner>/<site> --host deploy@<server> --known-hosts <file>` creates the private repository and its deploy key, and prints the `sites.yml` block to add to the server's socle repository. Show the push command; push only after the user's yes. A green CI on `main` then deploys. When the Deploy workflow is green, run `factory deployed <feature>`: it checks that run with `gh` and writes the deployment line, which `factory stats` uses to measure the time from the mockup yes to production (target: about 2 hours). Then run `factory publish <feature>`: with `Visibility: public` it makes the repository public only after a green gitleaks scan of the whole history.
+9. Log each decision taken without the user with `factory log "<decision>"`, and end with one summary that lists the decisions taken without the user, each with its reason.
+
 ## Before the first ticket
 
 1. Check that this session was opened at the project root: the current directory must equal `git rev-parse --show-toplevel`. The agents' stop hook finds the project from the session directory; from anywhere else it refuses every pass. If not, stop and ask the user to reopen Claude Code at the project root.
@@ -30,7 +44,7 @@ A line `Profile: light` in `spec.md` cuts the ceremony, not the guarantees: red 
 - **New project:** run `factory init --light` instead of `factory init`. It lays the Python tooling (5-gate `make check`, CI, a first test) with no `socle` feature: run `uv sync` and `make check`, then commit. Skip `factory next socle`.
 - **Plan:** one `spec.md` (to-spec skill) holds the problem, the acceptance criteria and the plan (modules and files). No `factory-architect`, no `architecture.md`, no `design.md`. Write the tickets (to-tickets skill), get **one** yes from the user on spec and tickets, then commit `docs(<feature>): plan`.
 - **Loop:** unchanged. A ticket goes from `code` to `done` with no review; a ticket marked `Security boundary: yes` still gets its security review.
-- **End:** `factory next` names `factory-reviewer` on phase `final-review` (full diff, acceptance criteria, standards, security). Write its report verbatim to `reviews/final-review.md`, then `factory advance <feature> final`. `clean` ends the feature: show the user the merge and push commands, no integrator. `blocking` asks for a new ticket, as in « End of feature ».
+- **End:** `factory next` names `factory-reviewer` on phase `final-review` (full diff, acceptance criteria, standards, security). Write its report verbatim to `reviews/final-review.md`, then `factory advance <feature> final`. `clean` ends the feature: show the user the merge and push commands, no integrator. A first `blocking` review makes `advance` write the grouped correction ticket; a second one stops the feature for a human decision.
 - No retrospective, unless the user asks.
 
 ## Loop

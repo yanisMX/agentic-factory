@@ -102,10 +102,12 @@ def test_test_modifie_depuis_le_commit_rouge_refuse(project: Path, fake_factory:
     result = advance(project, "demo", "01", factory_root=fake_factory)
     assert not result.ok
     assert "tests/test_app.py" in " ".join(result.reasons)
-    # seul state.json est commité, pour compter la tentative ; le travail reste dans l'arbre
+    # seuls state.json et le journal (v2, ticket 04) sont commités, pour compter la
+    # tentative ; le travail reste dans l'arbre
     assert git(project, "rev-parse", "HEAD~1") == head_before
     assert git(project, "show", "--name-only", "--format=", "HEAD").splitlines() == [
-        str(FEATURE / "state.json")
+        str(FEATURE / "state.json"),
+        "docs/journal.md",
     ]
     assert state_of(project)["attempts"] == 1
     assert (project / "app.py").read_text() == "ETAT = 'vert'\n"

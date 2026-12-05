@@ -1,0 +1,20 @@
+import { motion, useReducedMotion } from "motion/react";
+
+import { Button } from "@/components/ui/button";
+
+export function App() {
+  const reduce = useReducedMotion();
+  return (
+    <main className="mx-auto flex min-h-svh max-w-2xl flex-col justify-center gap-6 p-6">
+      <motion.h1
+        className="text-4xl font-semibold tracking-tight"
+        initial={reduce ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        {{name}}
+      </motion.h1>
+      <p>Point de départ : la maquette remplace cette page.</p>
+      <Button>Commencer</Button>
+    </main>
+  );
+}

@@ -1,0 +1,46 @@
+name: Apply
+
+# Seule voie de changement du serveur : un push sur main du dépôt socle.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: socle
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Aucune action tierce : rien d'autre que git, python3 et ssh ne tourne à côté des secrets.
+      - name: Vérifier sites.yml
+        env:
+          REPO_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          git init -q socle && cd socle
+          auth="$(printf 'x-access-token:%s' "$REPO_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" \
+            fetch -q --depth 1 "https://github.com/$REPO.git" "$SHA"
+          git checkout -q FETCH_HEAD
+          python3 scripts/render_sites.py keys < sites.yml > /dev/null
+      - name: Appliquer le commit sur le serveur
+        env:
+          SSH_KEY: ${{ secrets.SOCLE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SOCLE_KNOWN_HOSTS }}
+          HOST: ${{ secrets.SOCLE_HOST }}
+          SHA: ${{ github.sha }}
+          REPO_TOKEN: ${{ github.token }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/socle_key
+          chmod 600 ~/.ssh/socle_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$REPO_TOKEN" | ssh -i ~/.ssh/socle_key -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o BatchMode=yes "$HOST" "$SHA"

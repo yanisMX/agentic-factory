@@ -15,12 +15,14 @@ from factory.reviews import ReviewFormatError, parse_review, review_ticket, revi
 class Stats:
     by_category: dict[str, int] = field(default_factory=dict)
     by_ticket: dict[str, int] = field(default_factory=dict)
+    by_review: dict[str, int] = field(default_factory=dict)
     unreadable: list[str] = field(default_factory=list)
 
 
 def blocking_defects(project: Path, feature: str) -> Stats:
     categories: Counter[str] = Counter()
     tickets: Counter[str] = Counter()
+    by_review: dict[str, int] = {}
     unreadable: list[str] = []
     for path in sorted(reviews_dir(project, feature).glob("*.md")):
         try:
@@ -29,10 +31,12 @@ def blocking_defects(project: Path, feature: str) -> Stats:
             unreadable.append(path.name)
             continue
         ticket = review_ticket(path) or path.stem
+        by_review[path.name] = len(review.blocking)
         for defect in review.blocking:
-            categories[defect.category] += 1
+            if defect.category:
+                categories[defect.category] += 1
             tickets[ticket] += 1
-    return Stats(dict(categories), dict(tickets), unreadable)
+    return Stats(dict(categories), dict(tickets), by_review, unreadable)
 
 
 @dataclass

@@ -73,7 +73,6 @@ def test_le_contrat_decrit_ticket_review_et_etat() -> None:
     text = CONTRACT.read_text()
     for expected in (
         "Security boundary: yes | no",
-        "factory-skeleton",
         "state.json",
         "factory advance",
         "Factory-Agent:",
@@ -81,7 +80,7 @@ def test_le_contrat_decrit_ticket_review_et_etat() -> None:
         "reviews/NN-<n>.md",
         "reviews/NN-security-<n>.md",
         "reviews/final-security.md",
-        "factory_green_ok",
+        "critère 3",
     ):
         assert expected in text, expected
 

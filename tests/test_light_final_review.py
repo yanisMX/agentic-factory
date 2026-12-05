@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import ProjectFactory, T, git, write_ticket
+from conftest import ProjectFactory, T, git
 
 from factory.advance import advance
 from factory.machine import next_feature_phase
@@ -71,9 +71,14 @@ def test_revue_bloquante_demande_un_ticket_puis_relance(project: Path, fake_fact
     review(project, "final-review.md", BLOCKING)
     result = advance(project, "demo", "final", factory_root=fake_factory)
     assert result.ok and result.phase == "needs-ticket", result.reasons
-    write_ticket(project / FEATURE, T("02", status="done"))
+    # v2, ticket 05 : advance a écrit le ticket de correction 02 ; on le simule construit.
+    (ticket,) = (project / FEATURE / "tickets").glob("02-*.md")
+    ticket.write_text(ticket.read_text().replace("Status: ready", "Status: done"))
+    state = json.loads((project / FEATURE / "state.json").read_text())
+    state["tickets"]["02"] = {"phase": "done", "security_boundary": False}
+    (project / FEATURE / "state.json").write_text(json.dumps(state))
     git(project, "add", "-A")
-    git(project, "commit", "-q", "-m", "docs(demo): ticket 02")
+    git(project, "commit", "-q", "-m", "ticket 02 construit")
     step = step_of(project, fake_factory)
     assert step.phase == "final-review"
     review(project, "final-review-2.md", CLEAN)

@@ -99,7 +99,8 @@ def test_next_ecrit_le_pointeur_courant_hors_de_l_arbre_de_travail(
     git_dir = Path(git(project, "rev-parse", "--absolute-git-dir"))
     current = json.loads((git_dir / "factory" / "current.json").read_text())
     assert current == {"feature": "demo", "ticket": "01", "agent": "factory-developer"}
-    assert git(project, "status", "--porcelain") == ""
+    # v2, ticket 04 : next n'écrit dans l'arbre que sa ligne du journal du projet
+    assert git(project, "status", "--porcelain") == "?? docs/journal.md"
 
 
 def test_cli_next(make_project: ProjectFactory) -> None:

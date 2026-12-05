@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from pathlib import Path
 
-from factory import gitops
+from factory import gitops, journal, mockup, runner, vault
 from factory.guards import FINAL, Verdict, build_context, check
 from factory.machine import (
     ARCHITECT,
@@ -30,9 +31,16 @@ from factory.reviews import (
     parse_qa,
     parse_review,
     review_number,
+    reviews_dir,
 )
 from factory.snapshot import DEFAULT_FACTORY_ROOT
-from factory.state import effective_feature_phase, load_state, save_state, status_for
+from factory.state import (
+    FeatureState,
+    effective_feature_phase,
+    load_state,
+    save_state,
+    status_for,
+)
 from factory.tickets import load_tickets, set_status
 
 # Phase de travail → libellé de base inscrit dans le commit, et titre du commit.
@@ -75,6 +83,8 @@ def advance(
     if problems:
         return AdvanceResult(False, "?", problems)
     usage = usage_trailers(tokens, duration_ms)
+    if ticket == mockup.MOCKUP:
+        return _advance_mockup(project, feature, usage)
     if ticket == FINAL:
         return _advance_feature(project, feature, factory_root or DEFAULT_FACTORY_ROOT, usage)
     fdir = feature_dir(project, feature)
@@ -121,6 +131,18 @@ def advance(
             set_status(t.path, status_for(new.phase))
             paths.append(_rel(project, t.path))
         phase_label = "blocked" if new.phase == "blocked" else f"attempt-{new.attempts}"
+        paths.append(
+            _rel(
+                project,
+                journal.append(
+                    project,
+                    f"{feature}/{ticket}",
+                    progress.phase,
+                    f"advance refusé ({phase_label}, raisons dans le commit)",
+                    new.phase,
+                ),
+            )
+        )
         message = _message(
             feature,
             ticket,
@@ -149,8 +171,38 @@ def advance(
     if isinstance(event, ReviewRead):
         body = f"Verdict : {event.verdict} → phase {new.phase}."
     message = _message(feature, ticket, label, title, body, agent, usage)
+    journal.append(
+        project, f"{feature}/{ticket}", progress.phase, f"advance accepté ({label})", new.phase
+    )
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new.phase, [], sha, message.splitlines()[0])
+
+
+def _advance_mockup(project: Path, feature: str, usage: str) -> AdvanceResult:
+    """Maquette construite : make check vert, puis commit ; l'utilisateur valide ensuite."""
+    fdir = feature_dir(project, feature)
+    state = load_state(fdir, load_tickets(fdir))
+    if not mockup.is_site(fdir) or state.mockup_done:
+        return AdvanceResult(False, "?", ["pas de maquette à faire avancer"])
+    reasons = journal.append_only_violations(project)
+    check_run = runner.run(project, "make", "check")
+    if check_run.returncode != 0:
+        tail = " | ".join(check_run.output.strip().splitlines()[-5:])
+        reasons.append(f"make check est rouge : {tail}")
+    if reasons:
+        journal.append(project, f"{feature}/{mockup.MOCKUP}", mockup.MOCKUP, "advance refusé", "-")
+        return AdvanceResult(False, mockup.MOCKUP, reasons)
+    state.mockup_done = True
+    save_state(fdir, state)
+    journal.append(
+        project, f"{feature}/{mockup.MOCKUP}", mockup.MOCKUP, "advance accepté", "validation"
+    )
+    message = _message(
+        feature, mockup.MOCKUP, mockup.MOCKUP, "maquette", "Maquette à valider.",
+        mockup.DEVELOPER, usage,
+    )  # fmt: skip
+    sha = gitops.commit_all(project, message)
+    return AdvanceResult(True, "validation", [], sha, message.splitlines()[0])
 
 
 def _advance_feature(
@@ -174,8 +226,22 @@ def _advance_feature(
             verdict = Verdict(False, [f"fichier attendu absent : {_rel(project, path)}"])
         else:
             try:
+                if phase == "final-review" and mockup.is_site(fdir):
+                    missing = mockup.missing_review_sections(path)
+                    if missing:
+                        raise ReviewFormatError(
+                            f"{path.name} : section(s) absente(s) : {', '.join(missing)} "
+                            "(revue finale d'un site : code et sécurité, interface, accessibilité)"
+                        )
                 if phase in ("final-security", "final-review"):
                     accepted = parse_review(path).status == "clean"
+                    journal.append(
+                        project,
+                        f"{feature}/{FINAL}",
+                        phase,
+                        f"revue {_rel(project, path)} lue",
+                        "clean" if accepted else "blocking",
+                    )
                 elif phase == "acceptance":
                     accepted = parse_qa(path) == "pass"
                 else:
@@ -183,9 +249,17 @@ def _advance_feature(
             except ReviewFormatError as exc:
                 verdict = Verdict(False, [str(exc)])
     if not verdict.ok:
+        journal.append(project, f"{feature}/{FINAL}", phase, "advance refusé", phase)
         return AdvanceResult(False, phase, verdict.reasons)
 
     new = next_feature_phase(phase, accepted, light=state.light)
+    if phase == "final-review" and not accepted:
+        # v2, ticket 05 : la 1re revue finale bloquante écrit le ticket de correction
+        # groupé ; la 2e arrête la fonctionnalité pour une décision humaine.
+        if state.final_cycles + 1 >= MAX_FINAL_REVIEWS:
+            new = "blocked"
+        elif path is not None:
+            _write_correction_ticket(fdir, path)
     if phase == "final-security":
         state.final_cycles += 1
         label, title = f"final-security-{state.final_cycles}", "sécurité finale"
@@ -202,10 +276,66 @@ def _advance_feature(
         state.tickets_at_block = len(state.tickets)
     state.feature_phase = new
     save_state(fdir, state)
+    if new == "done":
+        synthesis = _synthesis(project, feature, state)
+        journal.append_block(project, synthesis)
+        if vault.record_synthesis(project, synthesis) is None:
+            journal.append(
+                project, f"{feature}/{FINAL}", "done",
+                "coffre Obsidian non configuré : synthèse gardée au journal seul", "-",
+            )  # fmt: skip
     body = f"Verdict : {'accepté' if accepted else 'refusé'} → phase de fonctionnalité {new}."
     message = _message(feature, FINAL, label, title, body, agent, usage)
+    journal.append(project, f"{feature}/{FINAL}", phase, f"advance accepté ({label})", new)
     sha = gitops.commit_all(project, message)
     return AdvanceResult(True, new, [], sha, message.splitlines()[0])
+
+
+MAX_FINAL_REVIEWS = 2
+
+
+def _write_correction_ticket(fdir: Path, review_path: Path) -> Path:
+    """Ticket de correction groupé : un critère par défaut bloquant de la revue finale."""
+    tickets = load_tickets(fdir)
+    num = f"{max((int(t.num) for t in tickets), default=0) + 1:02d}"
+    defects = parse_review(review_path).blocking
+    criteria = "\n".join(
+        f"{i}. {f'[{d.section}] ' if d.section else ''}{d.text}" for i, d in enumerate(defects, 1)
+    )
+    text = (
+        f"# {num}: correction de la revue finale\n\n"
+        "Status: ready\nBlocked by: None\nSecurity boundary: no\n\n"
+        "## Ce que livre ce ticket\n"
+        f"Corrige les défauts bloquants de `{review_path.name}`, écrit par advance.\n\n"
+        f"## Critères\n{criteria}\n"
+    )
+    path = fdir / "tickets" / f"{num}-correction-revue-finale.md"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _synthesis(project: Path, feature: str, state: FeatureState) -> str:
+    """Bloc de 5 lignes : livré, décisions, dette, revues finales, temps."""
+    done = sorted(num for num, rec in state.tickets.items() if rec.progress.phase == "done")
+    reviews = sorted(reviews_dir(project, feature).glob("final-*.md"))
+    blocking = 0
+    for review in reviews:
+        try:
+            blocking += len(parse_review(review).blocking)
+        except ReviewFormatError:
+            continue
+    minutes = journal.feature_minutes(project, feature)
+    debt = gitops.shortcut_markers(project)
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    return (
+        f"### Synthèse : {feature} ({stamp})\n"
+        f"- Livré : {len(done)} tickets ({', '.join(done)})\n"
+        f"- Décisions : {journal.feature_notes(project, feature)} notes au journal\n"
+        f"- Dette : {debt} marqueurs `shortcut:` dans le dépôt\n"
+        f"- Revues finales : {len(reviews)} passages, {blocking} défauts bloquants\n"
+        f"- Temps : {'inconnu' if minutes is None else f'{minutes} min'} depuis la première "
+        "ligne de la fonctionnalité au journal\n"
+    )
 
 
 def _read_review(
@@ -220,6 +350,13 @@ def _read_review(
         review = parse_review(path)
     except ReviewFormatError as exc:
         return Verdict(False, [str(exc)]), GuardPassed()
+    journal.append(
+        project,
+        f"{feature}/{ticket}",
+        progress.phase,
+        f"revue {_rel(project, path)} lue",
+        review.status,
+    )
     return Verdict(True), ReviewRead(kind, review.status, review.targets_tests)
 
 

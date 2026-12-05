@@ -11,6 +11,7 @@ How a front-end ticket is built and judged in the factory. The factory standards
 
 - React with TypeScript `strict`, built by Vite into static files served by the project's own service, on the same origin as its API: no CORS, no server rendering.
 - shadcn/ui components copied into the repository (Radix UI + Tailwind). A component taken from elsewhere is reviewed as our own code.
+- For a content "moment" (device mockup, social card, rich card), copy a component from opensourceui.in (MIT, React + Tailwind v4, https://github.com/bidyut10/opensourceui). It is not a shadcn registry and has no dark mode: keep shadcn/ui for controls (buttons, forms, dialogs, menus), whose Radix primitives handle keyboard, focus and ARIA.
 - Motion for animation. Vitest and Testing Library for tests. No state library until a real need is shown: React state and one data-fetching hook first.
 - Every new dependency is pinned in the lockfile and named in the feature architecture (F-009).
 
@@ -19,9 +20,8 @@ How a front-end ticket is built and judged in the factory. The factory standards
 - Test through the seam named by the architecture, usually the whole app rendered with a fake HTTP client and fake adapters (identity, time). Never assert on component state, hooks or class names.
 - Query as a user does: `getByRole`, `getByLabelText`, `getByText`. Act with `userEvent`, not `fireEvent`. A test that needs `getByTestId` points to an accessibility gap: fix the markup first.
 - Fake time (`vi.useFakeTimers`) for polling and debouncing; set `document.visibilityState` and `matchMedia` (`prefers-reduced-motion`) explicitly.
-- A red test fails on an assertion (F-015): `expect(...)` failing, never a thrown setup error or a missing module. Create the skeleton component first so the import works.
-- The guard runs Vitest when a `package.json` declares it, and reads its JSON report. A red test must fail on an `expect` (AssertionError), on `Error: not implemented` from a skeleton, or on a Testing Library query that finds nothing. A new test green at once carries its reason in the test metadata: `it("…", ({ task }) => { task.meta.factory_green_ok = "reason"; … })`.
-- A TypeScript skeleton holds only imports, types, one-line function signatures whose body is `throw new Error("not implemented")`, and empty error classes. Keep test titles literal strings: a dynamic title is always seen as a new test.
+- The guard runs Vitest when a `package.json` declares it, and reads its JSON report. Each criterion of the ticket needs a failing test whose title cites it (`critère 3`).
+- Keep test titles literal strings: a dynamic title is always seen as a new test.
 - Prove the path the test names (F-016): remove the guard, the `aria-*` attribute or the request it checks, see red, restore.
 
 ## Security

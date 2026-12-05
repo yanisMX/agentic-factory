@@ -1,0 +1,60 @@
+name: Deploy
+
+# Seule voie vers la production : après une CI verte sur un push de main de CE dépôt, déploie
+# ce commit précis. Une PR, venue d'un fork ou non, ne déclenche jamais de déploiement.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# Le jeton éphémère du job ne sert qu'à laisser le serveur lire le dépôt.
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Aucune action tierce : rien d'autre que git, jq et ssh ne tourne à côté des secrets.
+      - name: Déployer le commit vérifié par la CI
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+          REPO_TOKEN: ${{ github.token }}
+          SECRETS: ${{ toJSON(secrets) }}
+          VARS: ${{ toJSON(vars) }}
+        run: |
+          # Les noms du .env viennent du .env.example du commit déployé ; les secrets de
+          # déploiement (DEPLOY_*) n'en font jamais partie.
+          auth="$(printf 'x-access-token:%s' "$REPO_TOKEN" | base64 -w0)"
+          git init -q site && cd site
+          git -c http.extraheader="AUTHORIZATION: basic $auth" \
+            fetch -q --depth 1 "https://github.com/$REPO.git" "$SHA"
+          names="$(git show FETCH_HEAD:.env.example | sed -n 's/^\([A-Z][A-Z0-9_]*\)=.*/\1/p' | grep -v '^DEPLOY_' || true)"
+          cd ..
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            printf '%s\n' "$REPO_TOKEN"
+            for name in $names; do
+              value="$(jq -r --arg n "$name" '.[$n] // empty' <<<"$SECRETS")"
+              [ -n "$value" ] || value="$(jq -r --arg n "$name" '.[$n] // empty' <<<"$VARS")"
+              if [ -n "$value" ]; then printf '%s=%s\n' "$name" "$value"; fi
+            done
+          } | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+                -o BatchMode=yes "$HOST" "$SHA"

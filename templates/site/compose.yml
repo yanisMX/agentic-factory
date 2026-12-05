@@ -1,0 +1,23 @@
+# Projet Compose du site, au nom fixe : un clone ailleurs garde les mêmes volumes.
+# Pas de port publié : le Caddy partagé du serveur joint le site par le réseau externe `web`,
+# interne. Le réseau default garde la sortie vers Internet ; retire-le si le site n'en a pas besoin.
+name: {{name}}
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - data:/data
+    networks:
+      web:
+        aliases: [{{name}}]
+      default:
+
+networks:
+  web:
+    external: true
+
+volumes:
+  data:

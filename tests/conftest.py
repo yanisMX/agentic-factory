@@ -41,6 +41,15 @@ def write_ticket(feature_dir: Path, t: T) -> None:
 ProjectFactory = Callable[..., Path]
 
 
+@pytest.fixture(autouse=True)
+def _no_real_vault(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Aucun test n'écrit dans le coffre Obsidian réel de l'utilisateur (ticket v2-13)."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path_factory.mktemp("config")))
+    monkeypatch.delenv("FACTORY_VAULT", raising=False)
+
+
 @pytest.fixture
 def make_project(tmp_path: Path) -> ProjectFactory:
     def _make(*tickets: T, feature: str = "demo") -> Path:

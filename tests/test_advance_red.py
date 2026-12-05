@@ -97,36 +97,15 @@ def test_aucun_nouveau_test_refuse(project: Path, fake_factory: Path) -> None:
     assert "aucun" in refusal(project, fake_factory)
 
 
-def test_nouveau_test_vert_sans_marqueur_refuse(project: Path, fake_factory: Path) -> None:
-    honest(project)
-    write(project, "tests/test_vert.py", "def test_deja_vert():\n    assert True\n")
-    assert "test_deja_vert" in refusal(project, fake_factory)
-
-
-def test_nouveau_test_vert_avec_marqueur_justifie_accepte(
-    project: Path, fake_factory: Path
-) -> None:
+def test_nouveau_test_vert_accepte_sans_marqueur(project: Path, fake_factory: Path) -> None:
     honest(project)
     write(
         project,
         "tests/test_vert.py",
-        "import pytest\n\n\n@pytest.mark.factory_green_ok(reason='caractérisation')\n"
         "def test_deja_vert():\n    assert True\n",
     )
     result = advance(project, "demo", "01", factory_root=fake_factory)
     assert result.ok, result.reasons
-
-
-def test_nouveau_test_en_erreur_d_import_refuse(project: Path, fake_factory: Path) -> None:
-    honest(project)
-    write(project, "tests/test_import.py", "from app.absent import x\n")
-    assert "tests/test_import.py" in refusal(project, fake_factory)
-
-
-def test_nouveau_test_en_erreur_de_syntaxe_refuse(project: Path, fake_factory: Path) -> None:
-    honest(project)
-    write(project, "tests/test_syntaxe.py", "def test_x(:\n    pass\n")
-    assert "tests/test_syntaxe.py" in refusal(project, fake_factory)
 
 
 def test_ancien_test_casse_refuse(project: Path, fake_factory: Path) -> None:
@@ -138,28 +117,6 @@ def test_ancien_test_casse_refuse(project: Path, fake_factory: Path) -> None:
         "    if request.node.name == 'test_add':\n        raise RuntimeError('cassé')\n",
     )
     assert "test_add" in refusal(project, fake_factory)
-
-
-def test_implementation_dans_un_squelette_refusee(project: Path, fake_factory: Path) -> None:
-    write(project, "app/nouveau.py", "def mul(a: int, b: int) -> int:\n    return a * b\n")
-    write(project, "tests/test_nouveau.py", HONEST_TEST)
-    assert "mul" in refusal(project, fake_factory)
-
-
-def test_champ_de_modele_dans_un_squelette_refuse(project: Path, fake_factory: Path) -> None:
-    honest(project)
-    write(
-        project,
-        "app/nouveau.py",
-        HONEST_SKELETON + "\n\nclass Carte:\n    titre: str = ''\n",
-    )
-    assert "Carte" in refusal(project, fake_factory)
-
-
-def test_fichier_hors_tests_et_squelettes_refuse(project: Path, fake_factory: Path) -> None:
-    honest(project)
-    write(project, "README.md", "modifié\n")
-    assert "README.md" in refusal(project, fake_factory)
 
 
 def test_ancien_test_supprime_refuse(project: Path, fake_factory: Path) -> None:

@@ -1,0 +1,5 @@
+# Caddy partagé. Les certificats HTTPS vivent dans le volume caddy_data.
+# Caddy obtient et renouvelle seul les certificats, sans compte nominatif.
+
+# Un fichier par site, écrit seulement par son point d'entrée (site-deploy).
+import /etc/caddy/sites/*.caddy

@@ -1,0 +1,29 @@
+# Caddy partagé : seul détenteur des ports 80 et 443 du serveur.
+# Chaque site rejoint le réseau externe et interne `web` ; Caddy charge un fichier par site.
+name: socle
+
+services:
+  caddy:
+    image: caddy:2
+    container_name: socle-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITES_DOMAIN: ${SITES_DOMAIN}
+    volumes:
+      - /home/deploy/socle/caddy:/etc/caddy
+      - caddy_data:/data
+      - caddy_config:/config
+    # web (interne) pour joindre les sites ; default pour les ports et les certificats.
+    networks: [web, default]
+
+networks:
+  web:
+    external: true
+
+volumes:
+  caddy_data:
+  caddy_config:

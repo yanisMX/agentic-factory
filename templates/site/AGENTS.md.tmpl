@@ -1,0 +1,39 @@
+# {{name}} : consignes des agents
+
+Ce projet est construit par l'agentic factory. Ces consignes valent pour tout outil et tout modèle. La CLI `factory`, le journal et le verrou forment le contrat commun.
+
+## Reprendre le travail
+
+1. Prends le verrou : `factory claim --tool <outil> --model <modèle>`. S'il est tenu par un autre orchestrateur, arrête-toi. Après 30 minutes sans activité, il expire.
+2. Lance `factory next <fonctionnalité>`. Il affiche le verrou, tout `docs/journal.md`, puis l'étape suivante. Lis le journal en entier avant d'agir.
+3. Fais l'étape affichée : le rôle nommé (développeur, relecteur…), la phase et les fichiers à lire. Ne choisis jamais toi-même le ticket ni la phase.
+4. Lance la commande `factory advance` affichée. Elle juge le passage, le commite et écrit sa ligne au journal. Un refus donne ses raisons : refais l'étape.
+5. Note chaque décision prise sans l'utilisateur : `factory log "<décision>"`. Ne modifie jamais une ligne existante du journal.
+
+## Mémoire
+
+`factory vault path` donne le coffre Obsidian de l'usine. S'il existe, lis avant d'agir `Leçons.md` et la note du projet dans `Projets/`. Écris une leçon utile à d'autres projets dans `Leçons.md`, une ligne avec sa source. L'état du travail reste dans `docs/journal.md`.
+
+## Chemin d'un site
+
+1. Spec avec `Interface: web` et une section « Direction visuelle » de 5 lignes : produit, caractère, univers, moment fort, signature.
+2. Maquette : `factory next` demande la phase `mockup`. Pages React avec shadcn/ui et des données fictives, sans backend.
+3. Captures : `factory shots` écrit une capture mobile et une capture bureau de chaque page de `web/pages.txt` dans `shots/`.
+4. 1ʳᵉ validation de l'utilisateur, en une fois : spec, maquette et tickets (3 au plus). Spec en `approved`, tickets en `ready`.
+5. Tickets : tests rouges, puis code. Chaque critère a un test rouge qui le cite (`critère N`).
+6. Revue finale en trois sections : code et sécurité, interface, accessibilité WCAG AA. Un défaut bloquant crée un ticket de correction ; un 2ᵉ arrête tout.
+7. 2ᵉ validation de l'utilisateur : la mise en production. Le 1er push crée le dépôt privé (`factory site setup`) ; ensuite, une CI verte sur `main` déploie. Quand le workflow Deploy est vert, `factory deployed <fonctionnalité>` le note au journal ; `factory stats` mesure alors le temps du « oui » au déploiement. Ensuite, `factory publish <fonctionnalité>` passe le dépôt en public si la spec dit `Visibility: public` et que gitleaks ne trouve aucun secret.
+
+## Pile
+
+- API : FastAPI et SQLite, dans `src/{{package}}/`. Tests pytest dans `tests/`.
+- Front : React, Vite, TypeScript, shadcn/ui, Tailwind et Motion, dans `web/`. Tests Vitest et Testing Library.
+- Même origine : FastAPI sert le front construit (`web/dist`). `make dev` lance l'API et le front en local.
+- `make check` est la seule porte : lint, types, secrets, pytest et Vitest.
+
+## Interdits
+
+- Pas de commit à la main pendant un passage : seul `factory advance` commite.
+- Pas de modification de `state.json`, d'une ligne `Status:` de ticket, ni des tests d'un commit rouge.
+- Pas de secret dans le dépôt : il peut devenir public.
+- Pas de déploiement à la main : la production change seulement par le pipeline.

@@ -6,11 +6,11 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from factory import snapshot
+from factory import journal, mockup, snapshot
 from factory.gitops import git_dir, latest_red
 from factory.machine import ARCHITECT, ARCHITECT_KINDS, FEATURE_AGENTS, agent_for
 from factory.state import effective_feature_phase, load_state
-from factory.tickets import load_tickets
+from factory.tickets import Ticket, load_tickets
 
 _IN_FLIGHT = ("tests-fix", "code", "review", "security-review")
 
@@ -40,6 +40,10 @@ def next_step(project: Path, feature: str, factory_root: Path | None = None) -> 
         return Stop(f"fonctionnalité introuvable : {fdir}")
     tickets = load_tickets(fdir)
     state = load_state(fdir, tickets)
+    if mockup.is_site(fdir):
+        gate = _mockup_gate(project, fdir, feature, state.mockup_done, tickets, factory_root)
+        if gate is not None:
+            return gate
     phases = {num: rec.progress.phase for num, rec in state.tickets.items()}
 
     blocked = [num for num, phase in phases.items() if phase == "blocked"]
@@ -78,7 +82,53 @@ def next_step(project: Path, feature: str, factory_root: Path | None = None) -> 
         then=f"factory advance {feature} {chosen}",
     )
     _write_current(project, feature, step)
+    journal.append(
+        project, f"{feature}/{step.ticket}", step.phase, f"next : lancer {step.agent}", "en cours"
+    )
     snapshot.take(project, feature, chosen, agent, factory_root or snapshot.DEFAULT_FACTORY_ROOT)
+    return step
+
+
+def _mockup_gate(
+    project: Path,
+    fdir: Path,
+    feature: str,
+    done: bool,
+    tickets: list[Ticket],
+    factory_root: Path | None,
+) -> Step | Stop | None:
+    """Direction visuelle, puis maquette, puis validation : avant tout ticket d'un site."""
+    problem = mockup.direction_problem(fdir)
+    if problem is not None:
+        return Stop(problem)
+    if done:
+        waiting = mockup.validation_problem(fdir, tickets)
+        if waiting is not None:
+            return Stop(waiting)
+        if not journal.has_validation(project, feature):
+            # Le « oui » de l'utilisateur : début de la mesure jusqu'au déploiement (ticket 15).
+            journal.append(
+                project, f"{feature}/{mockup.MOCKUP}", "ready",
+                f"{journal.VALIDATION}spec, maquette et tickets", "ouverts",
+            )  # fmt: skip
+        return None
+    names = ("spec.md", "design.md")
+    step = Step(
+        agent=mockup.DEVELOPER,
+        ticket=mockup.MOCKUP,
+        phase=mockup.MOCKUP,
+        read=[str((fdir / n).relative_to(project)) for n in names if (fdir / n).exists()],
+        red_commit=None,
+        then=f"factory advance {feature} {mockup.MOCKUP}",
+    )
+    _write_current(project, feature, step)
+    journal.append(
+        project, f"{feature}/{mockup.MOCKUP}", mockup.MOCKUP, "next : maquette", "en cours"
+    )
+    snapshot.take(
+        project, feature, mockup.MOCKUP, mockup.DEVELOPER,
+        factory_root or snapshot.DEFAULT_FACTORY_ROOT,
+    )  # fmt: skip
     return step
 
 
@@ -87,6 +137,8 @@ def _feature_step(
 ) -> Step | Stop:
     if phase == "done":
         return Stop("fonctionnalité terminée : merge et push restent à valider par l'utilisateur")
+    if phase == "blocked":
+        return Stop("2e revue finale bloquante : décision humaine requise")
     if phase == "needs-ticket":
         return Stop(
             "défaut bloquant en sécurité finale ou échec d'acceptation : "
@@ -105,6 +157,9 @@ def _feature_step(
         then=f"factory advance {feature} final",
     )
     _write_current(project, feature, step)
+    journal.append(
+        project, f"{feature}/{step.ticket}", step.phase, f"next : lancer {step.agent}", "en cours"
+    )
     snapshot.take(project, feature, "final", agent, factory_root or snapshot.DEFAULT_FACTORY_ROOT)
     return step
 

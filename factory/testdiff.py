@@ -28,8 +28,6 @@ class TestRunError(Exception):
 class Outcome:
     outcome: str
     exc_type: str | None = None
-    green_ok: bool = False
-    green_ok_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -40,7 +38,6 @@ class TestDelta:
     unchanged: set[str] = field(default_factory=set)
     removed: set[str] = field(default_factory=set)
     results: dict[str, Outcome] = field(default_factory=dict)
-    unjustified_markers: list[str] = field(default_factory=list)
     touched_files: set[str] = field(default_factory=set)  # fichiers de tests modifiés
 
 
@@ -105,19 +102,12 @@ def classify_tests(
 
     raw = _run_pytest(project, pytest_cmd)
     touched = {p for p in current_files if base_src.get(p) != current_src[p]}
-    markers: dict[str, dict[str, object]] = raw.get("markers", {})
     delta = TestDelta(touched_files=touched)
     for nodeid, entry in raw.get("results", {}).items():
-        mark = markers.get(nodeid)
-        reason = mark.get("reason") if mark else None
         delta.results[nodeid] = Outcome(
             outcome=str(entry.get("outcome")),
             exc_type=_str_or_none(entry.get("exc_type")),
-            green_ok=mark is not None,
-            green_ok_reason=reason if isinstance(reason, str) else None,
         )
-        if mark is not None and not reason:
-            delta.unjustified_markers.append(nodeid)
         if _is_new_or_changed(nodeid, base_src, current_src, base_fns, current_fns):
             delta.new_or_changed.add(nodeid)
         else:
@@ -131,7 +121,6 @@ def classify_tests(
             if now is None or qual not in now:
                 delta.removed.add(f"{path}::{qual}")
     _add_vitest(project, base_ref, delta, vitest_cmd)
-    delta.unjustified_markers.sort()
     return delta
 
 
@@ -155,14 +144,7 @@ def _add_vitest(
         except vitest.VitestRunError as exc:
             raise TestRunError(str(exc)) from exc
         for nodeid, result in results.items():
-            delta.results[nodeid] = Outcome(
-                outcome=result.outcome,
-                exc_type=result.exc_type,
-                green_ok=result.green_ok,
-                green_ok_reason=result.green_ok_reason,
-            )
-            if result.green_ok and not result.green_ok_reason:
-                delta.unjustified_markers.append(nodeid)
+            delta.results[nodeid] = Outcome(outcome=result.outcome, exc_type=result.exc_type)
             if "::" not in nodeid:
                 changed = base_src.get(nodeid) != current_src.get(nodeid)
             else:
@@ -206,12 +188,20 @@ def _run_pytest(
         report = Path(tmp) / "report.json"
         env = {REPORT_ENV: str(report), "PYTHONPATH": str(DEFAULT_FACTORY_ROOT)}
         cmd = [*pytest_cmd, "-p", "factory.pytest_plugin", "-q", "-p", "no:cacheprovider"]
+        if has_xdist(project, pytest_cmd):
+            cmd += ["-n", "auto"]
         result = runner.run(project, *cmd, "--continue-on-collection-errors", env=env)
         if not report.exists():
             tail = " | ".join(result.output.strip().splitlines()[-5:])
             raise TestRunError(f"pytest n'a pas produit de rapport : {tail}")
         data: dict[str, dict[str, dict[str, object]]] = json.loads(report.read_text())
         return data
+
+
+def has_xdist(project: Path, pytest_cmd: Sequence[str]) -> bool:
+    """pytest-xdist est installé et actif pour la commande pytest du projet (v2, ticket 03)."""
+    result = runner.run(project, *pytest_cmd, "-VV")
+    return "xdist/plugin.py" in result.output.replace("\\", "/")
 
 
 def _str_or_none(value: object) -> str | None:

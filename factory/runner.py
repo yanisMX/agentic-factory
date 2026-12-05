@@ -14,6 +14,7 @@ from pathlib import Path
 class RunResult:
     returncode: int
     output: str
+    stdout: str = ""
 
 
 # La machine a peu de disque : pytest efface ses dossiers temporaires à la fin
@@ -29,12 +30,41 @@ def _sober_env(env: Mapping[str, str] | None) -> dict[str, str]:
     return full
 
 
-def run(project: Path, *cmd: str, env: Mapping[str, str] | None = None) -> RunResult:
+def run(
+    project: Path, *cmd: str, env: Mapping[str, str] | None = None, stdin: str | None = None
+) -> RunResult:
     full_env = _sober_env(env)
     result = subprocess.run(
-        list(cmd), cwd=project, env=full_env, capture_output=True, text=True, check=False
+        list(cmd),
+        cwd=project,
+        env=full_env,
+        input=stdin,
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    return RunResult(result.returncode, result.stdout + result.stderr)
+    return RunResult(result.returncode, result.stdout + result.stderr, result.stdout)
+
+
+def start(project: Path, *cmd: str) -> subprocess.Popen[bytes]:
+    """Lance un processus en arrière-plan (serveur de prévisualisation), sortie ignorée."""
+    return subprocess.Popen(
+        list(cmd),
+        cwd=project,
+        env=_sober_env(None),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def stop(process: subprocess.Popen[bytes]) -> None:
+    """Arrête un processus lancé par start ; tué s'il ignore l'arrêt poli."""
+    process.terminate()
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
 
 
 def pytest_command(project: Path) -> tuple[str, ...]:
