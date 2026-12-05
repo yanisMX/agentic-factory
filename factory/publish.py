@@ -14,9 +14,13 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from factory import gitops, journal, runner
+from factory import gitops, journal, runner, vault
 
 _REPO = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]*/([a-z][a-z0-9-]{0,40})$")
+_HOST = re.compile(r"^[A-Za-z0-9_.-]+@[A-Za-z0-9.:-]+$")
+# Serveur par défaut des sites : l'hôte dans config.toml, ses clés publiques à côté.
+_SERVER_KEY = "server"
+_SERVER_KNOWN_HOSTS = "server_known_hosts"
 
 
 class PublishError(Exception):
@@ -101,15 +105,47 @@ def publish(project: Path, feature: str) -> str:
     return "dépôt passé en public : scan gitleaks vert sur tout l'historique"
 
 
+def save_server(host: str, known_hosts: Path) -> Path:
+    """Enregistre le serveur par défaut des sites : hôte et copie de ses clés publiques."""
+    if not _HOST.match(host):
+        raise PublishError(f"hôte « {host} » invalide : deploy@<serveur>")
+    if not known_hosts.is_file():
+        raise PublishError(f"{known_hosts} introuvable (sortie de ssh-keyscan <serveur>)")
+    copy = vault.config_dir() / _SERVER_KNOWN_HOSTS
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    copy.write_text(known_hosts.read_text(encoding="utf-8"), encoding="utf-8")
+    vault.set_config(_SERVER_KEY, host)
+    return copy
+
+
+def _server(host: str | None, known_hosts: Path | None) -> tuple[str, Path]:
+    """L'hôte et les clés donnés, sinon ceux du serveur enregistré."""
+    saved = vault.config_value(_SERVER_KEY)
+    host = host or saved
+    if known_hosts is None and saved:
+        known_hosts = vault.config_dir() / _SERVER_KNOWN_HOSTS
+    if host is None or known_hosts is None:
+        raise PublishError(
+            "aucun serveur : passe --host et --known-hosts, ou enregistre-le une fois avec "
+            "factory site server --host deploy@<serveur> --known-hosts <fichier>"
+        )
+    return host, known_hosts
+
+
 def setup(
-    project: Path, repo: str, host: str, known_hosts: Path, keep_key: Path | None = None
+    project: Path,
+    repo: str,
+    host: str | None = None,
+    known_hosts: Path | None = None,
+    keep_key: Path | None = None,
 ) -> Setup:
     """Crée le dépôt privé, sa clé de déploiement et ses secrets ; rend le bloc de sites.yml."""
     match = _REPO.match(repo)
     if match is None:
         raise PublishError(f"dépôt « {repo} » invalide : propriétaire/nom-du-site (minuscules)")
     name = match.group(1)
-    if not re.match(r"^[A-Za-z0-9_.-]+@[A-Za-z0-9.:-]+$", host):
+    host, known_hosts = _server(host, known_hosts)
+    if not _HOST.match(host):
         raise PublishError(f"hôte « {host} » invalide : deploy@<serveur>")
     if keep_key is not None and keep_key.resolve().is_relative_to(project.resolve()):
         raise PublishError("--keep-key doit pointer hors du projet : une clé ne se commite jamais")

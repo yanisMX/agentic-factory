@@ -61,8 +61,14 @@ def build_parser() -> argparse.ArgumentParser:
     ssub = sit.add_subparsers(dest="site_command", required=True)
     sset = ssub.add_parser("setup", help="dépôt privé, clé de déploiement et secrets")
     sset.add_argument("repo", help="propriétaire/nom-du-site")
-    sset.add_argument("--host", required=True, help="deploy@<serveur>")
-    sset.add_argument("--known-hosts", type=Path, required=True, help="sortie de ssh-keyscan")
+    ssrv = ssub.add_parser("server", help="serveur par défaut des sites, enregistré une fois")
+    ssrv.add_argument("--host", required=True, help="deploy@<serveur>")
+    ssrv.add_argument("--known-hosts", type=Path, required=True, help="sortie de ssh-keyscan")
+    ssrv.add_argument("--project", type=Path, default=Path.cwd())
+    sset.add_argument("--host", help="deploy@<serveur> (défaut : factory site server)")
+    sset.add_argument(
+        "--known-hosts", type=Path, help="sortie de ssh-keyscan (défaut : factory site server)"
+    )
     sset.add_argument("--keep-key", type=Path, help="copie de la clé privée, hors du projet")
     sset.add_argument("--project", type=Path, default=Path.cwd())
     les = sub.add_parser("lesson", help="écrire au coffre une leçon pour l'usine")
@@ -346,6 +352,14 @@ def _run(args: argparse.Namespace) -> int:
         except publish.PublishError as exc:
             print(f"Refusé : {exc}", file=sys.stderr)
             return 1
+        return 0
+    if args.command == "site" and args.site_command == "server":
+        try:
+            saved = publish.save_server(args.host, args.known_hosts)
+        except publish.PublishError as exc:
+            print(f"Refusé : {exc}", file=sys.stderr)
+            return 1
+        print(f"OK : serveur par défaut {args.host}, clés copiées dans {saved}.")
         return 0
     if args.command == "site":
         try:
