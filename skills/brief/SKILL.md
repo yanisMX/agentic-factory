@@ -13,7 +13,7 @@ The user hands you a **contract**: what they already know about the project. Clo
 
 ### 1. Read the contract
 
-Sort what the user gave into the fields of [CONTRACT.md](CONTRACT.md); free text is fine. With no contract, every field is open: go straight to step 2, in the order of « Starting from nothing » in CONTRACT.md, so the user builds the whole contract by clicking. Give each field a status:
+Sort what the user gave into the fields of [CONTRACT.md](CONTRACT.md); free text is fine. **Objectif is the one field the user writes**, in their own words: when it is missing, ask for it in one plain message, then wait. Every other field is a QCM built from that goal. With no contract, every field is open: follow « Starting from nothing » in CONTRACT.md. Give each field a status:
 
 - **given**: in the contract;
 - **inferable**: you can settle it from the contract, the codebase or the factory's defaults (CONTRACT.md names them). Settle it now and note the choice;
