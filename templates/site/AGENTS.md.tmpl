@@ -9,6 +9,7 @@ Ce projet est construit par l'agentic factory. Ces consignes valent pour tout ou
 3. Fais l'étape affichée : le rôle nommé (développeur, relecteur…), la phase et les fichiers à lire. Ne choisis jamais toi-même le ticket ni la phase.
 4. Lance la commande `factory advance` affichée. Elle juge le passage, le commite et écrit sa ligne au journal. Un refus donne ses raisons : refais l'étape.
 5. Note chaque décision prise sans l'utilisateur : `factory log "<décision>"`. Ne modifie jamais une ligne existante du journal.
+6. Hors d'un passage aussi (retouche à la main, passe de design, autre session), note au journal ce que tu as changé, avant de rendre la main : `factory log "<quoi, où, ce que le prochain agent doit savoir>"`, avec `--feature` et `--ticket` si un ticket est touché. Sans cette ligne, le prochain agent ignore ce travail.
 
 ## Mémoire
 
@@ -22,7 +23,7 @@ Ce projet est construit par l'agentic factory. Ces consignes valent pour tout ou
 4. 1ʳᵉ validation de l'utilisateur, en une fois : spec, maquette et tickets (3 au plus). Spec en `approved`, tickets en `ready`.
 5. Tickets : tests rouges, puis code. Chaque critère a un test rouge qui le cite (`critère N`).
 6. Revue finale en trois sections : code et sécurité, interface, accessibilité WCAG AA. Un défaut bloquant crée un ticket de correction ; un 2ᵉ arrête tout.
-7. 2ᵉ validation de l'utilisateur : la mise en production. Le 1er push crée le dépôt privé (`factory site setup`) ; ensuite, une CI verte sur `main` déploie. Quand le workflow Deploy est vert, `factory deployed <fonctionnalité>` le note au journal ; `factory stats` mesure alors le temps du « oui » au déploiement. Ensuite, `factory publish <fonctionnalité>` passe le dépôt en public si la spec dit `Visibility: public` et que gitleaks ne trouve aucun secret.
+7. 2ᵉ validation de l'utilisateur : la mise en production. Le 1er push crée le dépôt privé (`factory site setup`, qui prend le serveur enregistré une fois par `factory site server` : ne redemande pas le serveur ; il inscrit aussi le site dans `sites.yml` du socle et pousse) ; ensuite, une CI verte sur `main` déploie. Quand le workflow Deploy est vert, `factory deployed <fonctionnalité>` le note au journal ; `factory stats` mesure alors le temps du « oui » au déploiement. Ensuite, `factory publish <fonctionnalité>` passe le dépôt en public si la spec dit `Visibility: public` et que gitleaks ne trouve aucun secret.
 
 ## Pile
 

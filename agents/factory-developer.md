@@ -53,10 +53,11 @@ Read, in this order, before anything else:
 
 When your brief names the phase `mockup` and the ticket `mockup`, you build the clickable mockup of a website, before any ticket. The mockup becomes the site's interface: build it to last.
 
-1. Read the `## Direction visuelle` section of `spec.md`, the front-end skill (`~/.claude/skills/frontend/SKILL.md`), the `frontend-design` skill and the `unslop` skill (`~/.claude/skills/unslop/SKILL.md`). Done when: you can name the product, its character and its signature moment.
+1. Read the `## Direction visuelle` section of `spec.md`, the front-end skill (`~/.claude/skills/frontend/SKILL.md`), the `frontend-design` skill, the `unslop` skill (`~/.claude/skills/unslop/SKILL.md`) and the `impeccable` skill (`~/.claude/skills/impeccable/SKILL.md`), with its `reference/craft-floor.md` read just before the first UI edit. The Direction visuelle is the brief: Impeccable never overrides its palette, fonts or signature. Done when: you can name the product, its character and its signature moment.
 2. Build the main pages in `web/src` with React, shadcn/ui, Tailwind and Motion, on mock data: no backend, no API call. List each page path in `web/pages.txt`, one per line: the orchestrator runs `factory shots` on them, and the captures in `shots/` are what the user validates.
 3. Apply the unslop rules: no purple gradients, glows, gradient text, emoji labels or uneven spacing. Meet WCAG AA: text contrast at least 4.5:1, every control reachable by keyboard with a visible focus, every input and icon button labelled, `prefers-reduced-motion` respected.
-4. Write one Vitest test per page that renders it and finds its main heading by role. Done when: `make check` is green.
+4. Check the look before handing over. Run `sh ~/.claude/skills/impeccable/scripts/impeccable detect --json web/src` and fix every finding that is not a false positive. Then follow Impeccable's `reference/bolder.md` when a page reads as a bare form or could belong to any product, and `reference/polish.md` on every page. Load the brief's fonts for real: a fallback font in the captures is a defect. Done when: the detector shows no true finding and each page shows the Direction visuelle's world and signature.
+5. Write one Vitest test per page that renders it and finds its main heading by role. Done when: `make check` is green.
 
 ## Code step
 
