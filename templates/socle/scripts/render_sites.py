@@ -1,6 +1,6 @@
 """Lit sites.yml (format strict, sans dépendance) et produit les clés bridées ou l'environnement.
 
-Usage : python3 render_sites.py keys|env|entries < sites.yml
+Usage : python3 render_sites.py keys|env|entries|names < sites.yml
 - keys : authorized_keys de l'utilisateur deploy. La clé du socle ne lance que socle-apply ;
   la clé d'un site ne lance que `site-deploy <nom> <sous-domaine> <dépôt>`, fixés ici, jamais
   par elle.
@@ -8,6 +8,7 @@ Usage : python3 render_sites.py keys|env|entries < sites.yml
   `/home/deploy/bin/<entry>`, sans argument.
 - env : SITES_DOMAIN pour le Caddy partagé.
 - entries : les points d'entrée propres, un par ligne, que socle-apply amorce.
+- names : les noms des sites, un par ligne ; socle-apply retire du serveur les autres.
 Toute ligne inattendue, toute valeur mal formée ou en double est refusée : rien n'est écrit.
 """
 
@@ -114,12 +115,14 @@ def main() -> int:
         return 1
     if what == "keys":
         sys.stdout.write(keys(top, sites))
+    elif what == "names":
+        sys.stdout.write("".join(f"{s['name']}\n" for s in sites))
     elif what == "entries":
         sys.stdout.write("".join(f"{s['entry']}\n" for s in sites if "entry" in s))
     elif what == "env":
         sys.stdout.write(f"SITES_DOMAIN={top['domain']}\n")
     else:
-        print("usage : render_sites.py keys|env|entries < sites.yml", file=sys.stderr)
+        print("usage : render_sites.py keys|env|entries|names < sites.yml", file=sys.stderr)
         return 2
     return 0
 

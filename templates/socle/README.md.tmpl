@@ -27,6 +27,12 @@ Dépôt **privé**. Il porte tout ce qui change le serveur : `cloud-init.yml`, l
 3. `--keep-key` garde une copie de la clé privée pour l'étape 4. Supprime-la juste après.
 4. Vérifie la clé : `scripts/verify-site-key.sh deploy@<ip> <site>_key <site>`. Chaque tentative doit être refusée.
 
+## Retirer un site
+
+1. Retire son bloc de `sites.yml`, puis pousse sur `main`.
+2. Apply révoque sa clé, retire sa route Caddy, arrête ses conteneurs et archive son dossier sous `apps/.retired/`. Ses volumes restent : un retour du site les retrouve.
+3. Supprime ensuite son dépôt GitHub, si tu n'en veux plus.
+
 ## Nouveau serveur et migration
 
 Procédure rejouable, sans shell sur aucun serveur. L'ancien serveur tourne jusqu'à la bascule.
