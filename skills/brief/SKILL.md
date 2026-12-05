@@ -43,9 +43,13 @@ Done when: the user validates the recap.
 
 ### 4. Hand over
 
-Write the filled contract to `docs/features/<slug>/brief.md`. Run the to-spec skill on it: the brief stands in for the interview, so to-spec synthesises without asking. Then run the to-tickets skill: at most 3 tickets, left in `draft`. Continue with the factory-run skill, Site path, at the mockup step.
+A site is its own project, never a folder of the factory. In the **Dossier** of the recap (default `~/dev/<slug>`, which must be empty or absent):
 
-Done when: `brief.md`, `spec.md` (draft, with `Interface: web`, `Visibility:` and the 5-line `## Direction visuelle`) and the tickets (draft) are written.
+1. Lay the site: `factory init --site <slug> --project ~/dev/<slug>`, then in that folder `git init`, `uv sync`, `npm install --prefix web`, `make check`, and commit the starting point.
+2. Write the filled contract to `docs/features/<slug>/brief.md` there. Run the to-spec skill on it: the brief stands in for the interview, so to-spec synthesises without asking. Then the to-tickets skill: at most 3 tickets, left in `draft`. Commit `docs(<slug>): brief`.
+3. Tell the user to reopen Claude Code in the site's folder and run `/factory-run <slug>`: the factory's hooks find the project from the session's folder, so the mockup step starts there.
+
+Done when: the site's folder holds a green starting point, `brief.md`, `spec.md` (draft, with `Interface: web`, `Visibility:` and the 5-line `## Direction visuelle`) and the tickets (draft), all committed.
 
 ## Rules
 

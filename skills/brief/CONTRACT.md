@@ -13,6 +13,7 @@ Thème : <ambiance, références, couleurs>
 Contenu : <pages ou fonctions attendues>
 Données : <ce que le site garde : rien, formulaire, liste, comptes>
 Visibilité : public | private
+Dossier : <où naît le projet ; par défaut ~/dev/<site>>
 Contraintes : <langue, accessibilité, délai>
 Hors périmètre : <ce que le site ne fait pas>
 ```
@@ -29,6 +30,7 @@ Hors périmètre : <ce que le site ne fait pas>
 | Contenu | User Stories, `web/pages.txt`, ticket cut | one page | pages or features as a `multiSelect` |
 | Données | data model (SQLite), Profile | nothing stored | none / simple form / list managed by the owner |
 | Visibilité | `Visibility:` in the spec, `factory publish` | private | public after a gitleaks scan / private |
+| Dossier | `factory init --site --project`, the session to reopen | `~/dev/<site>` | asked only if the default exists already |
 | Contraintes | Implementation Decisions, Further Notes | French, WCAG AA | only when one constraint changes the plan |
 | Hors périmètre | Out of Scope | everything not in Contenu | the 2 or 3 tempting extras, kept out by default |
 
