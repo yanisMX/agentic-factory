@@ -16,7 +16,7 @@ For a website (`Interface: web` in `spec.md`), this is the default path. The con
 
 1. Take the lock: `factory claim --tool claude-code --model <your model>`. `factory next` then prints the lock holder and the whole `docs/journal.md`: read it before acting.
 2. New project: `factory init --site <name>` in an empty folder, then `git init`, `uv sync`, `npm install --prefix web`, `make check`, and commit the starting point (lock files included).
-3. Spec (to-spec skill): `Profile: light`, `Interface: web`, and a `## Direction visuelle` section of 5 lines from the `frontend-design` skill: product, character, world, signature moment, signature. Cut the idea into at most 3 tickets (to-tickets skill), left in `draft`. More than 3 means the idea is too big: cut the scope, not the tickets.
+3. Spec: when the user submits a project contract, run the brief skill first: its QCM rounds fill every component below, and to-spec synthesises the result. Spec (to-spec skill): `Profile: light`, `Interface: web`, and a `## Direction visuelle` section of 5 lines from the `frontend-design` skill: product, character, world, signature moment, signature. Cut the idea into at most 3 tickets (to-tickets skill), left in `draft`. More than 3 means the idea is too big: cut the scope, not the tickets.
 4. Mockup: `factory next` names `factory-developer` on phase `mockup`. Run it, then `factory advance <feature> mockup`. Run `factory shots` and give the user the paths under `shots/` and the command `make dev`.
 5. First of the two human validations: one yes on spec, mockup and tickets together. Then set the spec to `approved` and the tickets to `ready`, and commit `docs(<feature>): plan`.
 6. Build the tickets with the loop below. Never ask the user between tickets.
