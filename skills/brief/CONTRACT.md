@@ -1,0 +1,35 @@
+# Contrat de projet
+
+The template the user fills (any order, any field may be missing), then what each field feeds in the factory. Step 1 of the brief skill reads this file.
+
+## Template
+
+```
+Site : <nom court, en minuscules : il devient le sous-domaine>
+Objectif : <ce que le site permet, en une phrase>
+Public : <qui le visite, sur quel appareil>
+Critère de réussite : <ce qu'on observe quand c'est réussi>
+Thème : <ambiance, références, couleurs>
+Contenu : <pages ou fonctions attendues>
+Données : <ce que le site garde : rien, formulaire, liste, comptes>
+Visibilité : public | private
+Contraintes : <langue, accessibilité, délai>
+Hors périmètre : <ce que le site ne fait pas>
+```
+
+## What each field feeds
+
+| Field | Feeds | Default when inferable | Typical QCM when open |
+|---|---|---|---|
+| Site | slug, `factory init --site`, subdomain | the goal in one kebab-case word | 3 short names drawn from the goal |
+| Objectif | spec: Problem Statement, Solution | — | 3 readings of a vague goal, narrowest first |
+| Public | User Stories (actors), mobile or desktop first | mobile first | audience A / B / both |
+| Critère de réussite | Acceptance Criteria, `factory stats` follow-up | — | 3 observable versions of the criterion |
+| Thème | `## Direction visuelle` (product, character, world, signature moment, signature), frontend-design skill | — | 3 directions, each with a `preview`: palette, type pairing, one layout sketch |
+| Contenu | User Stories, `web/pages.txt`, ticket cut | one page | pages or features as a `multiSelect` |
+| Données | data model (SQLite), Profile | nothing stored | none / simple form / list managed by the owner |
+| Visibilité | `Visibility:` in the spec, `factory publish` | private | public after a gitleaks scan / private |
+| Contraintes | Implementation Decisions, Further Notes | French, WCAG AA | only when one constraint changes the plan |
+| Hors périmètre | Out of Scope | everything not in Contenu | the 2 or 3 tempting extras, kept out by default |
+
+Components the factory needs before the mockup, each with a source above: slug, `Profile: light`, `Interface: web`, `Visibility:`, Problem Statement, User Stories, Acceptance Criteria, `## Direction visuelle` (5 lines), `web/pages.txt`, data model, Out of Scope, at most 3 tickets.

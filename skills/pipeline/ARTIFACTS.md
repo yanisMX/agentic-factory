@@ -8,7 +8,7 @@ Single source of truth for where pipeline artifacts live, what shape they take, 
 
 | # | Phase | Owner | Output |
 |---|-------|-------|--------|
-| 1 | Spec | main session (grilling, to-spec) | `spec.md`, approved by the user |
+| 1 | Spec | main session (brief or grilling, then to-spec) | `spec.md`, approved by the user |
 | 2 | Architecture and tickets | `factory-architect`, then main session (to-tickets) | `architecture.md`, `tickets/` |
 | 3 | Design (only with a UI) | main session with a design skill | `design.md` or `skipped` |
 | 4 | Per ticket: red, green, reviews | `factory-developer` (tests step, then code step, resumed after the red commit), `factory-reviewer`, `factory-security-reviewer` | red and green commits, `reviews/` |

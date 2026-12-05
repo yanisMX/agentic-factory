@@ -1,0 +1,54 @@
+---
+name: brief
+description: Turns a project contract (site, goal, success criterion, theme…) into everything the factory needs to start a site, through multiple-choice rounds instead of open grilling. Use when the user submits a contract or brief for a new project, or asks for a QCM to start one.
+---
+
+<!-- Adapted from mattpocock/skills (MIT), grilling: open rounds replaced by a contract and multiple-choice rounds. -->
+
+# Brief
+
+The user hands you a **contract**: what they already know about the project. Close every gap in it with **QCM** rounds: each open decision becomes a multiple-choice question whose options you derive from the contract, your recommendation first. The user clicks; the thinking that turns a goal into options is yours.
+
+## Steps
+
+### 1. Read the contract
+
+Sort what the user gave into the fields of [CONTRACT.md](CONTRACT.md); free text is fine. If nothing came with the request, show the template once and continue from the answer. Give each field a status:
+
+- **given**: in the contract;
+- **inferable**: you can settle it from the contract, the codebase or the factory's defaults (CONTRACT.md names them). Settle it now and note the choice;
+- **open**: only the user can decide.
+
+Done when: every field of CONTRACT.md has a status, and every component it lists has a source field.
+
+### 2. QCM rounds
+
+Map the open fields as a design tree: the **frontier** is every open decision whose prerequisites are settled. Ask the whole frontier in one round with the AskUserQuestion tool:
+
+- at most 4 questions per call, 2 to 4 mutually exclusive options each; your recommendation first, its label ending in « (Recommandé) »;
+- options built from this contract (its goal, audience, theme), each description stating the consequence for the site;
+- for a visual decision, a `preview` per option: a small ASCII layout, or the palette and type pairing in words;
+- `multiSelect` only for lists that add up (pages, features);
+- each question stands alone: it names the site and the item it settles.
+
+Facts (stack, existing code, server, accounts) are yours to look up. An « Other » answer or a note reshapes the tree: recompute the frontier and ask the next round. Plan on 1 to 3 rounds. A fourth means the contract is too big for one feature: make the next round a QCM on which part to keep.
+
+Done when: no field of CONTRACT.md is open.
+
+### 3. Recap and one yes
+
+Show the filled contract as one table: field, value, source (contract, QCM, default). Then one AskUserQuestion: validate, or name the field to change. A change goes back through step 2 for that field only.
+
+Done when: the user validates the recap.
+
+### 4. Hand over
+
+Write the filled contract to `docs/features/<slug>/brief.md`. Run the to-spec skill on it: the brief stands in for the interview, so to-spec synthesises without asking. Then run the to-tickets skill: at most 3 tickets, left in `draft`. Continue with the factory-run skill, Site path, at the mockup step.
+
+Done when: `brief.md`, `spec.md` (draft, with `Interface: web`, `Visibility:` and the 5-line `## Direction visuelle`) and the tickets (draft) are written.
+
+## Rules
+
+- The success criterion becomes acceptance criteria checked from outside: a page, an action, a number. When the user's criterion has nothing to observe, the first round offers observable versions of it.
+- `Profile: light` is the target. Accounts, payments, third-party secrets or more than 3 tickets put it out of reach: offer, as a QCM, a cut of scope or the full profile.
+- Write questions, options and the recap in the user's language.
