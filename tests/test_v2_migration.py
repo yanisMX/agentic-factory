@@ -5,6 +5,7 @@ Le reste du ticket se vérifie sur le serveur, par la procédure du README du so
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -109,3 +110,22 @@ def test_critere_2_le_socle_ne_demande_aucun_e_mail(socle: Path) -> None:
     assert render(socle, "env", "email: a@example.com\n" + SITES).returncode != 0
     for rel in ("caddy/Caddyfile", "compose.yml", "sites.yml"):
         assert "mail" not in (socle / rel).read_text().lower(), rel
+
+
+def test_critere_2_verify_site_key_echoue_si_la_cle_n_atteint_pas_site_deploy(
+    tmp_path: Path, socle: Path
+) -> None:
+    # Empreinte inconnue, mauvaise adresse : ssh échoue avant le point d'entrée, et chaque
+    # « refus » ne prouverait rien. Le script doit le dire, et sortir en erreur.
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "ssh").write_text("#!/bin/sh\necho 'Host key verification failed.' >&2\nexit 255\n")
+    (fake / "ssh").chmod(0o755)
+    env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}"}
+    script = str(socle / "scripts" / "verify-site-key.sh")
+    result = subprocess.run(
+        ["bash", script, "deploy@srv", "cle", "demo", str(tmp_path / "known_hosts")],
+        capture_output=True, text=True, env=env, check=False,
+    )  # fmt: skip
+    assert result.returncode != 0
+    assert "n'atteint pas site-deploy" in result.stdout
