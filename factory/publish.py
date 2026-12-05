@@ -21,6 +21,7 @@ _HOST = re.compile(r"^[A-Za-z0-9_.-]+@[A-Za-z0-9.:-]+$")
 # Serveur par défaut des sites : l'hôte dans config.toml, ses clés publiques à côté.
 _SERVER_KEY = "server"
 _SERVER_KNOWN_HOSTS = "server_known_hosts"
+_SOCLE_KEY = "socle"  # dépôt git du socle : son sites.yml reçoit le bloc de chaque site
 
 
 class PublishError(Exception):
@@ -31,6 +32,8 @@ class PublishError(Exception):
 class Setup:
     repo: str
     sites_block: str
+    socle: str | None = None  # commit du socle qui inscrit le site
+    socle_error: str | None = None  # inscription tentée et refusée : le bloc reste à poser
 
 
 def record_deployment(project: Path, feature: str) -> str:
@@ -105,7 +108,7 @@ def publish(project: Path, feature: str) -> str:
     return "dépôt passé en public : scan gitleaks vert sur tout l'historique"
 
 
-def save_server(host: str, known_hosts: Path) -> Path:
+def save_server(host: str, known_hosts: Path, socle: str | None = None) -> Path:
     """Enregistre le serveur par défaut des sites : hôte et copie de ses clés publiques."""
     if not _HOST.match(host):
         raise PublishError(f"hôte « {host} » invalide : deploy@<serveur>")
@@ -115,7 +118,49 @@ def save_server(host: str, known_hosts: Path) -> Path:
     copy.parent.mkdir(parents=True, exist_ok=True)
     copy.write_text(known_hosts.read_text(encoding="utf-8"), encoding="utf-8")
     vault.set_config(_SERVER_KEY, host)
+    if socle:
+        vault.set_config(_SOCLE_KEY, socle)
     return copy
+
+
+def _with_block(sites: str, name: str, block: str) -> str:
+    """sites.yml avec le bloc du site, à la place de l'ancien s'il y en avait un."""
+    kept: list[str] = []
+    skipping = False
+    for line in sites.splitlines(keepends=True):
+        if line.startswith("  - name: "):
+            skipping = line.strip() == f"- name: {name}"
+        if not skipping:
+            kept.append(line)
+    text = "".join(kept)
+    return (text if text.endswith("\n") else text + "\n") + block
+
+
+def _inscribe(name: str, block: str) -> str | None:
+    """Inscrit le site dans sites.yml du socle enregistré et pousse ; rend le commit."""
+    socle = vault.config_value(_SOCLE_KEY)
+    if socle is None:
+        return None
+    with tempfile.TemporaryDirectory(prefix="factory-socle-") as tmp:
+        work = Path(tmp) / "socle"
+
+        def git(*args: str, cwd: Path = work) -> str:
+            result = runner.run(cwd, "git", *args)
+            if result.returncode != 0:
+                raise PublishError(
+                    f"socle : git {args[0]} en échec : {result.output.strip()[-300:]}"
+                )
+            return result.stdout.strip()
+
+        git("clone", "-q", socle, str(work), cwd=Path(tmp))
+        sites = work / "sites.yml"
+        if not sites.is_file():
+            raise PublishError(f"socle : sites.yml absent de {socle}")
+        sites.write_text(_with_block(sites.read_text(encoding="utf-8"), name, block), "utf-8")
+        git("add", "sites.yml")
+        git("commit", "-q", "-m", f"sites : ajout de {name}")
+        git("push", "-q", "origin", "HEAD")
+        return git("rev-parse", "--short", "HEAD")
 
 
 def _server(host: str | None, known_hosts: Path | None) -> tuple[str, Path]:
@@ -178,4 +223,13 @@ def setup(
     gh("secret", "set", "DEPLOY_KNOWN_HOSTS", "--repo", repo, stdin=known_hosts.read_text())
     block = f"  - name: {name}\n    subdomain: {name}\n    repo: {repo}\n    deploy_key: {public}\n"
     journal.append(project, "-/-", "-", f"site setup : dépôt privé {repo} et clé créés", "-")
-    return Setup(repo, block)
+    try:
+        inscribed = _inscribe(name, block)
+    except PublishError as exc:
+        journal.append(
+            project, "-/-", "-", f"site setup : inscription au socle refusée ({exc})", "-"
+        )
+        return Setup(repo, block, socle_error=str(exc))
+    if inscribed:
+        journal.append(project, "-/-", "-", f"site setup : inscrit au socle ({inscribed})", "-")
+    return Setup(repo, block, socle=inscribed)

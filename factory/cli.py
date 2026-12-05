@@ -64,6 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     ssrv = ssub.add_parser("server", help="serveur par défaut des sites, enregistré une fois")
     ssrv.add_argument("--host", required=True, help="deploy@<serveur>")
     ssrv.add_argument("--known-hosts", type=Path, required=True, help="sortie de ssh-keyscan")
+    ssrv.add_argument("--socle", help="dépôt git du socle, dont sites.yml reçoit chaque site")
     ssrv.add_argument("--project", type=Path, default=Path.cwd())
     sset.add_argument("--host", help="deploy@<serveur> (défaut : factory site server)")
     sset.add_argument(
@@ -355,7 +356,7 @@ def _run(args: argparse.Namespace) -> int:
         return 0
     if args.command == "site" and args.site_command == "server":
         try:
-            saved = publish.save_server(args.host, args.known_hosts)
+            saved = publish.save_server(args.host, args.known_hosts, args.socle)
         except publish.PublishError as exc:
             print(f"Refusé : {exc}", file=sys.stderr)
             return 1
@@ -370,8 +371,14 @@ def _run(args: argparse.Namespace) -> int:
             print(f"Refusé : {exc}", file=sys.stderr)
             return 1
         print(f"OK : dépôt privé {done.repo}, clé de déploiement rangée dans ses secrets.")
+        if done.socle:
+            print(f"OK : site inscrit dans sites.yml du socle (commit {done.socle}), Apply suit.")
+            return 0
         print("Bloc à ajouter sous « sites: » dans sites.yml du dépôt socle :\n")
         print(done.sites_block)
+        if done.socle_error:
+            print(f"Refusé : inscription au socle en échec : {done.socle_error}", file=sys.stderr)
+            return 1
         return 0
     if args.command in ("pref", "prefs"):
         try:
