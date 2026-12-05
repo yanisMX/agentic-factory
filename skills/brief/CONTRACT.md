@@ -33,3 +33,11 @@ Hors périmètre : <ce que le site ne fait pas>
 | Hors périmètre | Out of Scope | everything not in Contenu | the 2 or 3 tempting extras, kept out by default |
 
 Components the factory needs before the mockup, each with a source above: slug, `Profile: light`, `Interface: web`, `Visibility:`, Problem Statement, User Stories, Acceptance Criteria, `## Direction visuelle` (5 lines), `web/pages.txt`, data model, Out of Scope, at most 3 tickets.
+
+## Starting from nothing
+
+`/brief` with no contract: every field is a QCM, in three rounds, each round built from the answers before it.
+
+1. **Objectif** (4 common kinds of site: showcase, event, small catalogue with a request form, tool for one task), **Public** (audience and device), **Données** (none / form / list managed by the owner), **Visibilité**.
+2. **Site** (3 names drawn from the goal), **Thème** (3 directions with a `preview`), **Contenu** (`multiSelect` of pages for this goal), **Critère de réussite** (3 observable versions for this goal).
+3. **Contraintes** and **Hors périmètre**, only when an answer so far makes one decision open; otherwise their defaults go to the recap.

@@ -13,7 +13,7 @@ The user hands you a **contract**: what they already know about the project. Clo
 
 ### 1. Read the contract
 
-Sort what the user gave into the fields of [CONTRACT.md](CONTRACT.md); free text is fine. If nothing came with the request, show the template once and continue from the answer. Give each field a status:
+Sort what the user gave into the fields of [CONTRACT.md](CONTRACT.md); free text is fine. With no contract, every field is open: go straight to step 2, in the order of « Starting from nothing » in CONTRACT.md, so the user builds the whole contract by clicking. Give each field a status:
 
 - **given**: in the contract;
 - **inferable**: you can settle it from the contract, the codebase or the factory's defaults (CONTRACT.md names them). Settle it now and note the choice;
