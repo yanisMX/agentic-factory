@@ -91,7 +91,7 @@ Open Claude Code **at the project root**: the agents' hook finds the project fro
 In Claude Code:
 
 1. Full profile only: `/factory-run socle` — ticket 00 sets up the tooling (5-gate `make check`, CI).
-2. For each feature: spec (`/brief` with a project contract, or `/grilling`, then `/to-spec`), tickets (`/to-tickets`), then `/factory-run <feature>`.
+2. For each feature: spec (`/brief` with a project contract, or `/grilling`, then `/to-spec`). After each site, `/learn` in this repository turns the lessons it wrote to the vault into factory changes, tickets (`/to-tickets`), then `/factory-run <feature>`.
 
 At any time, without running anything: `~/.claude/agentic-factory-bin/factory next <feature>`.
 

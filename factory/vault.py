@@ -8,25 +8,34 @@ Emplacement : variable FACTORY_VAULT, sinon `vault = "..."` dans
 
 from __future__ import annotations
 
+import hashlib
 import os
+import re
 import tomllib
+from datetime import date
 from pathlib import Path
 
 from factory import gitops
 
 LESSONS = "Leçons.md"
 IDEAS = "Idées.md"
+PREFS = "Préférences.md"
 PROJECTS = "Projets"
 _NOTES = {
     "Accueil.md": (
         "# Mémoire de l'agentic factory\n\n"
         "- [[Leçons]] : ce que l'usine a appris, une leçon par ligne, avec sa source.\n"
         "- [[Idées]] : idées de sites, une par ligne.\n"
+        "- [[Préférences]] : tes choix, datés ; un choix remplacé reste barré.\n"
         "- `Projets/` : une note par projet (statut, décisions, synthèses).\n\n"
         "Le journal `docs/journal.md` de chaque dépôt reste la source de l'état du travail.\n"
     ),
     LESSONS: "# Leçons\n\n",
     IDEAS: "# Idées de sites\n\n",
+    PREFS: (
+        "# Préférences\n\n"
+        "Tes choix, écrits par les projets et lus par tous. Un choix remplacé reste barré.\n\n"
+    ),
 }
 
 
@@ -97,3 +106,103 @@ def record_synthesis(project: Path, text: str) -> Path | None:
     with note.open("a", encoding="utf-8") as handle:
         handle.write(f"\n{text.rstrip()}\n")
     return note
+
+
+# --- Boucle des leçons : un site écrit, l'usine traite (skill learn) ----------------------
+
+_SHA = re.compile(r"^[0-9a-f]{7,40}$")
+_OPEN = "- [ ] "
+_DONE = "- [x] "
+
+
+class LessonError(Exception):
+    """Leçon refusée : pas de coffre, leçon inconnue, ou commit mal formé."""
+
+
+def _one_line(value: str) -> str:
+    return " ".join(value.replace("|", "/").split())
+
+
+def _lessons_file() -> Path:
+    vault = location()
+    if vault is None or not vault.is_dir():
+        raise LessonError("aucun coffre configuré : factory vault init <chemin>")
+    path = vault / LESSONS
+    if not path.exists():
+        path.write_text(_NOTES[LESSONS], encoding="utf-8")
+    return path
+
+
+def _lesson_id(body: str) -> str:
+    return hashlib.sha1(body.encode("utf-8")).hexdigest()[:6]
+
+
+def add_lesson(project: Path, feature: str, finding: str, fix: str) -> Path:
+    """Ajoute une leçon ouverte (case à cocher) à Leçons.md : date, source, constat, correction."""
+    path = _lessons_file()
+    source = f"[{_one_line(project.name)}/{_one_line(feature)}]"
+    line = f"{_OPEN}{date.today():%Y-%m-%d} {source} {_one_line(finding)} → {_one_line(fix)}\n"
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(line)
+    return path
+
+
+def open_lessons() -> list[tuple[str, str]]:
+    """Leçons ouvertes : (identifiant, texte)."""
+    text = _lessons_file().read_text(encoding="utf-8")
+    bodies = [line[len(_OPEN) :] for line in text.splitlines() if line.startswith(_OPEN)]
+    return [(_lesson_id(body), body) for body in bodies]
+
+
+def close_lesson(ident: str, sha: str) -> str:
+    """Coche la leçon et note le commit de l'usine qui la règle."""
+    if not _SHA.match(sha):
+        raise LessonError(f"commit « {sha} » mal formé : 7 à 40 caractères hexadécimaux")
+    path = _lessons_file()
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        body = line[len(_OPEN) :].rstrip("\n")
+        if line.startswith(_OPEN) and _lesson_id(body) == ident:
+            lines[index] = f"{_DONE}{body} — réglé par {sha}\n"
+            path.write_text("".join(lines), encoding="utf-8")
+            return body
+    raise LessonError(f"aucune leçon ouverte {ident} : factory lessons les liste")
+
+
+# --- Préférences de l'utilisateur : écrites par les projets, lues par tous ----------------
+
+
+def _prefs_file() -> Path:
+    vault = location()
+    if vault is None or not vault.is_dir():
+        raise LessonError("aucun coffre configuré : factory vault init <chemin>")
+    path = vault / PREFS
+    if not path.exists():
+        path.write_text(_NOTES[PREFS], encoding="utf-8")
+    return path
+
+
+def active_prefs() -> list[tuple[str, str]]:
+    """Préférences en vigueur : (identifiant, texte). Les remplacées sont barrées."""
+    text = _prefs_file().read_text(encoding="utf-8")
+    bodies = [line[2:] for line in text.splitlines() if line.startswith("- ") and "~~" not in line]
+    return [(_lesson_id(body), body) for body in bodies]
+
+
+def add_pref(project: Path, choice: str, replaces: str | None = None) -> str:
+    """Ajoute une préférence datée ; replaces barre l'ancienne et pointe vers la nouvelle."""
+    path = _prefs_file()
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    body = f"{date.today():%Y-%m-%d} [{_one_line(project.name)}] {_one_line(choice)}"
+    new = _lesson_id(body)
+    if replaces is not None:
+        for index, line in enumerate(lines):
+            old = line[2:].rstrip("\n")
+            if line.startswith("- ") and "~~" not in line and _lesson_id(old) == replaces:
+                lines[index] = f"- ~~{old}~~ → remplacée par {new}\n"
+                break
+        else:
+            raise LessonError(f"aucune préférence en vigueur {replaces} : factory prefs les liste")
+    lines.append(f"- {body}\n")
+    path.write_text("".join(lines), encoding="utf-8")
+    return new

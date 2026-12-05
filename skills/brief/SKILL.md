@@ -13,7 +13,7 @@ The user hands you a **contract**: what they already know about the project. Clo
 
 ### 1. Read the contract
 
-Sort what the user gave into the fields of [CONTRACT.md](CONTRACT.md); free text is fine. If nothing came with the request, show the template once and continue from the answer. Give each field a status:
+Sort what the user gave into the fields of [CONTRACT.md](CONTRACT.md); free text is fine. **Objectif is the one field the user writes**, in their own words: when it is missing, ask for it in one plain message, then wait. Every other field is a QCM built from that goal. With no contract, every field is open: follow « Starting from nothing » in CONTRACT.md. First run `factory prefs`: the user's choices from past projects. A field a preference settles is **inferable**, and in a QCM the option matching a preference comes first, « (Recommandé) ». Give each field a status:
 
 - **given**: in the contract;
 - **inferable**: you can settle it from the contract, the codebase or the factory's defaults (CONTRACT.md names them). Settle it now and note the choice;
@@ -39,13 +39,19 @@ Done when: no field of CONTRACT.md is open.
 
 Show the filled contract as one table: field, value, source (contract, QCM, default). Then one AskUserQuestion: validate, or name the field to change. A change goes back through step 2 for that field only.
 
-Done when: the user validates the recap.
+After the yes, write each choice that differs from the factory default or from a preference: `factory pref "<choice>" --project ~/dev/<slug>`, with `--replaces <id>` when it changes a preference.
+
+Done when: the user validates the recap and the new choices are written.
 
 ### 4. Hand over
 
-Write the filled contract to `docs/features/<slug>/brief.md`. Run the to-spec skill on it: the brief stands in for the interview, so to-spec synthesises without asking. Then run the to-tickets skill: at most 3 tickets, left in `draft`. Continue with the factory-run skill, Site path, at the mockup step.
+A site is its own project, never a folder of the factory. In the **Dossier** of the recap (default `~/dev/<slug>`, which must be empty or absent):
 
-Done when: `brief.md`, `spec.md` (draft, with `Interface: web`, `Visibility:` and the 5-line `## Direction visuelle`) and the tickets (draft) are written.
+1. Lay the site: `factory init --site <slug> --project ~/dev/<slug>`, then in that folder `git init`, `uv sync`, `npm install --prefix web`, `make check`, and commit the starting point.
+2. Write the filled contract to `docs/features/<slug>/brief.md` there. Run the to-spec skill on it: the brief stands in for the interview, so to-spec synthesises without asking. Then the to-tickets skill: at most 3 tickets, left in `draft`. Commit `docs(<slug>): brief`.
+3. Tell the user to reopen Claude Code in the site's folder and run `/factory-run <slug>`: the factory's hooks find the project from the session's folder, so the mockup step starts there.
+
+Done when: the site's folder holds a green starting point, `brief.md`, `spec.md` (draft, with `Interface: web`, `Visibility:` and the 5-line `## Direction visuelle`) and the tickets (draft), all committed.
 
 ## Rules
 

@@ -29,3 +29,26 @@ def test_l_usine_passe_par_le_brief_avant_la_spec() -> None:
     assert "brief skill" in run
     contract = (ROOT / "skills" / "pipeline" / "ARTIFACTS.md").read_text()
     assert "brief" in contract.split("| 1 | Spec |", 1)[1].split("\n", 1)[0]
+
+
+def test_sans_contrat_le_brief_propose_chaque_variable_en_qcm() -> None:
+    skill = (BRIEF / "SKILL.md").read_text()
+    assert "show the template" not in skill
+    assert "every field is open" in skill
+    contract = (BRIEF / "CONTRACT.md").read_text()
+    assert "## Starting from nothing" in contract
+
+
+def test_l_objectif_s_ecrit_a_la_main_jamais_en_qcm() -> None:
+    skill = (BRIEF / "SKILL.md").read_text()
+    assert "Objectif is the one field the user writes" in skill
+    start = (BRIEF / "CONTRACT.md").read_text().split("## Starting from nothing", 1)[1]
+    assert "the user writes it in their own words" in start
+    assert "4 common kinds of site" not in start
+
+
+def test_le_brief_pose_le_site_dans_son_propre_dossier() -> None:
+    hand_over = (BRIEF / "SKILL.md").read_text().split("### 4. Hand over", 1)[1]
+    assert "factory init --site <slug> --project ~/dev/<slug>" in hand_over
+    assert "reopen Claude Code" in hand_over
+    assert "Dossier" in (BRIEF / "CONTRACT.md").read_text()
