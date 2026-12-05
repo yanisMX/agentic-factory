@@ -29,3 +29,11 @@ def test_l_usine_passe_par_le_brief_avant_la_spec() -> None:
     assert "brief skill" in run
     contract = (ROOT / "skills" / "pipeline" / "ARTIFACTS.md").read_text()
     assert "brief" in contract.split("| 1 | Spec |", 1)[1].split("\n", 1)[0]
+
+
+def test_sans_contrat_le_brief_propose_chaque_variable_en_qcm() -> None:
+    skill = (BRIEF / "SKILL.md").read_text()
+    assert "show the template" not in skill
+    assert "every field is open" in skill
+    contract = (BRIEF / "CONTRACT.md").read_text()
+    assert "## Starting from nothing" in contract
