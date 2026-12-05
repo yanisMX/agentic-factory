@@ -17,7 +17,6 @@ from factory.cli import main
 KEY_KANBAN = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKanbanKanbanKanbanKanbanKanbanKanban0 kanban"
 KEY_DEMO = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoDemoDemoDemoDemoDemoDemoDemoDemoDemo0 demo"
 SITES = f"""domain: 2-29-182-174.sslip.io
-email: a@example.com
 socle_key: {KEY_SOCLE}
 sites:
   - name: kanban
@@ -100,3 +99,13 @@ def test_critere_3_la_procedure_de_migration_est_ecrite(socle: Path) -> None:
     assert "## Nouveau serveur et migration" in readme
     for step in ("cloud-init.yml", "Apply", "entry:", "DEPLOY_HOST", "restore", "Firebase"):
         assert step in readme, step
+
+
+def test_critere_2_le_socle_ne_demande_aucun_e_mail(socle: Path) -> None:
+    # Let's Encrypt n'envoie plus d'avis d'expiration : l'adresse ne servait à rien.
+    result = render(socle, "env", SITES)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "SITES_DOMAIN=2-29-182-174.sslip.io\n"
+    assert render(socle, "env", "email: a@example.com\n" + SITES).returncode != 0
+    for rel in ("caddy/Caddyfile", "compose.yml", "sites.yml"):
+        assert "mail" not in (socle / rel).read_text().lower(), rel

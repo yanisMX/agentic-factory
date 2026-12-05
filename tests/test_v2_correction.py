@@ -25,7 +25,7 @@ FEATURE = Path("docs/features/demo")
 
 KEY_DEMO = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoDemoDemoDemoDemoDemoDemoDemoDemoDemo0 demo"
 SITES = (
-    f"domain: example.com\nemail: a@example.com\nsocle_key: {KEY_SOCLE}\nsites:\n"
+    f"domain: example.com\nsocle_key: {KEY_SOCLE}\nsites:\n"
     f"  - name: demo\n    subdomain: demo\n    repo: owner/demo\n    deploy_key: {KEY_DEMO}\n"
 )
 

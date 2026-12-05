@@ -45,7 +45,7 @@ def make_server(tmp: Path, socle: Path) -> Path:
     (srv / "caddy" / "sites").mkdir(parents=True)
     (srv / "caddy" / "Caddyfile").write_text((socle / "caddy" / "Caddyfile").read_text())
     (srv / "caddy" / "sites" / "blog.caddy").write_text("journal.{$SITES_DOMAIN} {\n}\n")
-    (srv / ".env").write_text("SITES_DOMAIN=example.com\nACME_EMAIL=a@example.com\n")
+    (srv / ".env").write_text("SITES_DOMAIN=example.com\n")
     fake = srv / "bin"
     fake.mkdir()
     tools = {"caddy": FAKE_CADDY, "docker": FAKE_DOCKER, "curl": FAKE_CURL}

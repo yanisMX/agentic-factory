@@ -21,7 +21,6 @@ KEY_BLOG = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlogBlogBlogBlogBlogBlogBlogBlo
 KEY_SOCLE = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAISocleSocleSocleSocleSocleSocleSocleSocle0 socle"
 SITES = f"""# Sites du serveur
 domain: example.com
-email: admin@example.com
 socle_key: {KEY_SOCLE}
 sites:
   - name: demo
