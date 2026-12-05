@@ -1,14 +1,26 @@
 #!/usr/bin/env bash
 # Rejoue les abus d'une clé de site bridée. Chaque tentative doit échouer.
-# Usage : scripts/verify-site-key.sh deploy@<serveur> <clé privée du site> <site>
-# Sort en erreur si une seule tentative réussit.
+# Usage : scripts/verify-site-key.sh deploy@<serveur> <clé privée du site> <site> [known_hosts]
+# Sort en erreur si une seule tentative réussit, ou si la clé n'atteint pas site-deploy.
 set -uo pipefail
 
-[ $# -eq 3 ] || { echo "usage : $0 deploy@<serveur> <clé privée> <site>" >&2; exit 2; }
-host="$1"; key="$2"; site="$3"
+[ $# -eq 3 ] || [ $# -eq 4 ] \
+  || { echo "usage : $0 deploy@<serveur> <clé privée> <site> [known_hosts]" >&2; exit 2; }
+host="$1"; key="$2"; site="$3"; known="${4:-}"
 other="pirate-$site"
 opts=(-i "$key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10)
+[ -z "$known" ] || opts+=(-o UserKnownHostsFile="$known" -o StrictHostKeyChecking=yes)
 failures=0
+
+# Contrôle : la clé doit atteindre le point d'entrée. Sinon (empreinte inconnue, adresse, clé),
+# chaque ssh échoue avant lui, et chaque « refus » ci-dessous ne prouverait rien.
+# ssh sort en erreur, site-deploy refusant « controle » : seule sa réponse compte.
+reply="$(ssh "${opts[@]}" "$host" controle </dev/null 2>&1 || true)"
+if ! grep -q "site-deploy : commande inconnue" <<<"$reply"; then
+  echo "ÉCHEC : la clé n'atteint pas site-deploy (empreinte, adresse ou clé) : rien n'est prouvé"
+  exit 1
+fi
+echo "OK : la clé atteint site-deploy"
 
 expect_refusal() {
   local label="$1"; shift
