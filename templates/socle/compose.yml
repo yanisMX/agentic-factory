@@ -13,12 +13,11 @@ services:
       - "443:443/udp"
     environment:
       SITES_DOMAIN: ${SITES_DOMAIN}
-      ACME_EMAIL: ${ACME_EMAIL}
     volumes:
       - /home/deploy/socle/caddy:/etc/caddy
       - caddy_data:/data
       - caddy_config:/config
-    # web (interne) pour joindre les sites ; default pour les ports et les certificats ACME.
+    # web (interne) pour joindre les sites ; default pour les ports et les certificats.
     networks: [web, default]
 
 networks:
