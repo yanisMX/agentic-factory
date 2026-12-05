@@ -13,7 +13,7 @@ The user hands you a **contract**: what they already know about the project. Clo
 
 ### 1. Read the contract
 
-Sort what the user gave into the fields of [CONTRACT.md](CONTRACT.md); free text is fine. **Objectif is the one field the user writes**, in their own words: when it is missing, ask for it in one plain message, then wait. Every other field is a QCM built from that goal. With no contract, every field is open: follow « Starting from nothing » in CONTRACT.md. Give each field a status:
+Sort what the user gave into the fields of [CONTRACT.md](CONTRACT.md); free text is fine. **Objectif is the one field the user writes**, in their own words: when it is missing, ask for it in one plain message, then wait. Every other field is a QCM built from that goal. With no contract, every field is open: follow « Starting from nothing » in CONTRACT.md. First run `factory prefs`: the user's choices from past projects. A field a preference settles is **inferable**, and in a QCM the option matching a preference comes first, « (Recommandé) ». Give each field a status:
 
 - **given**: in the contract;
 - **inferable**: you can settle it from the contract, the codebase or the factory's defaults (CONTRACT.md names them). Settle it now and note the choice;
@@ -39,7 +39,9 @@ Done when: no field of CONTRACT.md is open.
 
 Show the filled contract as one table: field, value, source (contract, QCM, default). Then one AskUserQuestion: validate, or name the field to change. A change goes back through step 2 for that field only.
 
-Done when: the user validates the recap.
+After the yes, write each choice that differs from the factory default or from a preference: `factory pref "<choice>" --project ~/dev/<slug>`, with `--replaces <id>` when it changes a preference.
+
+Done when: the user validates the recap and the new choices are written.
 
 ### 4. Hand over
 

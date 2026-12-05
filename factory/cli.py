@@ -70,6 +70,11 @@ def build_parser() -> argparse.ArgumentParser:
     les.add_argument("finding", help="le constat, en une ligne")
     les.add_argument("--fix", required=True, help="la correction proposée pour l'usine")
     les.add_argument("--project", type=Path, default=Path.cwd())
+    prf = sub.add_parser("pref", help="écrire au coffre une préférence de l'utilisateur")
+    prf.add_argument("choice", help="le choix, en une ligne")
+    prf.add_argument("--replaces", help="identifiant de la préférence que ce choix remplace")
+    prf.add_argument("--project", type=Path, default=Path.cwd())
+    sub.add_parser("prefs", help="préférences en vigueur du coffre")
     lss = sub.add_parser("lessons", help="leçons ouvertes du coffre ; done <id> <commit> coche")
     lss.add_argument("action", nargs="?", choices=["done"])
     lss.add_argument("ident", nargs="?")
@@ -344,6 +349,18 @@ def _run(args: argparse.Namespace) -> int:
         print(f"OK : dépôt privé {done.repo}, clé de déploiement rangée dans ses secrets.")
         print("Bloc à ajouter sous « sites: » dans sites.yml du dépôt socle :\n")
         print(done.sites_block)
+        return 0
+    if args.command in ("pref", "prefs"):
+        try:
+            if args.command == "pref":
+                new = vault.add_pref(args.project.resolve(), args.choice, args.replaces)
+                print(f"OK : préférence {new} écrite")
+            else:
+                for ident, body in vault.active_prefs():
+                    print(f"{ident} {body}")
+        except vault.LessonError as exc:
+            print(f"Refusé : {exc}", file=sys.stderr)
+            return 1
         return 0
     if args.command in ("lesson", "lessons"):
         return _print_lessons(args)

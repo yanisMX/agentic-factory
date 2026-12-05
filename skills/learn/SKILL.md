@@ -13,7 +13,9 @@ Run in the factory's repository. Each open lesson in the vault is a **debt** of 
 
 Run `factory lessons`: one line per open lesson, `<id> <date> [<site>/<feature>] <finding> → <fix>`. When a finding needs context, read the site's note in `Projets/` of the vault (`factory vault path`) and the site's `docs/journal.md`.
 
-Done when: every open lesson is read.
+Run `factory prefs` too: a preference met on 3 projects or more is a candidate default of the factory (the defaults column of the brief skill's CONTRACT.md); propose it as a group of its own.
+
+Done when: every open lesson and every candidate preference is read.
 
 ### 2. Group
 

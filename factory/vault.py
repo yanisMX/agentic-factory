@@ -19,17 +19,23 @@ from factory import gitops
 
 LESSONS = "Leçons.md"
 IDEAS = "Idées.md"
+PREFS = "Préférences.md"
 PROJECTS = "Projets"
 _NOTES = {
     "Accueil.md": (
         "# Mémoire de l'agentic factory\n\n"
         "- [[Leçons]] : ce que l'usine a appris, une leçon par ligne, avec sa source.\n"
         "- [[Idées]] : idées de sites, une par ligne.\n"
+        "- [[Préférences]] : tes choix, datés ; un choix remplacé reste barré.\n"
         "- `Projets/` : une note par projet (statut, décisions, synthèses).\n\n"
         "Le journal `docs/journal.md` de chaque dépôt reste la source de l'état du travail.\n"
     ),
     LESSONS: "# Leçons\n\n",
     IDEAS: "# Idées de sites\n\n",
+    PREFS: (
+        "# Préférences\n\n"
+        "Tes choix, écrits par les projets et lus par tous. Un choix remplacé reste barré.\n\n"
+    ),
 }
 
 
@@ -161,3 +167,42 @@ def close_lesson(ident: str, sha: str) -> str:
             path.write_text("".join(lines), encoding="utf-8")
             return body
     raise LessonError(f"aucune leçon ouverte {ident} : factory lessons les liste")
+
+
+# --- Préférences de l'utilisateur : écrites par les projets, lues par tous ----------------
+
+
+def _prefs_file() -> Path:
+    vault = location()
+    if vault is None or not vault.is_dir():
+        raise LessonError("aucun coffre configuré : factory vault init <chemin>")
+    path = vault / PREFS
+    if not path.exists():
+        path.write_text(_NOTES[PREFS], encoding="utf-8")
+    return path
+
+
+def active_prefs() -> list[tuple[str, str]]:
+    """Préférences en vigueur : (identifiant, texte). Les remplacées sont barrées."""
+    text = _prefs_file().read_text(encoding="utf-8")
+    bodies = [line[2:] for line in text.splitlines() if line.startswith("- ") and "~~" not in line]
+    return [(_lesson_id(body), body) for body in bodies]
+
+
+def add_pref(project: Path, choice: str, replaces: str | None = None) -> str:
+    """Ajoute une préférence datée ; replaces barre l'ancienne et pointe vers la nouvelle."""
+    path = _prefs_file()
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    body = f"{date.today():%Y-%m-%d} [{_one_line(project.name)}] {_one_line(choice)}"
+    new = _lesson_id(body)
+    if replaces is not None:
+        for index, line in enumerate(lines):
+            old = line[2:].rstrip("\n")
+            if line.startswith("- ") and "~~" not in line and _lesson_id(old) == replaces:
+                lines[index] = f"- ~~{old}~~ → remplacée par {new}\n"
+                break
+        else:
+            raise LessonError(f"aucune préférence en vigueur {replaces} : factory prefs les liste")
+    lines.append(f"- {body}\n")
+    path.write_text("".join(lines), encoding="utf-8")
+    return new
