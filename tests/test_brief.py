@@ -37,3 +37,11 @@ def test_sans_contrat_le_brief_propose_chaque_variable_en_qcm() -> None:
     assert "every field is open" in skill
     contract = (BRIEF / "CONTRACT.md").read_text()
     assert "## Starting from nothing" in contract
+
+
+def test_l_objectif_s_ecrit_a_la_main_jamais_en_qcm() -> None:
+    skill = (BRIEF / "SKILL.md").read_text()
+    assert "Objectif is the one field the user writes" in skill
+    start = (BRIEF / "CONTRACT.md").read_text().split("## Starting from nothing", 1)[1]
+    assert "the user writes it in their own words" in start
+    assert "4 common kinds of site" not in start
