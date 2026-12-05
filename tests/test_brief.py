@@ -45,3 +45,10 @@ def test_l_objectif_s_ecrit_a_la_main_jamais_en_qcm() -> None:
     start = (BRIEF / "CONTRACT.md").read_text().split("## Starting from nothing", 1)[1]
     assert "the user writes it in their own words" in start
     assert "4 common kinds of site" not in start
+
+
+def test_le_brief_pose_le_site_dans_son_propre_dossier() -> None:
+    hand_over = (BRIEF / "SKILL.md").read_text().split("### 4. Hand over", 1)[1]
+    assert "factory init --site <slug> --project ~/dev/<slug>" in hand_over
+    assert "reopen Claude Code" in hand_over
+    assert "Dossier" in (BRIEF / "CONTRACT.md").read_text()
