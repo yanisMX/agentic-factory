@@ -1,6 +1,6 @@
 # 17: retrait d'un site par le socle
 
-Status: ready
+Status: done
 Blocked by: 12
 Security boundary: yes
 
