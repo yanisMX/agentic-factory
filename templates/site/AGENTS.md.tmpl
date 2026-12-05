@@ -9,6 +9,7 @@ Ce projet est construit par l'agentic factory. Ces consignes valent pour tout ou
 3. Fais l'étape affichée : le rôle nommé (développeur, relecteur…), la phase et les fichiers à lire. Ne choisis jamais toi-même le ticket ni la phase.
 4. Lance la commande `factory advance` affichée. Elle juge le passage, le commite et écrit sa ligne au journal. Un refus donne ses raisons : refais l'étape.
 5. Note chaque décision prise sans l'utilisateur : `factory log "<décision>"`. Ne modifie jamais une ligne existante du journal.
+6. Hors d'un passage aussi (retouche à la main, passe de design, autre session), note au journal ce que tu as changé, avant de rendre la main : `factory log "<quoi, où, ce que le prochain agent doit savoir>"`, avec `--feature` et `--ticket` si un ticket est touché. Sans cette ligne, le prochain agent ignore ce travail.
 
 ## Mémoire
 
