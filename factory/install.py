@@ -140,7 +140,9 @@ def launcher_text(repo: Path, python: str, module: str = "factory.hook") -> str:
         "# Généré par factory install : ne pas modifier à la main.\n"
         f'PYTHONPATH="{repo}${{PYTHONPATH:+:$PYTHONPATH}}"\n'
         "export PYTHONPATH\n"
-        f'exec "{python}" -m {module} "$@"\n'
+        # -P : jamais le dossier courant en tête des imports ; sinon, lancé depuis le
+        # dépôt de l'usine en cours de modification, le lanceur importerait ce code-là.
+        f'exec "{python}" -P -m {module} "$@"\n'
     )
 
 
