@@ -1,6 +1,6 @@
 # Architecture : un outil d'agent par rôle
 
-Status: draft
+Status: approved
 Spec : [spec.md](spec.md)
 
 Architecture du projet : `docs/features/agentic-factory/architecture.md` (il n'y a pas de `docs/architecture.md` à la racine). Ce document en suit les règles : `machine` pur, seuls `gitops` et `runner` lancent des processus, seuls `cli` et `hook` parlent au terminal.
