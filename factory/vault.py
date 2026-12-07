@@ -49,18 +49,36 @@ def location() -> Path | None:
     env = os.environ.get("FACTORY_VAULT")
     if env:
         return Path(env).expanduser()
+    value = config_value("vault")
+    return Path(value).expanduser() if value else None
+
+
+def config_dir() -> Path:
+    """Dossier de configuration de l'usine (celui de config.toml)."""
+    return _config_file().parent
+
+
+def config_value(key: str) -> str | None:
+    """Valeur texte d'une clé de premier niveau de config.toml, ou None."""
     config = _config_file()
     if not config.exists():
         return None
-    value = tomllib.loads(config.read_text(encoding="utf-8")).get("vault")
-    return Path(value).expanduser() if isinstance(value, str) and value else None
+    value = tomllib.loads(config.read_text(encoding="utf-8")).get(key)
+    return value if isinstance(value, str) and value else None
+
+
+def set_config(key: str, value: str) -> None:
+    """Écrit une clé de premier niveau de config.toml et garde les autres."""
+    config = _config_file()
+    config.parent.mkdir(parents=True, exist_ok=True)
+    old = config.read_text(encoding="utf-8").splitlines() if config.exists() else []
+    kept = [line for line in old if not re.match(rf"^\s*{re.escape(key)}\s*=", line)]
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    config.write_text("\n".join([*kept, f'{key} = "{escaped}"']) + "\n", encoding="utf-8")
 
 
 def _configure(vault: Path) -> None:
-    config = _config_file()
-    config.parent.mkdir(parents=True, exist_ok=True)
-    escaped = str(vault).replace("\\", "\\\\").replace('"', '\\"')
-    config.write_text(f'vault = "{escaped}"\n', encoding="utf-8")
+    set_config("vault", str(vault))
 
 
 def project_note(vault: Path, project: Path) -> Path:
