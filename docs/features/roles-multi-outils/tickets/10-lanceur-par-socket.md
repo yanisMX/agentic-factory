@@ -1,0 +1,21 @@
+# 10: lanceur par socket pour le courtier de Studio
+
+Status: ready
+Blocked by: 06
+Spec stories: 5
+Security boundary: yes
+
+## What to build
+Quand `FACTORY_DELEGATE_SOCKET` est posé, `factory delegate` ne lance pas la CLI : il envoie au courtier (Studio) une demande qui ne nomme que le projet, la fonctionnalité, le ticket, l'outil, le modèle et l'empreinte du passage. Le courtier recalcule le passage, le lance sous l'utilisateur de l'outil et renvoie l'issue. Ce ticket construit le client seul, pas le courtier.
+
+## Acceptance criteria
+- [ ] 1. La demande est une ligne JSON `{"v":1, project, feature, ticket, tool, model, spec_sha256}` : ni argv, ni prompt, ni sandbox. (menace C14)
+- [ ] 2. Une réponse valide passe par le même `finish` que le lancement local : rapport, journal, passage en attente, codes 0, 75 ou 1.
+- [ ] 3. Une réponse mal formée (JSON illisible, rapport de plus de 1 Mo, entier négatif, heure non ISO) donne le code 1 sans rapport.
+- [ ] 4. Socket posé mais absent ou fermé : code 1, jamais de lancement local de repli. (menace C15)
+
+## Seams under test
+Faux courtier : serveur de socket Unix dans le test, qui enregistre la demande et rend une réponse choisie.
+
+## Notes
+Architecture : « Courtier de délégation ». Contrat partagé avec Studio (`~/dev/studio`, spec section « Courtier de délégation »).
