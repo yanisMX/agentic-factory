@@ -12,7 +12,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from factory.tickets import Ticket
+from factory import journal
+from factory.state import load_state, save_state
+from factory.tickets import Ticket, load_tickets
 
 MOCKUP = "mockup"
 DEVELOPER = "factory-developer"
@@ -74,4 +76,23 @@ def validation_problem(fdir: Path, tickets: list[Ticket]) -> str | None:
             "validation de l'utilisateur attendue : spec, maquette et tickets "
             "(spec en approved, tickets en ready)"
         )
+    return None
+
+
+def redo(project: Path, fdir: Path, feature: str, reason: str) -> str | None:
+    """Rouvre la maquette refusée à la validation ; rend la raison d'un refus, ou None."""
+    if not reason.strip():
+        return "raison vide : dis ce que l'utilisateur a refusé dans la maquette"
+    if not is_site(fdir):
+        return "pas de maquette : la spec n'a pas « Interface: web »"
+    if _field(_spec(fdir), "Status") == "approved":
+        return "spec en approved : la maquette est validée, elle ne se refait plus ici"
+    state = load_state(fdir, load_tickets(fdir))
+    if not state.mockup_done:
+        return "pas de maquette faite : factory next la demande déjà"
+    state.mockup_done = False
+    save_state(fdir, state)
+    journal.append(
+        project, f"{feature}/{MOCKUP}", "validation", f"maquette refusée : {reason}", MOCKUP
+    )
     return None

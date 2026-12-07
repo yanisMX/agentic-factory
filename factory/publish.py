@@ -71,11 +71,34 @@ def visibility(project: Path, feature: str) -> str:
     return value
 
 
+def _host_in_history(project: Path) -> bool:
+    """Vrai si l'adresse du serveur enregistré figure dans l'historique (fichier ou message)."""
+    saved = vault.config_value(_SERVER_KEY)
+    if not saved:
+        return False
+    address = saved.split("@", 1)[-1]
+    for search in (("-S", address), ("--fixed-strings", f"--grep={address}")):
+        found = runner.run(project, "git", "log", "--all", "--format=%H", *search)
+        if found.stdout.strip():
+            return True
+    return False
+
+
 def publish(project: Path, feature: str) -> str:
     """Passe le dépôt en public si la spec le demande et que le scan est vert."""
     if visibility(project, feature) == "private":
         return "Visibility: private : le dépôt reste privé"
     where = f"{feature}/-"
+    if _host_in_history(project):
+        journal.append(
+            project, where, "publish",
+            "publish refusé : l'hôte du serveur enregistré est dans l'historique, "
+            "le dépôt reste privé", "privé",
+        )  # fmt: skip
+        raise PublishError(
+            "l'hôte du serveur enregistré (factory site server) est dans l'historique : "
+            "le dépôt reste privé. Le retirer de tout l'historique, puis relancer."
+        )
     config = (
         [f"--config={project / '.gitleaks.toml'}"] if (project / ".gitleaks.toml").exists() else []
     )

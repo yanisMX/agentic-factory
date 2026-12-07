@@ -108,6 +108,12 @@ def build_parser() -> argparse.ArgumentParser:
     tfx.add_argument("--tool", help="outil qui écrit (sinon FACTORY_TOOL)")
     tfx.add_argument("--model", help="modèle qui écrit (sinon FACTORY_MODEL)")
     tfx.add_argument("--project", type=Path, default=Path.cwd())
+    mck = sub.add_parser("mockup", help="maquette d'un site")
+    mck_sub = mck.add_subparsers(dest="mockup_command", required=True)
+    mrd = mck_sub.add_parser("redo", help="refaire la maquette refusée, avant la validation")
+    mrd.add_argument("feature")
+    mrd.add_argument("reason", help="ce que l'utilisateur a refusé")
+    mrd.add_argument("--project", type=Path, default=Path.cwd())
     log = sub.add_parser("log", help="ajouter une note au journal du projet")
     log.add_argument("note")
     log.add_argument("--feature", default="-", help="fonctionnalité concernée")
@@ -458,6 +464,19 @@ def _run(args: argparse.Namespace) -> int:
         )
         print(f"{'OK' if fix.ok else 'Refusé'} : {fix.message}")
         return 0 if fix.ok else 1
+    if args.command == "mockup":
+        from factory import mockup
+        from factory.next_step import feature_dir
+
+        project = args.project.resolve()
+        refused = mockup.redo(
+            project, feature_dir(project, args.feature), args.feature, args.reason
+        )
+        if refused:
+            print(f"Refusé : {refused}", file=sys.stderr)
+            return 1
+        print(f"OK : maquette rouverte ; factory next {args.feature} la redonne au développeur.")
+        return 0
     if args.command == "log":
         path = journal.append(
             args.project.resolve(),
