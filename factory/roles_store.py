@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import tomllib
+from collections.abc import Mapping
 from pathlib import Path
 
 from factory import roles, vault
@@ -54,7 +55,10 @@ def _write(role: str, block: str, project: Path | None) -> Path:
     if path.is_symlink():
         raise roles.RoleError(f"{path} : écriture refusée, c'est un lien symbolique")
     path.parent.mkdir(parents=True, exist_ok=True)
-    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    try:
+        old = path.read_text(encoding="utf-8") if path.exists() else ""
+    except (UnicodeDecodeError, OSError) as exc:
+        raise roles.RoleError(f"{path} : fichier illisible ({exc})") from exc
     kept = _without_block(old, role)
     parts = [p for p in (kept, block.rstrip("\n")) if p]
     text = "\n\n".join(parts) + "\n" if parts else ""
@@ -62,6 +66,8 @@ def _write(role: str, block: str, project: Path | None) -> Path:
         written = tomllib.loads(text).get("roles", {})
     except tomllib.TOMLDecodeError as exc:
         raise roles.RoleError(f"{path} : écriture refusée, TOML invalide ({exc})") from exc
+    if not isinstance(written, Mapping):
+        raise roles.RoleError(f"{path} : écriture refusée, [roles] non reconnu")
     if (role in written) != bool(block):
         raise roles.RoleError(f"{path} : écriture refusée, bloc [roles.{role}] non reconnu")
     if not block and text.strip() == old.strip():
