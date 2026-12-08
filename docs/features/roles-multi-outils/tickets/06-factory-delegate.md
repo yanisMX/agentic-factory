@@ -1,7 +1,7 @@
 # 06: factory delegate, lancement borné et rapport
 
 Status: ready
-Blocked by: 03, 04, 05, 14
+Blocked by: 03, 04, 05, 14, 16
 Spec stories: 5, 9, 11, 13, 15, 16
 Security boundary: yes
 
@@ -23,3 +23,9 @@ CLI de l'usine (`factory next` puis `factory delegate`) avec de faux exécutable
 
 ## Notes
 Architecture : `prompt.py`, `runner.run_bounded`, `launch.LocalLauncher`, `delegate.py`, champ `delegation` du verrou. Durée des tests : `FACTORY_DELEGATE_TIMEOUT_SCALE` lu seulement sous `FACTORY_TESTING`.
+
+Reviews 05-1 et 05-security-1, à appliquer ici :
+- `LocalLauncher` lit le flux de la CLI en direct (`on_line`) et ne relit jamais le journal brut de `.factory/`, que l'agent délégué peut écrire : sinon une fausse ligne de quota donne un refus non compté et des relances sans fin.
+- La commande du hook passée aux CLI cite `hook_command` avec `shlex.quote`, avec un test sur un chemin qui contient une espace.
+- Le test de fumée vérifie qu'un Claude Code relais (`claude -p --agent factory-developer`) peut écrire ; sinon, ajouter `--permission-mode acceptEdits` aux rôles qui écrivent.
+- Les jetons d'une reprise Codex sont cumulés sur le fil : soustraire le dernier total enregistré (ici ou au ticket 07).

@@ -21,3 +21,7 @@ La prévention s'ajoute à la garantie d'`advance`. Les reviewers délégués to
 
 ## Notes
 Constats du ticket 00 : `--settings` d'agy refuse les hooks ; agy lit `~/.gemini/config/hooks.json` et `<projet>/.agents/hooks.json`, au format de Claude Code. Le branchement (fichier utilisateur posé par `factory install`) est au ticket 11. Codex : hook approuvé une fois par l'utilisateur, jamais `--dangerously-bypass-hook-trust`.
+
+Revue 05-security-1, à appliquer ici :
+- Nouvelle menace à noter dans le modèle : la configuration de projet des CLI (`.codex/config.toml`, `.agents/hooks.json`) qu'un passage qui écrit peut préparer pour un passage suivant moins confiné. L'empreinte de l'instantané inclut `.codex/` et `.agents/` ; évaluer `--ignore-rules` pour Codex.
+- Enregistrer le format réel du hook `PreToolUse` de Codex (commande en texte ou en liste) par l'approbation unique prévue, puis compléter les fixtures.
