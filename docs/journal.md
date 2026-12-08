@@ -30,3 +30,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-08 22:26 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 02 : usage non rattaché ; la session de l'architecte a été coupée par une erreur réseau, et la valeur après reprise ne couvre qu'une partie du passage. | -
 - 2026-12-08 22:26 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 02 : à reprendre plus tard. role_of est implémenté au ticket 04 ; les efforts de Codex (tools.EFFORTS) sont confirmés au ticket 05. | -
 - 2026-12-08 22:27 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | ready | advance accepté (red) | code
+- 2026-12-08 22:27 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | next : lancer factory-developer | en cours
+- 2026-12-08 22:34 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | advance accepté (green) | review

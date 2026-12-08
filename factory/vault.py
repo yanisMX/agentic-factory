@@ -72,9 +72,11 @@ def set_config(key: str, value: str) -> None:
     config = _config_file()
     config.parent.mkdir(parents=True, exist_ok=True)
     old = config.read_text(encoding="utf-8").splitlines() if config.exists() else []
-    kept = [line for line in old if not re.match(rf"^\s*{re.escape(key)}\s*=", line)]
+    head = next((i for i, line in enumerate(old) if line.lstrip().startswith("[")), len(old))
+    top = [line for line in old[:head] if not re.match(rf"^\s*{re.escape(key)}\s*=", line)]
     escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-    config.write_text("\n".join([*kept, f'{key} = "{escaped}"']) + "\n", encoding="utf-8")
+    new = [*top, f'{key} = "{escaped}"', *([""] if old[head:] else []), *old[head:]]
+    config.write_text("\n".join(new) + "\n", encoding="utf-8")
 
 
 def _configure(vault: Path) -> None:

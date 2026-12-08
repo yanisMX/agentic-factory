@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from factory import __version__, gitops, journal, lock, publish, shots, vault
+from factory import __version__, gitops, journal, lock, publish, roles, roles_store, shots, vault
 from factory.advance import advance
 from factory.guards import build_context, check
 from factory.init import InitError, init, init_socle
@@ -92,6 +93,20 @@ def build_parser() -> argparse.ArgumentParser:
     vin.add_argument("path", type=Path, nargs="?", default=Path("~/obsidian/agentic-factory"))
     vin.add_argument("--project", type=Path, action="append", default=[])
     vsub.add_parser("path", help="afficher l'emplacement du coffre")
+    rls = sub.add_parser("roles", help="outil, modèle et effort de chaque rôle")
+    rls.add_argument("--project", type=Path)
+    rls.add_argument("--json", action="store_true")
+    rsub = rls.add_subparsers(dest="roles_command")
+    rset = rsub.add_parser("set", help="régler un rôle")
+    rset.add_argument("role")
+    rset.add_argument("tool")
+    rset.add_argument("--model")
+    rset.add_argument("--effort")
+    rset.add_argument("--timeout-minutes", type=int, default=roles.DEFAULT_TIMEOUT_MINUTES)
+    rset.add_argument("--project", type=Path, dest="set_project")
+    rrst = rsub.add_parser("reset", help="retirer le réglage d'un rôle")
+    rrst.add_argument("role")
+    rrst.add_argument("--project", type=Path, dest="set_project")
     sht = sub.add_parser("shots", help="captures mobile et bureau des pages principales")
     sht.add_argument("--project", type=Path, default=Path.cwd())
     clm = sub.add_parser("claim", help="prendre le verrou du projet")
@@ -345,6 +360,45 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
 
+def _roles(args: argparse.Namespace) -> int:
+    where = args.set_project.resolve() if getattr(args, "set_project", None) else None
+    try:
+        if args.roles_command == "set":
+            setting = roles.RoleSetting(
+                args.tool, args.model, args.effort, args.timeout_minutes, "usine"
+            )
+            print(f"OK : {roles_store.set_role(args.role, setting, where)}")
+            return 0
+        if args.roles_command == "reset":
+            print(f"OK : {roles_store.reset_role(args.role, where)}")
+            return 0
+    except roles.RoleError as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
+    table = roles_store.load(args.project.resolve() if args.project else None)
+    rows = [
+        {
+            "role": r,
+            "tool": s.tool,
+            "model": s.model,
+            "effort": s.effort,
+            "timeout_minutes": s.timeout_minutes,
+            "source": s.source,
+        }
+        for r, s in table.items()
+    ]
+    if args.json:
+        print(json.dumps(rows, ensure_ascii=False))
+        return 0
+    for row in rows:
+        tool = f"{row['tool']}/{row['model']}" if row["model"] else row["tool"]
+        print(
+            f"{row['role']:<18} {tool:<28} {row['effort'] or '-':<8} "
+            f"{row['timeout_minutes']:>4} min  {row['source']}"
+        )
+    return 0
+
+
 def _run(args: argparse.Namespace) -> int:
     if args.command == "deployed":
         try:
@@ -409,6 +463,8 @@ def _run(args: argparse.Namespace) -> int:
         where = vault.location()
         print(where if where is not None else "aucun coffre configuré (factory vault init)")
         return 0 if where is not None else 1
+    if args.command == "roles":
+        return _roles(args)
     if args.command == "shots":
         try:
             taken = shots.take_shots(args.project.resolve())

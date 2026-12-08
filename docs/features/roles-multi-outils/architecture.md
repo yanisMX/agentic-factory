@@ -574,6 +574,8 @@ Décisions de l'utilisateur sur les autres questions : recommandations retenues 
 - Ticket 02 : `guards.READ_ONLY_AGENTS` est maintenant calculé depuis `machine.READ_ONLY_ROLES` (`factory-<rôle>`), avec la même valeur. Il y a donc une seule source.
 - Ticket 02 : `tools.EFFORTS` pour Codex = `minimal, low, medium, high, xhigh`. Ces valeurs viennent des chaînes du binaire 0.174, car l'aide ne les liste pas : à confirmer au ticket 05. Pour Claude Code = `low, medium, high, xhigh, max` (aide de claude 2.1).
 - Ticket 02 : `SocketLauncher` reçoit le chemin du socket à sa construction (`SocketLauncher(socket_path)`), et `from_env` le lit.
+- Ticket 03 : `roles_store.reset_role(role, project)` s'ajoute au plan. Il porte `factory roles reset` (critère 7) : retirer le seul bloc `[roles.<rôle>]` demande l'écriture de fichier, qui vit dans l'adaptateur et non dans `roles`, pur.
+- Ticket 03 : `roles.validate` importe `factory.tools.EFFORTS` à l'intérieur de la fonction. `factory.tools.base` importe `RoleSetting` depuis `factory.roles` ; un import en tête de module ferait un import circulaire.
 
 ## Questions ouvertes
 
