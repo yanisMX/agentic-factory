@@ -36,10 +36,10 @@ ADAPTERS: Mapping[str, ToolAdapter] = {
 
 # Efforts admis par outil, lus par roles.validate (F-018).
 # agy : aide et changelog ; claude-code : aide de claude 2.1 ;
-# codex : chaînes du binaire 0.174 (l'aide ne liste pas les valeurs), à confirmer au ticket 05.
+# codex : union des `supported_reasoning_levels` de `codex debug models` (0.174).
 EFFORTS: Mapping[str, tuple[str, ...]] = {
     "claude-code": ("low", "medium", "high", "xhigh", "max"),
-    "codex": ("minimal", "low", "medium", "high", "xhigh"),
+    "codex": ("low", "medium", "high", "xhigh", "max", "ultra"),
     "agy": ("low", "medium", "high", "xhigh", "max"),
 }
 

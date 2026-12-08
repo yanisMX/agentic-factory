@@ -6,6 +6,8 @@ qui les indexe (sinon import circulaire).
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -85,3 +87,99 @@ class ToolAdapter(Protocol):
     def hook_reply(self, reasons: Sequence[str]) -> HookReply: ...
 
     def valid_conversation_id(self, value: str) -> bool: ...
+
+
+# --- Aides communes des adaptateurs ---------------------------------------------
+
+_UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+_SECRETS = ("SSH_AUTH_SOCK", "GH_TOKEN", "GITHUB_TOKEN", "FACTORY_DELEGATE_SOCKET")
+
+
+def is_uuid(value: str) -> bool:
+    return _UUID.fullmatch(value) is not None
+
+
+def parse(line: str) -> dict[str, object] | None:
+    """Une ligne de flux : un objet JSON, sinon None (jamais d'exception)."""
+    try:
+        data = json.loads(line)
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def sub(data: Mapping[str, object], key: str) -> dict[str, object]:
+    value = data.get(key)
+    return value if isinstance(value, dict) else {}
+
+
+def env_drop(own_key: str) -> tuple[str, ...]:
+    """Motifs fnmatch des variables à retirer, sauf `own_key` (la clé de l'outil lancé)."""
+    suffix = "_API_KEY"
+    prefix = own_key.removesuffix(suffix)
+    # Tout nom en `*_API_KEY` sauf own_key : on s'écarte du préfixe à chaque position.
+    api = [prefix[:i] + suffix for i in range(len(prefix))]
+    api += [prefix[:i] + f"[!{c}]*" + suffix for i, c in enumerate(prefix)]
+    api.append(prefix + "?*" + suffix)
+    return (*_SECRETS, *api, "*_TOKEN", "*_SECRET*")
+
+
+def env_set(spec: PassSpec) -> dict[str, str]:
+    return {
+        "FACTORY_TOOL": spec.setting.tool,
+        "FACTORY_MODEL": spec.setting.model or "",
+        "FACTORY_DELEGATE": "1",
+    }
+
+
+def summarize(
+    events: Sequence[ToolEvent], returncode: int, tool: str, last_message: str | None
+) -> PassOutcome:
+    """Issue commune : quota > erreur > ok. Le détail ne reprend jamais le texte du modèle."""
+    conversation = None
+    reset_at = None
+    tokens: int | None = None
+    report = None
+    failed = returncode != 0
+    quota = False
+    for event in events:
+        if event.kind == "conversation":
+            conversation = str(event.data["id"])
+        elif event.kind == "usage":
+            tokens = (tokens or 0) + int(str(event.data["tokens"]))
+        elif event.kind == "text" or event.kind == "end" and event.text:
+            report = event.text
+        elif event.kind == "quota":
+            quota = True
+            reset_at = str(event.data["reset_at"]) if event.data.get("reset_at") else reset_at
+        elif event.kind == "error":
+            failed = True
+    if quota:
+        return PassOutcome("quota", None, conversation, tokens, reset_at, f"{tool} : quota épuisé")
+    if failed:
+        return PassOutcome(
+            "error", None, conversation, tokens, None, f"{tool} : échec (code {returncode})"
+        )
+    return PassOutcome(
+        "ok",
+        last_message if last_message is not None else report,
+        conversation,
+        tokens,
+        None,
+        f"{tool} : ok",
+    )
+
+
+def is_quota_text(text: str) -> bool:
+    low = text.lower()
+    return "usage limit" in low or "exhausted your quota" in low or "usage_limit" in low
+
+
+def deny_stderr(reasons: Sequence[str]) -> HookReply:
+    """Refus de Claude Code et de Codex : code 2, raisons sur la sortie d'erreur."""
+    return HookReply(2, "", "; ".join(reasons) or "commande refusée")
+
+
+def shell_command(payload: Mapping[str, object]) -> str | None:
+    command = sub(payload, "tool_input").get("command")
+    return command if isinstance(command, str) else None
