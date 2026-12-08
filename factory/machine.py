@@ -141,7 +141,7 @@ READ_ONLY_ROLES: tuple[str, ...] = ("reviewer", "security-reviewer", "acceptance
 
 def role_of(agent: str) -> str:
     """Rôle d'un agent : "factory-developer" → "developer"."""
-    raise NotImplementedError
+    return agent.removeprefix("factory-")
 
 
 ARCHITECT_KINDS = ("docs", "prep")  # tickets sans cycle rouge → vert, menés par l'architecte

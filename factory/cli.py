@@ -13,6 +13,7 @@ from factory.advance import advance
 from factory.guards import build_context, check
 from factory.init import InitError, init, init_socle
 from factory.install import InstallRefused, install
+from factory.machine import role_of
 from factory.next_step import Step, next_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 from factory.state import StateError
@@ -341,7 +342,12 @@ def _print_next(project: Path, feature: str) -> int:
         print(f"Rien à lancer : {result.reason}")
         return 0
     print(f"Ticket {result.ticket} — phase : {result.phase}")
-    print(f"→ Lancer : {result.agent}")
+    setting = roles_store.load(project)[role_of(result.agent)]
+    if roles.is_delegated(setting):
+        print(f"Outil: {setting.tool}/{setting.model or 'défaut'}")
+        print(f"→ Lancer : factory delegate {feature} {result.ticket}")
+    else:
+        print(f"→ Lancer : {result.agent}")
     print("→ Lire :")
     for path in result.read:
         print(f"   - {path}")

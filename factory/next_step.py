@@ -34,7 +34,8 @@ def feature_dir(project: Path, feature: str) -> Path:
     return project / "docs" / "features" / feature
 
 
-def next_step(project: Path, feature: str, factory_root: Path | None = None) -> Step | Stop:
+def plan_step(project: Path, feature: str, factory_root: Path | None = None) -> Step | Stop:
+    """Lit l'étape suivante sans l'enregistrer (ni instantané, ni journal, ni current.json)."""
     fdir = feature_dir(project, feature)
     if not fdir.is_dir():
         return Stop(f"fonctionnalité introuvable : {fdir}")
@@ -81,12 +82,38 @@ def next_step(project: Path, feature: str, factory_root: Path | None = None) -> 
         red_commit=state.tickets[chosen].red_commit or latest_red(project, feature, chosen),
         then=f"factory advance {feature} {chosen}",
     )
-    _write_current(project, feature, step)
-    journal.append(
-        project, f"{feature}/{step.ticket}", step.phase, f"next : lancer {step.agent}", "en cours"
-    )
-    snapshot.take(project, feature, chosen, agent, factory_root or snapshot.DEFAULT_FACTORY_ROOT)
     return step
+
+
+def next_step(project: Path, feature: str, factory_root: Path | None = None) -> Step | Stop:
+    """L'étape suivante, enregistrée : current.json, journal et instantané."""
+    step = plan_step(project, feature, factory_root)
+    _record_validation(project, feature)
+    if isinstance(step, Stop):
+        return step
+    _write_current(project, feature, step)
+    what = "maquette" if step.ticket == mockup.MOCKUP else f"lancer {step.agent}"
+    journal.append(project, f"{feature}/{step.ticket}", step.phase, f"next : {what}", "en cours")
+    snapshot.take(
+        project, feature, step.ticket, step.agent, factory_root or snapshot.DEFAULT_FACTORY_ROOT
+    )
+    return step
+
+
+def _record_validation(project: Path, feature: str) -> None:
+    """Le « oui » de l'utilisateur : début de la mesure jusqu'au déploiement (ticket 15)."""
+    fdir = feature_dir(project, feature)
+    if not fdir.is_dir() or not mockup.is_site(fdir) or journal.has_validation(project, feature):
+        return
+    tickets = load_tickets(fdir)
+    if not load_state(fdir, tickets).mockup_done:
+        return
+    if mockup.direction_problem(fdir) or mockup.validation_problem(fdir, tickets):
+        return
+    journal.append(
+        project, f"{feature}/{mockup.MOCKUP}", "ready",
+        f"{journal.VALIDATION}spec, maquette et tickets", "ouverts",
+    )  # fmt: skip
 
 
 def _mockup_gate(
@@ -105,12 +132,6 @@ def _mockup_gate(
         waiting = mockup.validation_problem(fdir, tickets)
         if waiting is not None:
             return Stop(waiting)
-        if not journal.has_validation(project, feature):
-            # Le « oui » de l'utilisateur : début de la mesure jusqu'au déploiement (ticket 15).
-            journal.append(
-                project, f"{feature}/{mockup.MOCKUP}", "ready",
-                f"{journal.VALIDATION}spec, maquette et tickets", "ouverts",
-            )  # fmt: skip
         return None
     names = ("spec.md", "design.md")
     step = Step(
@@ -121,14 +142,6 @@ def _mockup_gate(
         red_commit=None,
         then=f"factory advance {feature} {mockup.MOCKUP}",
     )
-    _write_current(project, feature, step)
-    journal.append(
-        project, f"{feature}/{mockup.MOCKUP}", mockup.MOCKUP, "next : maquette", "en cours"
-    )
-    snapshot.take(
-        project, feature, mockup.MOCKUP, mockup.DEVELOPER,
-        factory_root or snapshot.DEFAULT_FACTORY_ROOT,
-    )  # fmt: skip
     return step
 
 
@@ -156,11 +169,6 @@ def _feature_step(
         red_commit=None,
         then=f"factory advance {feature} final",
     )
-    _write_current(project, feature, step)
-    journal.append(
-        project, f"{feature}/{step.ticket}", step.phase, f"next : lancer {step.agent}", "en cours"
-    )
-    snapshot.take(project, feature, "final", agent, factory_root or snapshot.DEFAULT_FACTORY_ROOT)
     return step
 
 
