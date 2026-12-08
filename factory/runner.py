@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -37,15 +38,20 @@ def run(
     project: Path, *cmd: str, env: Mapping[str, str] | None = None, stdin: str | None = None
 ) -> RunResult:
     full_env = _sober_env(env)
-    result = subprocess.run(
-        list(cmd),
-        cwd=project,
-        env=full_env,
-        input=stdin,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    # Dossier temporaire privé, effacé après la commande : un pytest lancé ici nettoie
+    # les anciens dossiers de pytest-of-<user> et viderait sinon celui d'un pytest parent.
+    with tempfile.TemporaryDirectory(prefix="factory-run-") as tmp:
+        if not env or "TMPDIR" not in env:
+            full_env["TMPDIR"] = tmp
+        result = subprocess.run(
+            list(cmd),
+            cwd=project,
+            env=full_env,
+            input=stdin,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
     return RunResult(result.returncode, result.stdout + result.stderr, result.stdout)
 
 
