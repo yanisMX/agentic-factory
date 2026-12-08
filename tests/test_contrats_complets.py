@@ -55,7 +55,7 @@ def _ecrire(copie: Path, rel: str, source: str) -> None:
 def _casses(result: subprocess.CompletedProcess[str]) -> list[str]:
     """Noms des contrats cassés, lus dans la sortie de lint-imports."""
     lignes = (result.stdout + result.stderr).splitlines()
-    return [ligne for ligne in lignes if ligne.rstrip().endswith("BROKEN")]
+    return [ligne for ligne in lignes if " BROKEN" in ligne]
 
 
 @pytest.mark.parametrize("module", RESEAU_AUTRE)

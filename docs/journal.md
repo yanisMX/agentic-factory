@@ -111,3 +111,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 00:11 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 17 ajouté : écriture sûre de la table des rôles (dossier .factory en lien, O_NOFOLLOW, erreurs d'écriture, U+2028/2029), d'après les reviews 14-2 et 14-security-1. | -
 - 2026-12-09 00:11 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | ready | next : lancer factory-developer | en cours
 - 2026-12-09 00:14 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | ready | advance accepté (red) | code
+- 2026-12-09 00:14 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | next : lancer factory-developer | en cours
+- 2026-12-09 00:18 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | tests-fix manuel (tests-fix-1) : tests/test_contrats_complets.py, _casses : ne gardait que les lignes finissant par BROKEN ; import-linter ajoute '(N ignored imports)' quand launch importe un module exempté, donc la ligne du contrat cassé était perdue. Recherche de ' BROKEN' dans la ligne. | code
