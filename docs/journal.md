@@ -76,3 +76,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-08 23:24 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | security-review | next : lancer factory-security-reviewer | en cours
 - 2026-12-08 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | security-review | revue docs/features/roles-multi-outils/reviews/13-security-1.md lue | clean
 - 2026-12-08 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | security-review | advance accepté (security-1) | done
+- 2026-12-08 23:25 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 15 ajouté : il regroupe les points mineurs de 13-1 et 13-security-1 (autres modules réseau, importlib/ctypes, .env.* dans tous les profils, tests qui nomment le contrat cassé). | -
+- 2026-12-08 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 23:29 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | ready | advance accepté (red) | code
