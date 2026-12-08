@@ -56,13 +56,13 @@ unmatched_ignore_imports_alerting = "none"
 name = "roles et tools sont purs : aucune entrée-sortie, même indirecte"
 type = "forbidden"
 source_modules = ["factory.roles", "factory.tools"]
-forbidden_modules = ["subprocess", "os", "socket", "pathlib", "io", "tempfile"]
+forbidden_modules = ["subprocess", "os", "socket", "pathlib", "io", "tempfile", "shutil", "http", "urllib", "ssl", "asyncio", "socketserver", "multiprocessing"]
 
 [[tool.importlinter.contracts]]
 name = "prompt est pur : aucune entrée-sortie directe"
 type = "forbidden"
 source_modules = ["factory.prompt"]
-forbidden_modules = ["subprocess", "os", "socket", "pathlib", "io", "tempfile"]
+forbidden_modules = ["subprocess", "os", "socket", "pathlib", "io", "tempfile", "shutil", "http", "urllib", "ssl", "asyncio", "socketserver", "multiprocessing"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -71,4 +71,12 @@ type = "forbidden"
 source_modules = ["factory"]
 forbidden_modules = ["socket"]
 ignore_imports = ["factory.launch -> socket", "factory.shots -> socket"]  # shots : port libre du serveur de captures
+unmatched_ignore_imports_alerting = "none"
+
+[[tool.importlinter.contracts]]
+name = "Seul launch ouvre une connexion réseau"
+type = "forbidden"
+source_modules = ["factory"]
+forbidden_modules = ["http", "urllib", "ssl", "socketserver"]
+ignore_imports = ["factory.launch -> http", "factory.launch -> urllib", "factory.launch -> ssl", "factory.launch -> socketserver"]
 unmatched_ignore_imports_alerting = "none"
