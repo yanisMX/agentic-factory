@@ -85,3 +85,38 @@ def test_un_pytest_lance_par_l_usine_n_herite_pas_d_un_worker_xdist(
         "import os; print([n for n in os.environ if n.startswith('PYTEST_XDIST_')])",
     )
     assert runner.run(tmp_path, *show).output.strip() == "[]"
+
+
+NESTED_RUNNER = """\
+import sys
+from factory import runner
+
+
+def test_des_pytest_lances_par_runner_ne_vident_pas_mon_dossier(tmp_path, tmp_path_factory):
+    for i in range(5):
+        sub = tmp_path_factory.mktemp(f"sous{i}")
+        (sub / "test_x.py").write_text("def test_x(tmp_path):\\n    assert tmp_path.exists()\\n")
+        out = runner.run(sub, sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider")
+        assert out.returncode == 0, out.output
+    (tmp_path / "apres.txt").write_text("ok")
+"""
+
+
+def test_chaque_commande_de_runner_a_son_propre_dossier_temporaire(tmp_path: Path) -> None:
+    from factory import runner
+
+    projet = tmp_path / "projet"
+    projet.mkdir()
+    (projet / "test_imbrique.py").write_text(NESTED_RUNNER)
+    root = Path(__file__).resolve().parent.parent
+    result = runner.run(
+        projet,
+        sys.executable,
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        env={"PYTHONPATH": str(root)},
+    )
+    assert result.returncode == 0, result.output[-2000:]
