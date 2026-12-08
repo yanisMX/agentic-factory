@@ -32,3 +32,7 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-08 22:27 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | ready | advance accepté (red) | code
 - 2026-12-08 22:27 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | next : lancer factory-developer | en cours
 - 2026-12-08 22:34 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | advance accepté (green) | review
+- 2026-12-08 22:34 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 03 étape code : usage non rattaché. L'usage d'un agent repris par SendMessage semble cumulé depuis sa création ; la part du passage est donc inconnue. | -
+- 2026-12-08 22:34 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 22:37 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | revue docs/features/roles-multi-outils/reviews/03-1.md lue | blocking
+- 2026-12-08 22:37 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | advance accepté (review-1) | code
