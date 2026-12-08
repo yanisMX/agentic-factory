@@ -56,13 +56,13 @@ unmatched_ignore_imports_alerting = "none"
 name = "roles et tools sont purs : aucune entrée-sortie, même indirecte"
 type = "forbidden"
 source_modules = ["factory.roles", "factory.tools"]
-forbidden_modules = ["subprocess", "os", "socket", "pathlib", "io", "tempfile", "shutil", "http", "urllib", "ssl", "asyncio", "socketserver", "multiprocessing"]
+forbidden_modules = ["subprocess", "os", "socket", "pathlib", "io", "tempfile", "shutil", "http", "urllib", "ssl", "asyncio", "socketserver", "multiprocessing", "importlib", "ctypes", "concurrent"]
 
 [[tool.importlinter.contracts]]
 name = "prompt est pur : aucune entrée-sortie directe"
 type = "forbidden"
 source_modules = ["factory.prompt"]
-forbidden_modules = ["subprocess", "os", "socket", "pathlib", "io", "tempfile", "shutil", "http", "urllib", "ssl", "asyncio", "socketserver", "multiprocessing"]
+forbidden_modules = ["subprocess", "os", "socket", "pathlib", "io", "tempfile", "shutil", "http", "urllib", "ssl", "asyncio", "socketserver", "multiprocessing", "importlib", "ctypes", "concurrent"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -77,6 +77,6 @@ unmatched_ignore_imports_alerting = "none"
 name = "Seul launch ouvre une connexion réseau"
 type = "forbidden"
 source_modules = ["factory"]
-forbidden_modules = ["http", "urllib", "ssl", "socketserver"]
-ignore_imports = ["factory.launch -> http", "factory.launch -> urllib", "factory.launch -> ssl", "factory.launch -> socketserver"]
+forbidden_modules = ["http", "urllib", "ssl", "socketserver", "smtplib", "ftplib", "poplib", "imaplib", "xmlrpc", "webbrowser"]
+ignore_imports = ["factory.launch -> http", "factory.launch -> urllib", "factory.launch -> ssl", "factory.launch -> socketserver", "factory.launch -> smtplib", "factory.launch -> ftplib", "factory.launch -> poplib", "factory.launch -> imaplib", "factory.launch -> xmlrpc", "factory.launch -> webbrowser"]
 unmatched_ignore_imports_alerting = "none"

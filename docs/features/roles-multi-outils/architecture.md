@@ -583,6 +583,7 @@ Décisions de l'utilisateur sur les autres questions : recommandations retenues 
 - Ticket 05 : `factory/tools/base.py` porte aussi les aides communes des adaptateurs (`is_uuid`, `parse`, `sub`, `env_drop(own_key)`, `env_set`, `summarize`, `is_quota_text`, `deny_stderr`, `shell_command`). `env_drop` reste un tuple de motifs `fnmatch` (pas de champ `env_keep`) : la clé de l'outil lancé est exclue par des motifs qui s'écartent de son nom position par position.
 - Ticket 05 : le modèle passe en `--model=M` pour Codex et Claude Code, en deux éléments (`--model M`) pour agy (forme jointe non vérifiée). La reprise Codex ne passe pas `-C` (le dossier est celui du processus). Claude Code reçoit le hook `pre-bash` par `--settings`. `reset_from_probe` d'agy rend la remise à zéro la plus tardive des créneaux épuisés, sans filtrer par modèle.
 - Ticket 14 : `roles.MAX_TIMEOUT_MINUTES = 1440` (menace C13). `roles_store` refuse d'écrire à travers un lien symbolique, nomme le fichier d'un `config.toml` illisible, et refuse `reset` d'une forme non reconnue. `vault.set_config` refuse les caractères de contrôle, tab excepté.
+- Ticket 15 : le contrat réseau interdit aussi `smtplib`, `ftplib`, `poplib`, `imaplib`, `xmlrpc` et `webbrowser` (exemptés pour `launch` seul) ; les contrats de pureté interdisent aussi `importlib`, `ctypes` et `concurrent`. Les quatre gabarits `.gitignore` d'`init` ignorent `.env` et `.env.*`.
 
 ## Questions ouvertes
 

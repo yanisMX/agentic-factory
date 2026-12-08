@@ -113,3 +113,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 00:14 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | ready | advance accepté (red) | code
 - 2026-12-09 00:14 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | next : lancer factory-developer | en cours
 - 2026-12-09 00:18 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | tests-fix manuel (tests-fix-1) : tests/test_contrats_complets.py, _casses : ne gardait que les lignes finissant par BROKEN ; import-linter ajoute '(N ignored imports)' quand launch importe un module exempté, donc la ligne du contrat cassé était perdue. Recherche de ' BROKEN' dans la ligne. | code
+- 2026-12-09 00:18 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | next : lancer factory-developer | en cours
+- 2026-12-09 00:24 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | advance accepté (green) | review
