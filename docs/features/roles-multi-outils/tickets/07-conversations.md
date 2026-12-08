@@ -19,3 +19,5 @@ CLI de l'usine sur un ticket mené de bout en bout avec de faux exécutables ; `
 
 ## Notes
 Architecture : `conversations.py`.
+
+Review 16-1, à appliquer ici : `invocation` lève `ValueError` sur un identifiant invalide (ticket 16). Valider l'identifiant lu dans `conversations.json` avant `invocation` : un identifiant invalide donne une conversation neuve, notée au journal, et non un passage en échec. Mettre à jour la règle de la section `conversations.py` de l'architecture.

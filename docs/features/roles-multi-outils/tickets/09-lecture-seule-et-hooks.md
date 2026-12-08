@@ -25,3 +25,4 @@ Constats du ticket 00 : `--settings` d'agy refuse les hooks ; agy lit `~/.gemini
 Revue 05-security-1, à appliquer ici :
 - Nouvelle menace à noter dans le modèle : la configuration de projet des CLI (`.codex/config.toml`, `.agents/hooks.json`) qu'un passage qui écrit peut préparer pour un passage suivant moins confiné. L'empreinte de l'instantané inclut `.codex/` et `.agents/` ; évaluer `--ignore-rules` pour Codex.
 - Enregistrer le format réel du hook `PreToolUse` de Codex (commande en texte ou en liste) par l'approbation unique prévue, puis compléter les fixtures.
+- Review 16-1 : le hook classe « sans commande shell » d'après le nom de l'outil (`run_command` pour agy, matcher `Bash` pour Claude Code), pas d'après l'absence de la clé. Une entrée de l'outil shell sans commande texte est refusée (C18).
