@@ -10,10 +10,12 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from factory.machine import READ_ONLY_ROLES
+
 FINAL = "final"  # pseudo-ticket des phases de fin de fonctionnalité
 DEVELOPER = "factory-developer"
 TEST_PHASES = ("ready", "tests-fix")  # étape « tests » du développeur ; « code » = implémentation
-READ_ONLY_AGENTS = ("factory-reviewer", "factory-security-reviewer", "factory-acceptance-tester")
+READ_ONLY_AGENTS = tuple(f"factory-{role}" for role in READ_ONLY_ROLES)
 
 
 @dataclass(frozen=True)

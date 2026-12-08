@@ -570,6 +570,10 @@ Décisions de l'utilisateur sur les autres questions : recommandations retenues 
 
 - Ticket 01 : `factory.shots` garde `socket` (recherche d'un port libre pour le serveur de captures, code existant). Il est exempté du contrat « Seul launch ouvre un socket » ; `launch` reste le seul module nouveau autorisé.
 - Ticket 01 : `factory.roles` et `factory.tools` sont sous un contrat strict (imports indirects compris), comme `machine`. `factory.prompt` garde `allow_indirect_imports` : il pourra importer `next_step.Step` (ticket 07), qui n'est pas pur. Les imports directs d'entrée-sortie restent interdits.
+- Ticket 02 : nouveau module `factory/tools/base.py`, hors du bloc `factory-skeleton`. Il porte les types communs (`PassSpec`, `Invocation`, `ToolEvent`, `PassOutcome`, `HookReply`, `ToolAdapter`). Sans lui, `factory.tools` indexerait les adaptateurs, qui l'importeraient à leur tour (import circulaire). `factory.tools` réexporte ces types. Les adaptateurs s'appellent `CodexAdapter`, `AgyAdapter` et `ClaudeAdapter` ; `ADAPTERS` les indexe par nom d'outil.
+- Ticket 02 : `guards.READ_ONLY_AGENTS` est maintenant calculé depuis `machine.READ_ONLY_ROLES` (`factory-<rôle>`), avec la même valeur. Il y a donc une seule source.
+- Ticket 02 : `tools.EFFORTS` pour Codex = `minimal, low, medium, high, xhigh`. Ces valeurs viennent des chaînes du binaire 0.174, car l'aide ne les liste pas : à confirmer au ticket 05. Pour Claude Code = `low, medium, high, xhigh, max` (aide de claude 2.1).
+- Ticket 02 : `SocketLauncher` reçoit le chemin du socket à sa construction (`SocketLauncher(socket_path)`), et `from_env` le lit.
 
 ## Questions ouvertes
 

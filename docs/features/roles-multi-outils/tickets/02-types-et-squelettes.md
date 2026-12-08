@@ -1,6 +1,6 @@
 # 02: types d'interface et squelettes
 
-Status: ready
+Status: done
 Blocked by: 01
 Spec stories: 1, 5, 9, 15
 Security boundary: no

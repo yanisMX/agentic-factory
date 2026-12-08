@@ -6,7 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -81,3 +81,28 @@ def pytest_command(project: Path) -> tuple[str, ...]:
     if (project / "pyproject.toml").exists():
         return ("uv", "run", "pytest")
     return (sys.executable, "-m", "pytest")
+
+
+@dataclass(frozen=True)
+class BoundedRun:
+    returncode: int
+    timed_out: bool
+    duration_ms: int
+    log_path: Path  # sortie standard brute, ligne par ligne
+
+
+def run_bounded(
+    project: Path,
+    argv: Sequence[str],
+    *,
+    stdin: str | None,
+    env: Mapping[str, str],
+    timeout_s: float,
+    log_path: Path,
+    on_line: Callable[[str], None] | None = None,
+) -> BoundedRun:
+    """Lance une CLI d'outil dans son propre groupe de processus, tué entier à l'échéance.
+
+    env est complet : rien n'est hérité du parent. Contenu au ticket 06.
+    """
+    raise NotImplementedError
