@@ -23,7 +23,10 @@ _NO_TMP_RETENTION = "-o tmp_path_retention_policy=none"
 
 
 def _sober_env(env: Mapping[str, str] | None) -> dict[str, str]:
-    full = {**os.environ, **(env or {})}
+    # Un worker xdist (la suite de l'usine lancée par le garde-fou) ne transmet pas son
+    # identité : le pytest lancé ici se croirait sinon lui-même en parallèle.
+    inherited = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_XDIST_")}
+    full = {**inherited, **(env or {})}
     current = full.get("PYTEST_ADDOPTS", "").strip()
     if _NO_TMP_RETENTION not in current:
         full["PYTEST_ADDOPTS"] = f"{current} {_NO_TMP_RETENTION}".strip()
