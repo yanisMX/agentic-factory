@@ -90,3 +90,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-08 23:44 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | security-review | next : lancer factory-security-reviewer | en cours
 - 2026-12-08 23:47 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | security-review | revue docs/features/roles-multi-outils/reviews/05-security-1.md lue | clean
 - 2026-12-08 23:47 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | security-review | advance accepté (security-1) | done
+- 2026-12-08 23:48 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 16 ajouté (durcissement des adaptateurs, reviews 05-1 et 05-security-1) ; le ticket 06 l'attend. Les points propres aux tickets 06 et 09 sont dans leurs notes, dont une nouvelle menace (configuration de projet des CLI) qui renforce le modèle. | -
+- 2026-12-08 23:48 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 23:50 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | ready | advance accepté (red) | code
