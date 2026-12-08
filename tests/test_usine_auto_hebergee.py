@@ -67,3 +67,21 @@ def test_le_garde_fou_garde_son_dossier_temporaire_face_a_pytest_imbrique(
     delta = classify_tests(projet, "HEAD", PYTEST)
     nodeid = "test_imbrique.py::test_pytest_imbrique_ne_vide_pas_mon_dossier"
     assert delta.results[nodeid].outcome == "passed", delta.results[nodeid]
+
+
+XDIST_VARS = ("PYTEST_XDIST_WORKER", "PYTEST_XDIST_WORKER_COUNT", "PYTEST_XDIST_TESTRUNUID")
+
+
+def test_un_pytest_lance_par_l_usine_n_herite_pas_d_un_worker_xdist(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from factory import runner
+
+    for name in XDIST_VARS:
+        monkeypatch.setenv(name, "gw0")
+    show = (
+        sys.executable,
+        "-c",
+        "import os; print([n for n in os.environ if n.startswith('PYTEST_XDIST_')])",
+    )
+    assert runner.run(tmp_path, *show).output.strip() == "[]"
