@@ -1,6 +1,6 @@
 # 05: adaptateurs codex, agy et claude
 
-Status: in-progress
+Status: done
 Blocked by: 02, 13
 Spec stories: 5, 8, 9, 10, 12, 14
 Security boundary: yes
