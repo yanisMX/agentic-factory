@@ -49,3 +49,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-08 22:48 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | security-review | next : lancer factory-security-reviewer | en cours
 - 2026-12-08 22:49 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | security-review | revue docs/features/roles-multi-outils/reviews/03-security-1.md lue | clean
 - 2026-12-08 22:49 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | security-review | advance accepté (security-1) | done
+- 2026-12-08 22:50 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 14 ajouté : il regroupe les points mineurs de 03-2 et 03-security-1. Il fixe une durée maximale de 24 h par rôle, comme le recommande la revue de sécurité. Le ticket 06 l'attend. | -
+- 2026-12-08 22:50 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 22:53 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | ready | advance accepté (red) | code

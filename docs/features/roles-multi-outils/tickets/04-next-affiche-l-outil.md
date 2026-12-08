@@ -1,6 +1,6 @@
 # 04: factory next affiche l'outil du rôle
 
-Status: ready
+Status: in-progress
 Blocked by: 03
 Spec stories: 4
 Security boundary: no
