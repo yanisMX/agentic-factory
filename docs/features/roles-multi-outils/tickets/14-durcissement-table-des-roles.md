@@ -17,8 +17,8 @@ Corriger les points mineurs laissés par les reviews 03-2 et 03-security-1 sur `
 - [ ] 5. Un modèle ou un effort lu dans un fichier qui n'est pas une chaîne (par exemple `model = 5`) est refusé.
 - [ ] 6. `--project` donné avant et après `set` (ou `reset`) avec deux chemins différents est refusé.
 - [ ] 7. `vault.set_config` refuse une valeur qui contient un caractère de contrôle.
-- [ ] 9. L'entrée du ticket 04 dans `architecture.md` est sous « Changements d'architecture », après celles du ticket 03.
 - [ ] 8. Le test du tiret en tête couvre l'effort avec une valeur admise par l'outil (par exemple `-high` remplacé par un effort préfixé qui ne serait refusé que par le motif).
+- [ ] 9. L'entrée du ticket 04 dans `architecture.md` est sous « Changements d'architecture », après celles du ticket 03.
 
 ## Seams under test
 CLI (`factory.cli.main`) avec un `XDG_CONFIG_HOME` temporaire ; `roles.resolve`, `roles.validate`, `vault.set_config`.
