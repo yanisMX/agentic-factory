@@ -1,0 +1,9 @@
+# Journal du projet
+
+Format : date heure | outil/modèle | ticket | phase | action | état
+
+- 2026-12-08 00:49 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 00:50 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 01:04 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 01:10 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 01:11 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | ready | advance accepté (red) | code
