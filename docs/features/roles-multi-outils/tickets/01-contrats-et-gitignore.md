@@ -1,6 +1,6 @@
 # 01: contrats d'imports et dossier .factory ignoré
 
-Status: in-progress
+Status: done
 Blocked by: None
 Spec stories: 8, 15
 Security boundary: yes
