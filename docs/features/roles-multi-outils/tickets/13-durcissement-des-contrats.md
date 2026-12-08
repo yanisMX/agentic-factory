@@ -1,6 +1,6 @@
 # 13: durcissement des contrats d'imports et du gabarit full
 
-Status: in-progress
+Status: done
 Blocked by: 01
 Spec stories: 8, 15
 Security boundary: yes
