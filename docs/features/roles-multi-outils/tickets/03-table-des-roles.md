@@ -1,6 +1,6 @@
 # 03: table des rôles et factory roles
 
-Status: ready
+Status: in-progress
 Blocked by: 02
 Spec stories: 1, 2, 3
 Security boundary: yes
