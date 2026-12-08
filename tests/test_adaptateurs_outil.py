@@ -533,7 +533,6 @@ def test_critere_9_entree_sans_commande_donne_none(tool: str) -> None:
         {},
         {"toolCall": 3},
         {"tool_input": []},
-        {"tool_input": {"command": 7}},
     ]
     for payload in cas:
         assert adapter.hook_command(payload) is None

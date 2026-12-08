@@ -1,6 +1,6 @@
 # 16: durcissement des adaptateurs
 
-Status: ready
+Status: in-progress
 Blocked by: 05
 Spec stories: 4, 5, 6, 7, 8
 Security boundary: yes

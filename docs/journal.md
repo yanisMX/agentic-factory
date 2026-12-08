@@ -129,3 +129,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 00:35 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | security-review | next : lancer factory-security-reviewer | en cours
 - 2026-12-09 00:36 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | security-review | revue docs/features/roles-multi-outils/reviews/15-security-1.md lue | clean
 - 2026-12-09 00:36 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | security-review | advance accepté (security-1) | done
+- 2026-12-09 00:36 | claude-code/claude-opus-5-5 | -/- | - | note : Points mineurs laissés ouverts, sans nouveau ticket, pour arrêter la cascade de durcissement : asyncio et multiprocessing.connection hors du contrat réseau (15-security-1), précision de deux tests (15-2). À reprendre dans la revue de sécurité finale ou la rétrospective. | -
+- 2026-12-09 00:36 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | ready | next : lancer factory-developer | en cours
+- 2026-12-09 00:39 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | ready | advance accepté (red) | code
