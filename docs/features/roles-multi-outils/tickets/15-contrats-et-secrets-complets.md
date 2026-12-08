@@ -1,6 +1,6 @@
 # 15: contrats d'imports et secrets ignorés, au complet
 
-Status: ready
+Status: in-progress
 Blocked by: 13
 Spec stories: 8, 15
 Security boundary: yes
