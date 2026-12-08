@@ -188,6 +188,9 @@ def _run_pytest(
         report = Path(tmp) / "report.json"
         env = {REPORT_ENV: str(report), "PYTHONPATH": str(DEFAULT_FACTORY_ROOT)}
         cmd = [*pytest_cmd, "-p", "factory.pytest_plugin", "-q", "-p", "no:cacheprovider"]
+        # Dossier temporaire privé : un pytest lancé par un test (les tests de l'usine le
+        # font) nettoie les anciens dossiers de pytest-of-<user> et viderait le nôtre.
+        cmd += [f"--basetemp={Path(tmp) / 'basetemp'}"]
         if has_xdist(project, pytest_cmd):
             cmd += ["-n", "auto"]
         result = runner.run(project, *cmd, "--continue-on-collection-errors", env=env)
