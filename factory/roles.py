@@ -7,14 +7,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import TypeAlias
 
 from factory.machine import ROLES
 
 TOOLS: tuple[str, ...] = ("claude-code", "codex", "agy")
 DEFAULT_TIMEOUT_MINUTES = 60
-_SAFE = re.compile(r"[A-Za-z0-9._:/-]{1,100}")
+_SAFE = re.compile(r"[A-Za-z0-9._:/][A-Za-z0-9._:/-]{0,99}")  # jamais un tiret en tête : option
 
 
 @dataclass(frozen=True)
@@ -41,13 +41,24 @@ def resolve(factory_doc: Mapping[str, object], project_doc: Mapping[str, object]
         for source, doc in (("usine", factory_doc), ("projet", project_doc)):
             section = _section(doc, role)
             if section is not None:
-                table[role] = RoleSetting(
+                setting = RoleSetting(
                     str(section.get("tool", "claude-code")),
                     _text(section.get("model")),
                     _text(section.get("effort")),
-                    int(section.get("timeout_minutes", DEFAULT_TIMEOUT_MINUTES)),  # type: ignore[call-overload]
+                    section.get("timeout_minutes", DEFAULT_TIMEOUT_MINUTES),  # type: ignore[arg-type]
                     source,
                 )
+                if not isinstance(setting.timeout_minutes, int) or isinstance(
+                    setting.timeout_minutes, bool
+                ):
+                    raise RoleError(f"[roles.{role}] ({source}) : durée illisible")
+                try:
+                    validate(
+                        role, setting.tool, setting.model, setting.effort, setting.timeout_minutes
+                    )
+                except RoleError as exc:
+                    raise RoleError(f"[roles.{role}] ({source}) : {exc}") from exc
+                table[role] = setting
     return table
 
 
@@ -73,7 +84,9 @@ def validate(
         raise RoleError(f"outil inconnu : {tool} (admis : {', '.join(TOOLS)})")
     for name, value in (("modèle", model), ("effort", effort)):
         if value is not None and not _SAFE.fullmatch(value):
-            raise RoleError(f"{name} refusé : 1 à 100 caractères parmi A-Za-z0-9._:/-")
+            raise RoleError(
+                f"{name} refusé : 1 à 100 caractères parmi A-Za-z0-9._:/-, sans tiret en tête"
+            )
     if effort is not None and effort not in EFFORTS[tool]:
         raise RoleError(
             f"effort {effort} non admis pour {tool} (admis : {', '.join(EFFORTS[tool])})"
@@ -86,10 +99,7 @@ def effective(
     table: RoleTable, role: str, tool: str | None = None, model: str | None = None
 ) -> RoleSetting:
     """Réglage d'un seul passage, avec la substitution --tool / --model."""
-    base = table[role]
-    if tool is not None and tool != base.tool:
-        base = replace(base, tool=tool, model=None, effort=None)
-    return replace(base, model=model) if model is not None else base
+    raise NotImplementedError
 
 
 def is_delegated(setting: RoleSetting) -> bool:

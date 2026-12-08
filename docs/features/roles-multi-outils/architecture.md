@@ -576,6 +576,7 @@ Décisions de l'utilisateur sur les autres questions : recommandations retenues 
 - Ticket 02 : `SocketLauncher` reçoit le chemin du socket à sa construction (`SocketLauncher(socket_path)`), et `from_env` le lit.
 - Ticket 03 : `roles_store.reset_role(role, project)` s'ajoute au plan. Il porte `factory roles reset` (critère 7) : retirer le seul bloc `[roles.<rôle>]` demande l'écriture de fichier, qui vit dans l'adaptateur et non dans `roles`, pur.
 - Ticket 03 : `roles.validate` importe `factory.tools.EFFORTS` à l'intérieur de la fonction. `factory.tools.base` importe `RoleSetting` depuis `factory.roles` ; un import en tête de module ferait un import circulaire.
+- Ticket 03 (revue) : menace C1, le motif devient `[A-Za-z0-9._:/][A-Za-z0-9._:/-]{0,99}` : un modèle ou un effort ne commence jamais par un tiret, pour ne pas être lu comme une option par la CLI tierce (adaptateurs du ticket 05 : forme `--model=M` si la CLI l'accepte). `resolve` valide aussi les valeurs lues des fichiers ; `roles_store` relit le texte avec `tomllib` avant d'écrire.
 
 ## Questions ouvertes
 

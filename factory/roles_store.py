@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 import tomllib
 from pathlib import Path
@@ -34,7 +33,12 @@ def _without_block(text: str, role: str) -> str:
     skipping = False
     for line in text.splitlines():
         if re.match(r"^\s*\[", line):
-            skipping = re.fullmatch(rf"\s*\[roles\.{re.escape(role)}\]\s*", line) is not None
+            skipping = (
+                re.fullmatch(
+                    rf"\s*\[\s*roles\s*\.\s*[\"']?{re.escape(role)}[\"']?\s*\]\s*(#.*)?", line
+                )
+                is not None
+            )
         if not skipping:
             out.append(line)
     return "\n".join(out).rstrip("\n")
@@ -43,9 +47,19 @@ def _without_block(text: str, role: str) -> str:
 def _write(role: str, block: str, project: Path | None) -> Path:
     path = _project_file(project) if project is not None else _factory_file()
     path.parent.mkdir(parents=True, exist_ok=True)
-    kept = _without_block(path.read_text(encoding="utf-8") if path.exists() else "", role)
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    kept = _without_block(old, role)
     parts = [p for p in (kept, block.rstrip("\n")) if p]
-    path.write_text("\n\n".join(parts) + "\n" if parts else "", encoding="utf-8")
+    text = "\n\n".join(parts) + "\n" if parts else ""
+    if not block and text.strip() == old.strip():
+        return path  # rien à retirer : aucun fichier écrit
+    try:  # le texte doit rester du TOML valide, avec au plus le bloc voulu
+        written = tomllib.loads(text).get("roles", {})
+    except tomllib.TOMLDecodeError as exc:
+        raise roles.RoleError(f"{path} : écriture refusée, TOML invalide ({exc})") from exc
+    if (role in written) != bool(block):
+        raise roles.RoleError(f"{path} : écriture refusée, bloc [roles.{role}] non reconnu")
+    path.write_text(text, encoding="utf-8")
     return path
 
 
@@ -69,7 +83,4 @@ def reset_role(role: str, project: Path | None) -> Path:
 
 def fingerprint(project: Path) -> str:
     """Empreinte des deux fichiers de configuration, pour l'instantané."""
-    digest = hashlib.sha256()
-    for path in (_factory_file(), _project_file(project)):
-        digest.update(path.read_bytes() if path.is_file() else b"-")
-    return digest.hexdigest()
+    raise NotImplementedError

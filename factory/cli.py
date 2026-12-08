@@ -361,7 +361,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _roles(args: argparse.Namespace) -> int:
-    where = args.set_project.resolve() if getattr(args, "set_project", None) else None
+    chosen = getattr(args, "set_project", None) or args.project
+    where = chosen.resolve() if chosen else None
     try:
         if args.roles_command == "set":
             setting = roles.RoleSetting(
@@ -375,7 +376,11 @@ def _roles(args: argparse.Namespace) -> int:
     except roles.RoleError as exc:
         print(f"Refusé : {exc}", file=sys.stderr)
         return 1
-    table = roles_store.load(args.project.resolve() if args.project else None)
+    try:
+        table = roles_store.load(where)
+    except roles.RoleError as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
     rows = [
         {
             "role": r,
