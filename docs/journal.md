@@ -42,3 +42,7 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-08 22:42 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | next : lancer factory-developer | en cours
 - 2026-12-08 22:47 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | next : lancer factory-developer | en cours
 - 2026-12-08 22:47 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | advance accepté (green) | review
+- 2026-12-08 22:47 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 03 : tests-fix-1 sert à ajouter des tests de régression après une review bloquante, car l'étape code refuse tout test nouveau. Sans les correctifs, 9 des 11 nouveaux cas échouent. | -
+- 2026-12-08 22:47 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 22:48 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | revue docs/features/roles-multi-outils/reviews/03-2.md lue | clean
+- 2026-12-08 22:48 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | advance accepté (review-2) | security-review
