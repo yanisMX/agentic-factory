@@ -54,3 +54,7 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-08 22:53 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | ready | advance accepté (red) | code
 - 2026-12-08 22:53 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | code | next : lancer factory-developer | en cours
 - 2026-12-08 23:03 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | code | advance accepté (green) | review
+- 2026-12-08 23:03 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 04 étape code : usage non rattaché. Les valeurs de deux reprises successives ne disent pas clairement si elles sont cumulées. | -
+- 2026-12-08 23:03 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 23:05 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | review | revue docs/features/roles-multi-outils/reviews/04-1.md lue | blocking
+- 2026-12-08 23:05 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | review | advance accepté (review-1) | tests-fix
