@@ -1,6 +1,6 @@
 # 14: durcissement de la table des rôles
 
-Status: in-progress
+Status: done
 Blocked by: 03
 Spec stories: 1, 2, 3
 Security boundary: yes
