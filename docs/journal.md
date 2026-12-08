@@ -36,3 +36,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-08 22:34 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | next : lancer factory-reviewer | en cours
 - 2026-12-08 22:37 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | revue docs/features/roles-multi-outils/reviews/03-1.md lue | blocking
 - 2026-12-08 22:37 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | advance accepté (review-1) | code
+- 2026-12-08 22:37 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 03 review-1 : le refus d'un modèle commençant par '-' durcit le motif de l'architecture (C1). Je l'accepte sans question, car il renforce un contrôle et ne l'affaiblit pas. | -
+- 2026-12-08 22:37 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | next : lancer factory-developer | en cours
+- 2026-12-08 22:42 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | tests-fix manuel (tests-fix-1) : Ajout de tests de régression pour la review 03-1 : --project avant set/reset, valeur commençant par '-', variantes d'en-tête, valeurs invalides du fichier, reset d'un rôle inconnu, reset sans bloc. Aucun test existant modifié ; le garde-fou de l'étape code refuse tout test nouveau. | code

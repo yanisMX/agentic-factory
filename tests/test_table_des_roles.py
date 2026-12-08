@@ -254,3 +254,72 @@ def test_critere_8_roles_set_puis_vault_init_donnent_la_bonne_valeur(
     assert run(["vault", "init", str(coffre)]) == 0
     assert vault.config_value("vault") == str(coffre.resolve())
     assert table(capsys)["developer"]["tool"] == "agy"
+
+
+# --- régressions de la revue 1
+
+
+def test_critere_2_project_avant_set_ecrit_le_projet_et_pas_l_usine(
+    site: Path, usine_toml: Path
+) -> None:
+    assert run(["roles", "--project", str(site), "set", "reviewer", "codex"]) == 0
+    assert tomllib.loads((site / ".factory" / "config.toml").read_text())["roles"]["reviewer"]
+    assert not usine_toml.exists()
+
+
+def test_critere_7_project_avant_reset_retire_le_bloc_du_projet(
+    site: Path, usine_toml: Path
+) -> None:
+    assert run(["roles", "set", "reviewer", "codex", "--project", str(site)]) == 0
+    assert run(["roles", "set", "reviewer", "agy"]) == 0
+    before = usine_toml.read_text()
+    assert run(["roles", "--project", str(site), "reset", "reviewer"]) == 0
+    assert "roles" not in tomllib.loads((site / ".factory" / "config.toml").read_text())
+    assert usine_toml.read_text() == before
+
+
+@pytest.mark.parametrize("option", ["--model=-x", "--effort=-high"])
+def test_critere_4_une_valeur_qui_commence_par_un_tiret_est_refusee(
+    usine_toml: Path, option: str
+) -> None:
+    assert run(["roles", "set", "reviewer", "codex"]) == 0
+    before = usine_toml.read_text()
+    assert run(["roles", "set", "developer", "codex", option]) != 0
+    assert usine_toml.read_text() == before
+
+
+@pytest.mark.parametrize(
+    "header",
+    ["[ roles.developer ]", '[roles."developer"]', "[roles.developer] # principal"],
+)
+def test_critere_2_un_en_tete_variante_est_remplace_sans_doublon(
+    usine_toml: Path, header: str
+) -> None:
+    usine_toml.parent.mkdir(parents=True, exist_ok=True)
+    usine_toml.write_text(f'{header}\ntool = "codex"\n', encoding="utf-8")
+    assert run(["roles", "set", "developer", "agy"]) == 0
+    doc = tomllib.loads(usine_toml.read_text())
+    assert doc["roles"]["developer"]["tool"] == "agy"
+
+
+@pytest.mark.parametrize("body", ['tool = "codex"\ntimeout_minutes = "x"', 'tool = "vim"'])
+def test_critere_3_une_valeur_invalide_du_fichier_est_refusee_sans_traceback(
+    usine_toml: Path, capsys: pytest.CaptureFixture[str], body: str
+) -> None:
+    usine_toml.parent.mkdir(parents=True, exist_ok=True)
+    usine_toml.write_text(f"[roles.developer]\n{body}\n", encoding="utf-8")
+    capsys.readouterr()
+    assert run(["roles"]) == 1
+    assert "Refusé" in capsys.readouterr().err
+
+
+def test_critere_7_reset_d_un_role_inconnu_est_refuse_fichier_inchange(usine_toml: Path) -> None:
+    assert run(["roles", "set", "reviewer", "codex"]) == 0
+    before = usine_toml.read_text()
+    assert run(["roles", "reset", "inconnu"]) != 0
+    assert usine_toml.read_text() == before
+
+
+def test_critere_7_reset_sans_bloc_ne_cree_aucun_fichier(site: Path) -> None:
+    assert run(["roles", "reset", "developer", "--project", str(site)]) == 0
+    assert not (site / ".factory" / "config.toml").exists()
