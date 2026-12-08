@@ -83,3 +83,7 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-08 23:36 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | code | tests-fix manuel (tests-fix-1) : tests/test_table_des_roles.py : deux cas prenaient l'effort codex 'max' comme invalide. Or 'codex debug models' déclare max (low, medium, high, xhigh, max, ultra). L'exemple d'effort refusé devient 'minimal', que Codex ne déclare pas. | code
 - 2026-12-08 23:36 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | code | next : lancer factory-developer | en cours
 - 2026-12-08 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | code | advance accepté (green) | review
+- 2026-12-08 23:40 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 05 : tests-fix-1 corrige deux tests du ticket 03 qui prenaient l'effort codex 'max' pour invalide (codex debug models le déclare). J'ai ajouté 'max' à tools.EFFORTS et mis à jour la note d'architecture. | -
+- 2026-12-08 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 23:44 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | review | revue docs/features/roles-multi-outils/reviews/05-1.md lue | clean
+- 2026-12-08 23:44 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | review | advance accepté (review-1) | security-review
