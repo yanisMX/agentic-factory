@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 
 from factory.tools.base import (
     HookReply,
@@ -11,6 +12,8 @@ from factory.tools.base import (
     PassOutcome,
     PassSpec,
     ToolEvent,
+    check_ids,
+    command_arg,
     env_drop,
     env_set,
     is_quota_text,
@@ -25,6 +28,7 @@ class AgyAdapter:
     name = "agy"
 
     def invocation(self, spec: PassSpec) -> Invocation:
+        check_ids(spec, self.valid_conversation_id)
         argv = ["agy", "--input-format", "stream-json", "--output-format", "stream-json", "-p", ""]
         argv += ["--mode", "plan" if spec.read_only else "auto", "--sandbox"]
         if spec.setting.model:
@@ -64,7 +68,14 @@ class AgyAdapter:
     def outcome(
         self, events: Sequence[ToolEvent], returncode: int, last_message: str | None
     ) -> PassOutcome:
-        return summarize(events, returncode, self.name, last_message)
+        out = summarize(events, returncode, self.name, last_message)
+        if out.status != "ok":
+            return out
+        ends = [e.text for e in events if e.kind == "end"]
+        if not ends:  # ok seulement après l'événement de fin
+            return replace(out, status="error", report=None, detail="agy : pas d'événement de fin")
+        fragments = "".join(e.text for e in events if e.kind == "text")
+        return replace(out, report=ends[-1] or fragments or None)
 
     def quota_probe(self) -> tuple[str, ...] | None:
         return ("agy", "usage", "--json")
@@ -85,8 +96,7 @@ class AgyAdapter:
         return max(resets) if resets else None
 
     def hook_command(self, payload: Mapping[str, object]) -> str | None:
-        command = sub(sub(payload, "toolCall"), "args").get("CommandLine")
-        return command if isinstance(command, str) else None
+        return command_arg(sub(sub(payload, "toolCall"), "args"), "CommandLine")
 
     def hook_reply(self, reasons: Sequence[str]) -> HookReply:
         reason = "; ".join(reasons) or "commande refusée"

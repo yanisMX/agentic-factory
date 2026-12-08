@@ -10,6 +10,7 @@ from factory.tools.base import (
     PassOutcome,
     PassSpec,
     ToolEvent,
+    check_ids,
     deny_stderr,
     env_drop,
     env_set,
@@ -26,8 +27,10 @@ class CodexAdapter:
     name = "codex"
 
     def invocation(self, spec: PassSpec) -> Invocation:
+        check_ids(spec, self.valid_conversation_id)
         sandbox = "read-only" if spec.read_only else "workspace-write"
         common = ["-c", 'approval_policy="never"']
+        common += ["-c", "sandbox_workspace_write.network_access=false"]  # menace C7
         if spec.setting.model:
             common.append(f"--model={spec.setting.model}")
         if spec.setting.effort:
@@ -38,7 +41,9 @@ class CodexAdapter:
         else:
             argv = ["codex", "exec", "--json", "-s", sandbox, "-C", spec.project, *common]
             argv += ["-o", spec.last_message_path, "-"]
-        return Invocation(tuple(argv), spec.prompt, env_set(spec), env_drop("OPENAI_API_KEY"))
+        return Invocation(
+            tuple(argv), spec.prompt, env_set(spec), env_drop("OPENAI_API_KEY", ("CODEX_API_KEY",))
+        )
 
     def events(self, line: str) -> list[ToolEvent]:
         data = parse(line)
@@ -60,7 +65,7 @@ class CodexAdapter:
                 ]
         if kind in ("error", "turn.failed"):
             text = str(data.get("message") or sub(data, "error").get("message") or "")
-            if data.get("codex_error_info") in ("usage_limit_exceeded", "rate_limit_exceeded"):
+            if data.get("codex_error_info") == "usage_limit_exceeded":
                 return [ToolEvent("quota")]
             return [ToolEvent("quota" if is_quota_text(text) else "error")]
         return []

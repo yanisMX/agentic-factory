@@ -11,6 +11,7 @@ from factory.tools.base import (
     PassOutcome,
     PassSpec,
     ToolEvent,
+    check_ids,
     deny_stderr,
     env_drop,
     env_set,
@@ -27,6 +28,7 @@ class ClaudeAdapter:
     name = "claude-code"
 
     def invocation(self, spec: PassSpec) -> Invocation:
+        check_ids(spec, self.valid_conversation_id)
         argv = ["claude", "-p", "--output-format", "stream-json", "--verbose"]
         argv += ["--agent", f"factory-{spec.role}"]
         if spec.setting.model:
@@ -53,7 +55,12 @@ class ClaudeAdapter:
             }
         }
         argv += ["--settings", json.dumps(hook)]
-        return Invocation(tuple(argv), spec.prompt, env_set(spec), env_drop("ANTHROPIC_API_KEY"))
+        return Invocation(
+            tuple(argv),
+            spec.prompt,
+            env_set(spec),
+            env_drop("ANTHROPIC_API_KEY", ("CLAUDE_CODE_OAUTH_TOKEN",)),
+        )
 
     def events(self, line: str) -> list[ToolEvent]:
         data = parse(line)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -113,15 +113,34 @@ def sub(data: Mapping[str, object], key: str) -> dict[str, object]:
     return value if isinstance(value, dict) else {}
 
 
-def env_drop(own_key: str) -> tuple[str, ...]:
-    """Motifs fnmatch des variables à retirer, sauf `own_key` (la clé de l'outil lancé)."""
-    suffix = "_API_KEY"
-    prefix = own_key.removesuffix(suffix)
-    # Tout nom en `*_API_KEY` sauf own_key : on s'écarte du préfixe à chaque position.
-    api = [prefix[:i] + suffix for i in range(len(prefix))]
-    api += [prefix[:i] + f"[!{c}]*" + suffix for i, c in enumerate(prefix)]
-    api.append(prefix + "?*" + suffix)
-    return (*_SECRETS, *api, "*_TOKEN", "*_SECRET*")
+def _all_but(kept: Sequence[str], suffix: str) -> list[str]:
+    """Motifs de tout nom en `*suffix` sauf les noms de `kept` (de la forme `<préfixe>suffix`)."""
+    prefixes = [k.removesuffix(suffix) for k in kept if k.endswith(suffix)]
+    if not prefixes:
+        return [f"*{suffix}"]
+    nodes = {p[:i] for p in prefixes for i in range(len(p))}  # préfixes propres, vide compris
+    out = [n + suffix for n in sorted(nodes) if n not in prefixes]
+    for node in sorted(nodes):  # à chaque position, tout caractère qui n'en continue aucun
+        nexts = {p[len(node)] for p in prefixes if p.startswith(node) and len(p) > len(node)}
+        out.append(f"{node}[!{''.join(sorted(nexts))}]*{suffix}")
+    return out + [p + "?*" + suffix for p in prefixes]
+
+
+def env_drop(own_key: str, keep: Sequence[str] = ()) -> tuple[str, ...]:
+    """Motifs fnmatch des variables à retirer, sauf `own_key` et `keep` (identifiants de l'outil).
+
+    Une variable qui prolonge le nom d'un identifiant gardé est retirée aussi.
+    """
+    kept = (own_key, *keep)
+    patterns = [*_SECRETS, *_all_but(kept, "_API_KEY"), *_all_but(kept, "_TOKEN")]
+    return (*patterns, "*_SECRET*", *(f"{k}?*" for k in kept))
+
+
+def check_ids(spec: PassSpec, valid: Callable[[str], bool]) -> None:
+    """Refuse un identifiant de reprise ou de session mal formé (menaces C3 et C4)."""
+    for value in (spec.resume_id, spec.session_id):
+        if value is not None and not valid(value):
+            raise ValueError("identifiant de conversation invalide")
 
 
 def env_set(spec: PassSpec) -> dict[str, str]:
@@ -180,6 +199,15 @@ def deny_stderr(reasons: Sequence[str]) -> HookReply:
     return HookReply(2, "", "; ".join(reasons) or "commande refusée")
 
 
+def command_arg(args: Mapping[str, object], key: str) -> str | None:
+    """Commande shell : None si absente (pas un outil shell), ValueError si illisible (C18)."""
+    if key not in args:
+        return None
+    command = args[key]
+    if not isinstance(command, str):
+        raise ValueError("commande shell illisible")
+    return command
+
+
 def shell_command(payload: Mapping[str, object]) -> str | None:
-    command = sub(payload, "tool_input").get("command")
-    return command if isinstance(command, str) else None
+    return command_arg(sub(payload, "tool_input"), "command")
