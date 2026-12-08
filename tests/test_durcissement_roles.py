@@ -286,3 +286,49 @@ def test_critere_9_l_entree_du_ticket_04_suit_celles_du_ticket_03() -> None:
     ]
     assert len(ticket_04) == 1
     assert section < max(ticket_03) < ticket_04[0] < questions
+
+
+# --- correction de la review 14-1
+
+
+@pytest.mark.parametrize("command", [["set", "developer", "codex"], ["reset", "developer"]])
+def test_critere_3_set_et_reset_refusent_un_config_toml_non_utf8(
+    usine_toml: Path, capsys: pytest.CaptureFixture[str], command: list[str]
+) -> None:
+    contenu = b'[a]\nb = "\xff"\n'
+    write(usine_toml, contenu)
+    assert str(usine_toml) in refused(capsys, ["roles", *command])
+    assert usine_toml.read_bytes() == contenu
+
+
+@pytest.mark.parametrize("command", [["set", "developer", "codex"], ["reset", "developer"]])
+def test_critere_3_set_et_reset_refusent_un_config_toml_dossier(
+    usine_toml: Path, capsys: pytest.CaptureFixture[str], command: list[str]
+) -> None:
+    usine_toml.mkdir(parents=True)
+    assert str(usine_toml) in refused(capsys, ["roles", *command])
+
+
+@pytest.mark.parametrize("command", [["set", "developer", "codex"], ["reset", "developer"]])
+def test_critere_3_set_et_reset_refusent_un_config_toml_projet_non_utf8(
+    site: Path, capsys: pytest.CaptureFixture[str], command: list[str]
+) -> None:
+    fichier = site / ".factory" / "config.toml"
+    write(fichier, b'[a]\nb = "\xff"\n')
+    assert str(fichier) in refused(capsys, ["roles", *command, "--project", str(site)])
+
+
+def test_critere_4_reset_avec_roles_non_table_est_refuse_fichier_inchange(
+    usine_toml: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(usine_toml, "roles = 5\n")
+    refused(capsys, ["roles", "reset", "developer"])
+    assert usine_toml.read_text() == "roles = 5\n"
+
+
+def test_critere_3_next_refuse_un_config_toml_usine_invalide(
+    make_project: ProjectFactory, usine_toml: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = make_project(T("01"))
+    write(usine_toml, b"[roles.developer\n")
+    assert str(usine_toml) in refused(capsys, ["next", "demo", "--project", str(project)])
