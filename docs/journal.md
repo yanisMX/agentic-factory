@@ -119,3 +119,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 00:24 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 15 : tests-fix-1 corrige l'assistant _casses (ligne BROKEN suivie de « (N ignored imports) »), à la demande du développeur ; une ligne de test changée. | -
 - 2026-12-09 00:26 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | review | revue docs/features/roles-multi-outils/reviews/15-1.md lue | blocking
 - 2026-12-09 00:26 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | review | advance accepté (review-1) | tests-fix
+- 2026-12-09 00:26 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-09 00:28 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | tests-fix | advance accepté (tests-fix-2) | code

@@ -184,6 +184,29 @@ def test_critere_6_init_ignore_env_et_variantes_par_profil(tmp_path: Path, args:
         assert verdict.returncode == 0, f"{nom} non ignoré par le profil {args}"
 
 
+@pytest.mark.parametrize(
+    "args",
+    [[], ["--light"], ["--site", "monsite"], ["--socle", "--repo", "moi/socle"]],
+    ids=["full", "light", "site", "socle"],
+)
+def test_critere_6_env_example_n_est_pas_ignore_par_profil(tmp_path: Path, args: list[str]) -> None:
+    """Critère 6 : `.env.example` reste versionné, `.env*` reste ignoré."""
+    projet = _init_ignore(tmp_path, args)
+    verdict = run(["git", "check-ignore", ".env.example"], projet)
+    assert verdict.returncode != 0, f".env.example ignoré par le profil {args}: {verdict.stdout}"
+    for nom in VARIANTES:
+        assert run(["git", "check-ignore", nom], projet).returncode == 0, nom
+
+
+def test_critere_6_site_neuf_indexe_env_example(tmp_path: Path) -> None:
+    """Critère 6 : après `init --site`, `git add -A` indexe `.env.example`."""
+    projet = _init_ignore(tmp_path, ["--site", "monsite"])
+    assert (projet / ".env.example").exists()
+    run(["git", "add", "-A"], projet)
+    indexes = run(["git", "ls-files"], projet).stdout.splitlines()
+    assert ".env.example" in indexes
+
+
 def test_critere_7_le_depot_actuel_respecte_les_contrats_complets() -> None:
     import tomllib
 
