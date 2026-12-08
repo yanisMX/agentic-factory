@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tomllib
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -331,6 +332,11 @@ def _print_guard(agent: str, feature: str, ticket: str, project: Path, factory: 
 
 def _print_next(project: Path, feature: str) -> int:
     project = project.resolve()
+    try:
+        table = roles_store.load(project)
+    except (roles.RoleError, tomllib.TOMLDecodeError) as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
     print(lock.describe(project))
     result = next_step(project, feature)
     journal_path = project / journal.JOURNAL
@@ -342,7 +348,7 @@ def _print_next(project: Path, feature: str) -> int:
         print(f"Rien à lancer : {result.reason}")
         return 0
     print(f"Ticket {result.ticket} — phase : {result.phase}")
-    setting = roles_store.load(project)[role_of(result.agent)]
+    setting = table[role_of(result.agent)]
     if roles.is_delegated(setting):
         print(f"Outil: {setting.tool}/{setting.model or 'défaut'}")
         print(f"→ Lancer : factory delegate {feature} {result.ticket}")
