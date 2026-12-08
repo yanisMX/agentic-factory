@@ -53,9 +53,15 @@ ignore_imports = ["factory.gitops -> subprocess", "factory.runner -> subprocess"
 unmatched_ignore_imports_alerting = "none"
 
 [[tool.importlinter.contracts]]
-name = "roles, prompt et tools sont purs : aucune entrée-sortie"
+name = "roles et tools sont purs : aucune entrée-sortie, même indirecte"
 type = "forbidden"
-source_modules = ["factory.roles", "factory.prompt", "factory.tools"]
+source_modules = ["factory.roles", "factory.tools"]
+forbidden_modules = ["subprocess", "os", "socket", "pathlib", "io", "tempfile"]
+
+[[tool.importlinter.contracts]]
+name = "prompt est pur : aucune entrée-sortie directe"
+type = "forbidden"
+source_modules = ["factory.prompt"]
 forbidden_modules = ["subprocess", "os", "socket", "pathlib", "io", "tempfile"]
 allow_indirect_imports = true
 

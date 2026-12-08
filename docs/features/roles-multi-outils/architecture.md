@@ -568,6 +568,9 @@ Décisions de l'utilisateur sur les autres questions : recommandations retenues 
 
 ## Changements d'architecture
 
+- Ticket 01 : `factory.shots` garde `socket` (recherche d'un port libre pour le serveur de captures, code existant). Il est exempté du contrat « Seul launch ouvre un socket » ; `launch` reste le seul module nouveau autorisé.
+- Ticket 01 : `factory.roles` et `factory.tools` sont sous un contrat strict (imports indirects compris), comme `machine`. `factory.prompt` garde `allow_indirect_imports` : il pourra importer `next_step.Step` (ticket 07), qui n'est pas pur. Les imports directs d'entrée-sortie restent interdits.
+
 ## Questions ouvertes
 
 1. **Ticket 00 : qui enregistre les vraies sorties, et quand ?** Il faut des prompts réels (quota) : succès et reprise pour Codex et agy, `agy usage --json`, l'entrée JSON d'un hook `PreToolUse` de chaque outil, un relais Claude Code. Il faut aussi vérifier : la livraison du hook Codex (`-p` profil ou `-c`), `hooks` dans `--settings` d'agy, `--mode plan` qui permet ou non les commandes shell, `--add-dir` sous `-s read-only`, `--mode auto --sandbox` sans question bloquante en `-p`, les champs d'usage et d'identifiant de conversation. **Recommandation** : l'orchestrateur le fait avec l'accord de l'utilisateur, une fois, par un script `scripts/record-tool-fixtures.sh` à prompts très courts (« réponds OK »). Il commite les fixtures dans `tests/fixtures/tools/` hors pipeline (`docs(roles-multi-outils): fixtures`), comme le commit du plan. Le quota épuisé ne se provoque pas : fixtures écrites d'après les messages connus (agy : changelog ; Codex : code `usage_limit_exceeded`), puis remplacées par le premier vrai journal `.log` (leçon `factory lesson`).
