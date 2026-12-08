@@ -124,7 +124,7 @@ def test_critere_2_avec_project_ecrit_le_fichier_du_projet(site: Path, usine_tom
         ["roles", "set", "inconnu", "codex"],
         ["roles", "set", "developer", "vim"],
         ["roles", "set", "developer", "agy", "--effort", "minimal"],
-        ["roles", "set", "developer", "codex", "--effort", "max"],
+        ["roles", "set", "developer", "codex", "--effort", "minimal"],
         ["roles", "set", "developer", "agy", "--timeout-minutes", "0"],
         ["roles", "set", "developer", "agy", "--timeout-minutes", "-5"],
     ],
@@ -174,7 +174,7 @@ def test_critere_4_validate_accepte_le_motif_et_refuse_le_reste() -> None:
     [
         ("inconnu", "agy", None, None),
         ("developer", "vim", None, None),
-        ("developer", "codex", "max", None),
+        ("developer", "codex", "minimal", None),
         ("developer", "agy", "minimal", None),
         ("developer", "agy", None, 0),
     ],

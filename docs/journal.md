@@ -79,3 +79,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-08 23:25 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 15 ajouté : il regroupe les points mineurs de 13-1 et 13-security-1 (autres modules réseau, importlib/ctypes, .env.* dans tous les profils, tests qui nomment le contrat cassé). | -
 - 2026-12-08 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | ready | next : lancer factory-developer | en cours
 - 2026-12-08 23:29 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | ready | advance accepté (red) | code
+- 2026-12-08 23:29 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | code | next : lancer factory-developer | en cours
+- 2026-12-08 23:36 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | code | tests-fix manuel (tests-fix-1) : tests/test_table_des_roles.py : deux cas prenaient l'effort codex 'max' comme invalide. Or 'codex debug models' déclare max (low, medium, high, xhigh, max, ultra). L'exemple d'effort refusé devient 'minimal', que Codex ne déclare pas. | code
