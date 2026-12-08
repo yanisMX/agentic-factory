@@ -16,6 +16,7 @@ BASE_FILES = {
     "docs/features/socle/architecture.md": "feature-architecture.md",
     "docs/features/socle/tickets/00-socle.md": "tickets/00-socle.md",
     "Makefile": "Makefile.bootstrap",
+    ".gitignore": "gitignore.tmpl",
 }
 EXISTING_FILES = {
     "docs/features/socle/tickets/01-documenter-existant.md": "tickets/01-documenter-existant.md",
