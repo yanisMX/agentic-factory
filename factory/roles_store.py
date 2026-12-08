@@ -19,7 +19,12 @@ def _project_file(project: Path) -> Path:
 
 
 def _read(path: Path) -> dict[str, object]:
-    return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    if not path.exists():
+        return {}
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError, OSError) as exc:
+        raise roles.RoleError(f"{path} : fichier illisible ({exc})") from exc
 
 
 def load(project: Path | None) -> RoleTable:
@@ -46,19 +51,21 @@ def _without_block(text: str, role: str) -> str:
 
 def _write(role: str, block: str, project: Path | None) -> Path:
     path = _project_file(project) if project is not None else _factory_file()
+    if path.is_symlink():
+        raise roles.RoleError(f"{path} : écriture refusée, c'est un lien symbolique")
     path.parent.mkdir(parents=True, exist_ok=True)
     old = path.read_text(encoding="utf-8") if path.exists() else ""
     kept = _without_block(old, role)
     parts = [p for p in (kept, block.rstrip("\n")) if p]
     text = "\n\n".join(parts) + "\n" if parts else ""
-    if not block and text.strip() == old.strip():
-        return path  # rien à retirer : aucun fichier écrit
     try:  # le texte doit rester du TOML valide, avec au plus le bloc voulu
         written = tomllib.loads(text).get("roles", {})
     except tomllib.TOMLDecodeError as exc:
         raise roles.RoleError(f"{path} : écriture refusée, TOML invalide ({exc})") from exc
     if (role in written) != bool(block):
         raise roles.RoleError(f"{path} : écriture refusée, bloc [roles.{role}] non reconnu")
+    if not block and text.strip() == old.strip():
+        return path  # rien à retirer : aucun fichier écrit
     path.write_text(text, encoding="utf-8")
     return path
 

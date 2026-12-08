@@ -14,6 +14,7 @@ from factory.machine import ROLES
 
 TOOLS: tuple[str, ...] = ("claude-code", "codex", "agy")
 DEFAULT_TIMEOUT_MINUTES = 60
+MAX_TIMEOUT_MINUTES = 1440  # 24 h : borne de la menace C13
 _SAFE = re.compile(r"[A-Za-z0-9._:/][A-Za-z0-9._:/-]{0,99}")  # jamais un tiret en tête : option
 
 
@@ -69,7 +70,9 @@ def _section(doc: Mapping[str, object], role: str) -> Mapping[str, object] | Non
 
 
 def _text(value: object) -> str | None:
-    return value if isinstance(value, str) and value else None
+    if value is not None and not isinstance(value, str):
+        raise RoleError(f"valeur refusée : {value!r} n'est pas un texte")
+    return value or None
 
 
 def validate(
@@ -93,6 +96,8 @@ def validate(
         )
     if timeout_minutes is not None and timeout_minutes <= 0:
         raise RoleError("la durée doit être supérieure à 0 minute")
+    if timeout_minutes is not None and timeout_minutes > MAX_TIMEOUT_MINUTES:
+        raise RoleError(f"la durée ne peut pas dépasser {MAX_TIMEOUT_MINUTES} minutes")
 
 
 def effective(

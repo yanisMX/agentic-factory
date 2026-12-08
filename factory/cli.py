@@ -373,7 +373,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _roles(args: argparse.Namespace) -> int:
-    chosen = getattr(args, "set_project", None) or args.project
+    after = getattr(args, "set_project", None)
+    if after and args.project and after.resolve() != args.project.resolve():
+        print("Refusé : deux --project différents", file=sys.stderr)
+        return 1
+    chosen = after or args.project
     where = chosen.resolve() if chosen else None
     try:
         if args.roles_command == "set":
