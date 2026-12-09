@@ -174,15 +174,12 @@ def test_note_hook_chaque_adaptateur_declare_son_outil_shell_et_le_besoin_de_del
     name: str,
 ) -> None:
     adapter = tools.ADAPTERS[name]
-    assert isinstance(adapter.shell_tool_name, str) and adapter.shell_tool_name  # type: ignore[attr-defined]
-    assert isinstance(adapter.requires_delegate_env, bool)  # type: ignore[attr-defined]
+    assert isinstance(adapter.shell_tool_name, str) and adapter.shell_tool_name
+    assert isinstance(adapter.requires_delegate_env, bool)
 
 
 def test_note_hook_valeurs_declarees_par_outil() -> None:
-    declared = {
-        n: (a.shell_tool_name, a.requires_delegate_env)  # type: ignore[attr-defined]
-        for n, a in tools.ADAPTERS.items()
-    }
+    declared = {n: (a.shell_tool_name, a.requires_delegate_env) for n, a in tools.ADAPTERS.items()}
     assert declared["codex"] == ("Bash", False)
     assert declared["agy"] == ("run_command", True)
     assert declared["claude-code"] == ("Bash", False)

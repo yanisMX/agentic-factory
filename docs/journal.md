@@ -341,3 +341,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-10 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | tests-fix | next : lancer factory-developer | en cours
 - 2026-12-10 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | tests-fix | next : lancer factory-developer | en cours
 - 2026-12-10 00:48 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | tests-fix | advance accepté (tests-fix-1) | code
+- 2026-12-10 00:48 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | code | next : lancer factory-developer | en cours
+- 2026-12-10 00:50 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | code | tests-fix manuel (tests-fix-2) : tests/test_install_empreinte_et_hook.py : 3 commentaires type: ignore[attr-defined] devenus inutiles, car shell_tool_name et requires_delegate_env sont maintenant sur ToolAdapter (review 11-1) ; mypy les signalait unused-ignore. | code
