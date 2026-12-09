@@ -776,6 +776,13 @@ def agent_delegates_quota(env: Env, capsys: pytest.CaptureFixture[str]) -> None:
     assert run(args + ["--factory-root", str(usine(env))]) == 75, capsys.readouterr()
 
 
+def quota_refusals(env: Env) -> int:
+    """Compteur de refus « quota » : fichier protégé de l'usine, clé `demo/01`."""
+    path = env.project / ".git" / "factory" / "quota_refusals.json"
+    data = json.loads(path.read_text()) if path.exists() else {}
+    return int(data.get("demo/01", 0))
+
+
 def test_revue_securite_08_3_scenario_a_trois_quotas_poses_par_l_agent_sont_refuses_le_4e_compte(
     world: Env, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -802,7 +809,7 @@ def test_revue_securite_08_3_le_compteur_de_quotas_est_ecrit_par_advance_dans_st
     for expected in (1, 2):
         agent_delegates_quota(env, capsys)
         advance_cli(env, capsys)
-        assert ticket_state(env)["quota_refusals"] == expected
+        assert quota_refusals(env) == expected
 
 
 def test_revue_securite_08_3_un_quota_reel_puis_un_passage_accepte_remet_le_compteur_a_zero(
@@ -814,12 +821,12 @@ def test_revue_securite_08_3_un_quota_reel_puis_un_passage_accepte_remet_le_comp
     delegate_pass(env, capsys, expected=75, stream=quota, exit=1)
     code, out = advance_cli(env, capsys)
     assert code == 1 and QUOTA in out
-    assert ticket_state(env)["quota_refusals"] == 1
+    assert quota_refusals(env) == 1
     delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
     implement(env)
     code, out = advance_cli(env, capsys)
     assert code == 0, out
-    assert ticket_state(env).get("quota_refusals", 0) == 0
+    assert quota_refusals(env) == 0
 
 
 def test_revue_securite_08_3_une_tentative_comptee_remet_le_compteur_a_zero(
@@ -831,7 +838,7 @@ def test_revue_securite_08_3_une_tentative_comptee_remet_le_compteur_a_zero(
         agent_delegates_quota(env, capsys)
         advance_cli(env, capsys)
     assert ticket_state(env)["attempts"] == 1
-    assert ticket_state(env).get("quota_refusals", 0) == 0
+    assert quota_refusals(env) == 0
     next_step(env.project, "demo", factory_root=usine(env))  # le commit a changé HEAD
     agent_delegates_quota(env, capsys)
     code, out = advance_cli(env, capsys)
