@@ -1,6 +1,6 @@
 # 09: lecture seule, hooks et empreintes
 
-Status: ready
+Status: in-progress
 Blocked by: 06
 Spec stories: 8, 14
 Security boundary: yes
