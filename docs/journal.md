@@ -148,3 +148,7 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 01:12 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | next : lancer factory-reviewer | en cours
 - 2026-12-09 01:19 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | revue docs/features/roles-multi-outils/reviews/06-1.md lue | clean
 - 2026-12-09 01:19 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | advance accepté (review-1) | security-review
+- 2026-12-09 01:19 | claude-code/claude-opus-5-5 | -/- | - | note : Fixtures .jsonl du ticket 00 ajoutées au suivi Git (.gitignore : !tests/fixtures/**/*.jsonl), à la demande de la review 06-1. Relues avant le commit : aucune donnée personnelle, gitleaks propre. | -
+- 2026-12-09 01:19 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 02:28 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | revue docs/features/roles-multi-outils/reviews/06-security-1.md lue | blocking
+- 2026-12-09 02:28 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | advance accepté (security-1) | code
