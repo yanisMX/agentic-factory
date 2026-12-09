@@ -100,9 +100,9 @@ def _kill_group(process: subprocess.Popen[str]) -> None:
     try:
         os.killpg(process.pid, signal.SIGTERM)
         process.wait(timeout=10)
-    except (ProcessLookupError, subprocess.TimeoutExpired):
+    except (ProcessLookupError, PermissionError, subprocess.TimeoutExpired):
         pass
-    with contextlib.suppress(ProcessLookupError):
+    with contextlib.suppress(ProcessLookupError, PermissionError):
         os.killpg(process.pid, signal.SIGKILL)  # petits-enfants qui ignorent TERM
     process.wait()
 
@@ -176,7 +176,7 @@ def run_bounded(
         if process.poll() is None:
             _kill_group(process)
         else:  # la CLI a fini : un petit-fils resté en vie est tué avec le groupe
-            with contextlib.suppress(ProcessLookupError):
+            with contextlib.suppress(ProcessLookupError, PermissionError):
                 os.killpg(process.pid, signal.SIGKILL)
         for thread in threads:
             thread.join(timeout=10)
