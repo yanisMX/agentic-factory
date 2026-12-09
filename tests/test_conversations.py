@@ -459,3 +459,39 @@ def test_revue_07_1_relais_claude_code_reprend_avec_resume_et_non_session_id(
     argv = last_argv(world)
     assert "--resume" in argv and argv[argv.index("--resume") + 1] == UUID
     assert "--session-id" not in argv
+
+
+# --- Revue 07-2 : fichier temporaire prévisible -------------------------------------------
+
+
+def link_temporaries_during_pass(env: Env, target: Path) -> None:
+    """Le faux exécutable pose des liens vers `target` sur les noms prévisibles du dossier."""
+    script = env.bin / "codex"
+    code = (
+        "cwd = Path.cwd()\n"
+        "_os = __import__('os')\n"
+        "_d = cwd / '.factory' / 'delegate'\n"
+        "_d.mkdir(parents=True, exist_ok=True)\n"
+        "for _n in (f'conversations.json.{_os.getppid()}.tmp', 'conversations.json.tmp',\n"
+        "           'conversations.tmp', f'conversations.{_os.getppid()}.tmp'):\n"
+        "    (_d / _n).unlink(missing_ok=True)\n"
+        f"    (_d / _n).symlink_to({str(target)!r})\n"
+    )
+    script.write_text(script.read_text().replace("cwd = Path.cwd()\n", code, 1))
+
+
+def test_revue_07_2_un_lien_sur_le_fichier_temporaire_n_ecrase_pas_sa_cible(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    witness = tmp_path / "temoin-tmp.txt"
+    witness.write_text(WITNESS_TEXT)
+    assign(world, "codex", "gpt-6-sol")
+    to_code_phase(world)
+    put_fake(world, "codex", stream=stream_for("codex", UUID), last_message="RAPPORT")
+    link_temporaries_during_pass(world, witness)
+    take_next(world, capsys)
+    code, out = delegate(world, capsys)
+    assert code == 0, out
+    assert witness.read_text() == WITNESS_TEXT
+    saved = stored(world)
+    assert saved is not None and saved.conversation_id == UUID

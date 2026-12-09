@@ -183,3 +183,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 11:03 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | next : lancer factory-reviewer | en cours
 - 2026-12-09 11:05 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | revue docs/features/roles-multi-outils/reviews/07-2.md lue | blocking
 - 2026-12-09 11:05 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | advance accepté (review-2) | code
+- 2026-12-09 11:05 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 11:06 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 07, review 07-2 bloquante : le fichier temporaire de save avait un nom prévisible (pid), donc la faille de lien revenait. Correctif demandé : mkstemp ou O_EXCL/O_NOFOLLOW. Leçon : une seule fonction d'écriture sûre pour tout .factory/, à créer dans l'usine (ticket 17 ou rétrospective). | -
+- 2026-12-09 11:06 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | tests-fix manuel (tests-fix-3) : Test demandé par la review 07-2 : liens posés pendant le passage sur les noms prévisibles du fichier temporaire de conversations.json ; la cible reste intacte et la conversation est enregistrée. Aucun test existant modifié. | code
