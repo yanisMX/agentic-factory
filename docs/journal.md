@@ -297,3 +297,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 22:54 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | tests-fix manuel (tests-fix-3) : test_critere_1_factory_stats_donne_une_ligne_par_outil_avec_jetons_et_duree (ticket 08) changeait la table des rôles entre deux passages du même ticket, ce que la forme (a) de 09-security-1 refuse. Le second passage passe par delegate --tool agy. | code
 - 2026-12-09 22:54 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
 - 2026-12-09 23:03 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | advance accepté (green) | review
+- 2026-12-09 23:03 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 23:09 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | review | revue docs/features/roles-multi-outils/reviews/09-2.md lue | clean
+- 2026-12-09 23:09 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | review | advance accepté (review-2) | security-review
