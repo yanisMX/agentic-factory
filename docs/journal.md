@@ -311,3 +311,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | tests-fix manuel (tests-fix-2) : test_critere_2_reponse_valide_rapport_journal_et_code_0 comptait toutes les lignes du journal (2) ; factory next en écrit aussi une. Il compte maintenant les 2 lignes delegate. | code
 - 2026-12-09 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
 - 2026-12-09 23:35 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | advance accepté (green) | review
+- 2026-12-09 23:35 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | revue docs/features/roles-multi-outils/reviews/10-1.md lue | blocking
+- 2026-12-09 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | advance accepté (review-1) | code
