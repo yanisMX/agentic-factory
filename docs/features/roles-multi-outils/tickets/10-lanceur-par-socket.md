@@ -32,3 +32,5 @@ Revue 06-security-2, à appliquer ici : dans `run_bounded.drain`, si `os.open` �
 Review 08-1, à appliquer ici :
 - Dans `advance`, appeler `pending.take` après les refus précoces sans tentative (ticket inconnu, `Status` incohérent, phase non gérée). Sinon un passage `timeout` ou `error` est perdu, et un second `advance` accepte le travail interrompu. Test : « Status incohérent puis advance : le passage interrompu reste refusé ».
 - Refuser ou ignorer un `.factory/delegate/pending` qui est un lien, dans `finish` et dans `take`.
+
+Review 08-4, à appliquer ici : `pending.take` rend `None` quand `(snap.feature, snap.ticket)` diffère des arguments d'`advance`, pour un message juste (pas de faille : `guards/common.py` refuse déjà un instantané d'un autre ticket).

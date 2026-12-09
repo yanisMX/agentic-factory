@@ -25,3 +25,5 @@ Mené par l'architecte. Le défaut de `factory next` sans tickets (question ouve
 Review 06-1, à appliquer ici : test de fumée manuel d'un Claude Code relais (`claude -p --agent factory-developer`) qui doit écrire des fichiers. Si les éditions sont refusées, ajouter `--permission-mode acceptEdits` aux rôles qui écrivent, et le documenter.
 
 Review 08-1, à appliquer ici : le skill `factory-run` ne propose jamais l'outil Agent comme relais après un quota. Il nomme `factory delegate --tool <autre outil>`. Sinon le fichier `pending` du quota reste, et l'`advance` suivant refuse une fois à tort.
+
+Review 08-4, à appliquer ici : le statut `quota` reste dans l'instantané jusqu'au `factory next` ou au `factory delegate` suivant. Le skill `factory-run` dit donc : après un quota, relancer par `factory delegate --tool <autre outil>`, ou lancer `factory next` avant toute autre relance.
