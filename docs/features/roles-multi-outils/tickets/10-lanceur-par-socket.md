@@ -21,3 +21,8 @@ Faux courtier : serveur de socket Unix dans le test, qui enregistre la demande e
 Architecture : « Courtier de délégation ». Contrat partagé avec Studio (`~/dev/studio`, spec section « Courtier de délégation »).
 
 Revue 06-security-1 : prouver par la CLI que `FACTORY_DELEGATE_SOCKET` n'atteint pas l'environnement de la CLI déléguée. Ce test n'était pas possible au ticket 06 : `from_env` choisit `SocketLauncher` dès que la variable existe.
+
+Review 06-2, à appliquer ici :
+- Refaire le contrôle des liens au début de `delegate.finish`, sur `.factory`, `.factory/delegate` et `tmp/`, ou vérifier que `report_path.parent.resolve()` reste sous `project/.factory`.
+- Tester `run_bounded` contre un lien posé à la place de `log_path` : la cible reste intacte, et le journal est un vrai fichier (`unlink` + `O_NOFOLLOW`).
+- Le test du lien sur `.factory/delegate` vérifie le message « lien symbolique », pour ne pas passer grâce à `git check-ignore`.
