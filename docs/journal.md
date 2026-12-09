@@ -145,3 +145,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 01:00 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | ready | advance accepté (red) | code
 - 2026-12-09 01:00 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | next : lancer factory-developer | en cours
 - 2026-12-09 01:12 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | advance accepté (green) | review
+- 2026-12-09 01:12 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 01:19 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | revue docs/features/roles-multi-outils/reviews/06-1.md lue | clean
+- 2026-12-09 01:19 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | advance accepté (review-1) | security-review
