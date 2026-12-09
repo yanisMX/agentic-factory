@@ -227,3 +227,28 @@ def test_critere_4_factory_config_toml_d_un_autre_contenu_n_est_pas_ecrase(
     mine.write_text("# à moi\n")
     install(home, repo=repo, now=NOW)
     assert mine.read_text() == "# à moi\n"
+
+
+@pytest.mark.parametrize("link_rel", [".codex/skills", ".gemini/config/skills", ".gemini/config"])
+def test_critere_5_dossier_de_skills_lie_vers_agents_fait_sauter_l_outil(
+    home: Path, repo: Path, link_rel: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """critère 5 : un lien vers ~/.agents/skills n'est jamais suivi ; ~/.agents reste identique."""
+    with_tools(home)
+    shared = home / ".agents" / "skills"
+    (shared / "tdd").mkdir(parents=True)
+    (shared / "tdd" / "SKILL.md").write_text("# à moi\n")
+    (home / ".agents" / ".skill-lock.json").write_text("{}\n")
+    link = home / link_rel
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if link.exists() or link.is_symlink():
+        if link.is_dir() and not link.is_symlink():
+            link.rmdir()
+        else:
+            link.unlink()
+    link.symlink_to(shared if link_rel.endswith("skills") else home / ".agents")
+    before = tree(home / ".agents")
+    assert main(["install", "--home", str(home)]) == 0
+    assert tree(home / ".agents") == before
+    out = capsys.readouterr()
+    assert out.out + out.err  # une note explique le saut
