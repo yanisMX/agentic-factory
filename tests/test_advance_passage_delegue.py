@@ -533,3 +533,120 @@ def test_critere_5_passage_en_attente_de_quota_supprime_apres_lecture(
     assert pending_path(env).is_file()
     assert advance_cli(env, capsys)[0] == 1
     assert not pending_path(env).exists()
+
+
+# --- Revue 08-security-1 : chemin, passage posé sans délégation, refus précoce ---------
+
+
+def pending_dir(env: Env) -> Path:
+    return env.project / ".factory" / "delegate" / "pending"
+
+
+def advance_args(env: Env, feature: str, ticket: str) -> list[str]:
+    return ["advance", feature, ticket, "--project", str(env.project)] + [
+        "--factory-root",
+        str(usine(env)),
+    ]
+
+
+def test_revue_securite_08_1_advance_avec_dotdot_dans_la_feature_laisse_un_fichier_hors_projet(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    env = world
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    outside = tmp_path / "dehors"
+    outside.mkdir()
+    victim = outside / "foo-bar.json"
+    victim.write_text("{}")
+    rel = os.path.relpath(outside, pending_dir(env))
+    code = run(advance_args(env, f"{rel}/foo", "bar"))
+    assert code != 0, capsys.readouterr()
+    assert victim.exists()
+
+
+def test_revue_securite_08_1_advance_avec_dotdot_dans_le_ticket_laisse_un_fichier_hors_projet(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    env = world
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    outside = tmp_path / "dehors"
+    outside.mkdir()
+    victim = outside / "foo-bar.json"
+    victim.write_text("{}")
+    (pending_dir(env) / "demo-x").mkdir()
+    rel = os.path.relpath(outside, pending_dir(env))
+    code = run(advance_args(env, "demo", f"x/../{rel}/foo-bar"))
+    assert code != 0, capsys.readouterr()
+    assert victim.exists()
+
+
+def test_revue_securite_08_1_passage_quota_pose_sans_delegate_compte_une_tentative(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    next_step(env.project, "demo", factory_root=usine(env))
+    head = git(env.project, "rev-parse", "HEAD").strip()
+    pending_dir(env).mkdir(parents=True)
+    pending_path(env).write_text(json.dumps({"head": head, "status": "quota", "tool": "codex"}))
+    code, out = advance_cli(env, capsys)  # rien n'est implémenté : le garde-fou échoue
+    assert code == 1
+    assert QUOTA not in out
+    assert ticket_state(env)["attempts"] == 1
+    assert "attempt-1" in last_commit(env)
+
+
+def test_revue_08_1_refus_precoce_ne_perd_pas_le_passage_interrompu(
+    world: Env, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = world
+    monkeypatch.setenv("FACTORY_TESTING", "1")
+    monkeypatch.setenv("FACTORY_DELEGATE_TIMEOUT_SCALE", "0.05")
+    delegate_pass(env, capsys, expected=1, timeout="1", sleep=60, stream=codex_stream("TARD"))
+    implement(env)
+    (ticket_file,) = (env.project / FEATURE / "tickets").glob("01-*.md")
+    original = ticket_file.read_text()
+    ticket_file.write_text(original.replace("Status: in-progress", "Status: done"))
+    code, out = advance_cli(env, capsys)
+    assert code == 1 and "incohérent" in out
+    ticket_file.write_text(original)
+    code, out = advance_cli(env, capsys)
+    assert code == 1
+    assert "passage délégué interrompu" in out
+
+
+@pytest.mark.parametrize("kind", ["lien", "fichier"])
+def test_revue_08_1_delegate_refuse_un_pending_qui_est_un_lien_ou_un_fichier(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path, kind: str
+) -> None:
+    env = world
+    assign(env, "codex", "gpt-6-sol", "--timeout-minutes", "60")
+    put_fake(env, "codex", stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    next_step(env.project, "demo", factory_root=usine(env))
+    pending_dir(env).parent.mkdir(parents=True, exist_ok=True)
+    if kind == "lien":
+        (tmp_path / "ailleurs").mkdir()
+        pending_dir(env).symlink_to(tmp_path / "ailleurs")
+    else:
+        pending_dir(env).write_text("x")
+    capsys.readouterr()
+    code = run(
+        ["delegate", "demo", "01", "--project", str(env.project)]
+        + ["--factory-root", str(usine(env))]
+    )
+    assert code != 0, capsys.readouterr()
+    assert not (tmp_path / "ailleurs" / "demo-01.json").exists()
+    assert calls(env) == []
+
+
+def test_revue_08_1_un_dossier_a_la_place_du_passage_en_attente_ne_fait_pas_planter_advance(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    pending_path(env).unlink()
+    pending_path(env).mkdir()
+    implement(env)
+    done = advance_child(env)
+    assert "Traceback" not in done.stderr, done.stderr
+    assert done.returncode == 1
+    assert "passage délégué interrompu" in done.stdout + done.stderr
