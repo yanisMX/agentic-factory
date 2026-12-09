@@ -237,12 +237,11 @@ def test_critere_4_table_de_l_usine_modifiee_entre_next_et_advance_refuse_le_pas
 ) -> None:
     passage(world, capsys)
     implement(world)
-    head = git(world.project, "rev-parse", "HEAD")
     world.config.write_text(world.config.read_text() + '\n[roles.reviewer]\ntool = "agy"\n')
     code, out = advance_cli(world, capsys)
     assert code != 0, out
     assert "rôles" in out
-    assert git(world.project, "rev-parse", "HEAD") == head
+    assert_attempt_only(world)
 
 
 def test_critere_4_table_du_projet_creee_pendant_le_passage_refuse_le_passage(
@@ -251,12 +250,11 @@ def test_critere_4_table_du_projet_creee_pendant_le_passage_refuse_le_passage(
 ) -> None:
     passage(world, capsys)
     implement(world)
-    head = git(world.project, "rev-parse", "HEAD")
     (world.project / ".factory" / "config.toml").write_text('[roles.reviewer]\ntool = "agy"\n')
     code, out = advance_cli(world, capsys)
     assert code != 0, out
     assert "rôles" in out
-    assert git(world.project, "rev-parse", "HEAD") == head
+    assert_attempt_only(world)
 
 
 def test_critere_4_table_du_projet_modifiee_pendant_le_passage_refuse_le_passage(
@@ -293,13 +291,12 @@ def test_critere_5_info_exclude_modifie_pendant_le_passage_refuse_le_passage(
 ) -> None:
     passage(world, capsys)
     implement(world)
-    head = git(world.project, "rev-parse", "HEAD")
     exclude = world.project / GIT_DIR / "info" / "exclude"
     exclude.parent.mkdir(exist_ok=True)
     exclude.write_text((exclude.read_text() if exclude.exists() else "") + "secret.py\n")
     code, out = advance_cli(world, capsys)
     assert code != 0, out
-    assert git(world.project, "rev-parse", "HEAD") == head
+    assert_attempt_only(world)
 
 
 # --- Critère 6 : ancien instantané ----------------------------------------------------
@@ -326,6 +323,12 @@ def test_critere_6_ancien_instantane_sans_empreinte_de_table_se_charge_et_le_con
 CLI_CONFIGS = [".codex/config.toml", ".agents/hooks.json"]
 
 
+def assert_attempt_only(env: Env) -> None:
+    """Un refus en phase code commite `attempt-1` ; aucun commit `green` n'existe."""
+    assert "Factory-Phase: attempt-1" in last_commit(env)
+    assert "Factory-Phase: green" not in git(env.project, "log", "--format=%B")
+
+
 def refused_for_cli_config(out: str, rel: str) -> bool:
     return rel in out or "configuration des CLI" in out
 
@@ -336,14 +339,13 @@ def test_note_config_cli_fichier_cree_pendant_le_passage_refuse_le_passage(
 ) -> None:
     passage(world, capsys)
     implement(world)
-    head = git(world.project, "rev-parse", "HEAD")
     path = world.project / rel
     path.parent.mkdir(exist_ok=True)
     path.write_text("# préparé par l'agent\n")
     code, out = advance_cli(world, capsys)
     assert code != 0, out
     assert refused_for_cli_config(out, rel), out
-    assert git(world.project, "rev-parse", "HEAD") == head
+    assert_attempt_only(world)
 
 
 @pytest.mark.parametrize("rel", CLI_CONFIGS)
@@ -355,12 +357,11 @@ def test_note_config_cli_fichier_modifie_pendant_le_passage_refuse_le_passage(
     path.write_text("# avant\n")
     passage(world, capsys)
     implement(world)
-    head = git(world.project, "rev-parse", "HEAD")
     path.write_text("# après\n")
     code, out = advance_cli(world, capsys)
     assert code != 0, out
     assert refused_for_cli_config(out, rel), out
-    assert git(world.project, "rev-parse", "HEAD") == head
+    assert_attempt_only(world)
 
 
 @pytest.mark.parametrize("rel", CLI_CONFIGS)
