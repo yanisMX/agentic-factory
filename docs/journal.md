@@ -271,3 +271,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 17:05 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-9) : Tests 08_3 : le compteur quota_refusals se lit maintenant dans le fichier protégé .git/factory/quota_refusals.json, et non dans state.json. Un refus sans commit ne doit pas laisser state.json modifié (garde-fou, test du critère 3). | code
 - 2026-12-09 17:05 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
 - 2026-12-09 17:20 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 17:20 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 17:24 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-6.md lue | clean
+- 2026-12-09 17:24 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-6) | security-review
