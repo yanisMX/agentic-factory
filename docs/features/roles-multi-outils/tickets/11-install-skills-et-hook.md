@@ -25,3 +25,5 @@ Revues 09-1 et 09-security-1, à appliquer ici :
 - Déplacer derrière `ToolAdapter` les détails propres à chaque outil du hook (`_SHELL_TOOLS`, condition `FACTORY_DELEGATE` d'agy).
 - Avec le format réel du hook enregistré, vérifier les autres outils d'agy qui agissent sur un processus (envoi d'entrée à une commande en cours) : `_SHELL_TOOLS` n'en reconnaît qu'un.
 - Étendre `gitops.cli_config_fingerprint` à tout `.codex/` et tout `.agents/` (skills, règles, workflows), avec une empreinte bornée en taille qui ne suit pas les liens.
+
+Revue 09-security-2 : vérifier qu'agy `--sandbox` interdit l'écriture dans `.git/` (référence des empreintes dans `.git/factory/snapshot.json`). Sinon, noter le risque résiduel dans C2, C6 et C12 pour la revue de sécurité finale.
