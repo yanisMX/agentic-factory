@@ -37,3 +37,5 @@ Revues 10-2 et 10-security-1, à appliquer ici :
 - `SocketLauncher._exchange` : échéance totale de l'échange, délai restant réduit avant chaque `recv`.
 - `launch.from_env` : `FACTORY_DELEGATE_SOCKET=""` (définie mais vide) refusée avec le code 1, pas de lancement local (C15) ; ajouter le cas au test `from_env`.
 - `launch.parse_reply` : attraper `RecursionError` et la rendre en `BrokerError` ; ajouter un JSON très imbriqué à `MALFORMED`.
+
+Revue 11-1 : `gitops.cli_config_fingerprint` lit tout fichier sous `.codex/` et `.agents/` sans plafond de taille totale ni de nombre de fichiers. Fixer un plafond (taille totale, nombre de fichiers) au-delà duquel le passage est refusé avec un message clair.
