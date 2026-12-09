@@ -264,3 +264,4 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 16:33 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | next : lancer factory-security-reviewer | en cours
 - 2026-12-09 16:37 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | revue docs/features/roles-multi-outils/reviews/08-security-3.md lue | blocking
 - 2026-12-09 16:37 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | advance accepté (security-3) | blocked
+- 2026-12-09 16:52 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 08 bloqué après 3 revues de sécurité bloquantes (security_cycles). Décision de l'utilisateur : corriger dans le ticket 08. Ticket remis en phase code (security_cycles et attempts à 0) dans state.json, Status in-progress. | -

@@ -51,12 +51,11 @@
       "attempts": 0
     },
     "08": {
-      "phase": "blocked",
+      "phase": "code",
       "security_boundary": true,
       "review_cycles": 2,
-      "security_cycles": 3,
-      "attempts": 0,
-      "blocked_reason": "security_cycles"
+      "security_cycles": 0,
+      "attempts": 0
     },
     "09": {
       "phase": "ready",
