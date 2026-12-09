@@ -14,6 +14,7 @@ import shutil
 import socket
 import tempfile
 import threading
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -457,19 +458,25 @@ def test_critere_6_drain_sans_ouverture_du_journal_tue_le_groupe_et_leve_une_err
 
     def fail_on_log(path: object, *args: object, **kwargs: object) -> int:
         if Path(str(path)) == log:
+            deadline = time.monotonic() + 5  # laisse le shell écrire son pid avant l'échec
+            while time.monotonic() < deadline and not pidfile.read_text().strip():
+                time.sleep(0.01)
             raise OSError("lien reposé")
         return real_open(path, *args, **kwargs)  # type: ignore[arg-type]
 
+    pidfile.write_text("")
     monkeypatch.setattr("factory.runner.os.open", fail_on_log)
+    started = time.monotonic()
     with pytest.raises(OSError):
         run_bounded(
             tmp_path,
             ["/bin/sh", "-c", f"echo $$ > {pidfile}; sleep 30"],
             stdin=None,
             env=dict(os.environ),
-            timeout_s=3,
+            timeout_s=20,
             log_path=log,
         )
+    assert time.monotonic() - started < 10, "le groupe n'a pas été tué par `drain`"
     pid = int(pidfile.read_text())
     with pytest.raises(ProcessLookupError):
         os.kill(pid, 0)
