@@ -152,7 +152,9 @@ def run_bounded(
 
     def drain() -> None:
         assert process.stdout is not None
-        with log_path.open("w", encoding="utf-8") as log:
+        log_path.unlink(missing_ok=True)  # jamais d'écriture à travers un lien posé par l'agent
+        fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as log:
             for line in process.stdout:
                 log.write(line)
                 log.flush()

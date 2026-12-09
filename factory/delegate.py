@@ -68,6 +68,9 @@ def prepare(
 ) -> Prepared:
     """Relit l'étape, résout le réglage, construit le prompt ; lève DelegateRefused."""
     project = project.resolve()
+    for link in (_delegate_dir(project), _delegate_dir(project) / "tmp"):
+        if link.is_symlink():  # l'agent écrit dans `.factory/` : jamais à travers un lien
+            raise DelegateRefused(f"{link} est un lien symbolique : passage refusé")
     try:
         gitops.git(project, "check-ignore", "-q", ".factory/delegate/x")
     except gitops.GitError as exc:
