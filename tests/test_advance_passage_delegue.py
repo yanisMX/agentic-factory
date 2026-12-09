@@ -665,3 +665,57 @@ def test_revue_08_2_advance_avec_dotdot_et_ticket_special_laisse_un_fichier_hors
     rel = os.path.relpath(outside, pending_dir(env))
     run(advance_args(env, f"{rel}/foo", special))
     assert victim.exists()
+
+
+# --- Revue de sécurité 08-2 : interruption du parent, lien `pending` --------------------
+
+
+def forge_then_kill_parent(env: Env, sig: str) -> None:
+    """Le faux exécutable forge un `quota` au bon `n`, puis tue `factory delegate`."""
+    forge_pending(env, status="quota", n=1)
+    script = env.bin / "codex"
+    kill = f"import signal\nos.kill(os.getppid(), signal.{sig})\ntime.sleep(0.5)\n"
+    script.write_text(script.read_text().replace("lock_file = ", kill + "lock_file = ", 1))
+
+
+def delegate_child(env: Env) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "factory", "delegate", "demo", "01", "--project", str(env.project)]
+        + ["--factory-root", str(usine(env))],
+        capture_output=True,
+        text=True,
+        timeout=LIMIT_S,
+        env={**os.environ, "PYTHONPATH": str(ROOT)},
+    )
+
+
+@pytest.mark.parametrize("sig", ["SIGTERM", "SIGKILL"])
+def test_revue_securite_08_2_un_quota_forge_puis_le_parent_tue_compte_une_tentative(
+    sig: str, world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    assign(env, "codex", "gpt-6-sol", "--timeout-minutes", "60")
+    put_fake(env, "codex", stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    forge_then_kill_parent(env, sig)
+    next_step(env.project, "demo", factory_root=usine(env))
+    capsys.readouterr()
+    assert delegate_child(env).returncode != 0
+    code, out = advance_cli(env, capsys)  # rien n'est implémenté : le garde-fou échoue
+    assert code == 1
+    assert QUOTA not in out
+    assert ticket_state(env)["attempts"] == 1
+
+
+def test_revue_securite_08_2_un_dossier_pending_lien_sur_un_passage_non_delegue_est_ignore(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    env = world
+    next_step(env.project, "demo", factory_root=usine(env))
+    victim_dir = tmp_path / "ailleurs"
+    victim_dir.mkdir()
+    victim = victim_dir / "demo-01.json"
+    victim.write_text("{}")
+    pending_dir(env).parent.mkdir(parents=True, exist_ok=True)
+    pending_dir(env).symlink_to(victim_dir)
+    advance_cli(env, capsys)
+    assert victim.exists()
