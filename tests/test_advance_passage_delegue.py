@@ -650,3 +650,18 @@ def test_revue_08_1_un_dossier_a_la_place_du_passage_en_attente_ne_fait_pas_plan
     assert "Traceback" not in done.stderr, done.stderr
     assert done.returncode == 1
     assert "passage délégué interrompu" in done.stdout + done.stderr
+
+
+@pytest.mark.parametrize("special", ["final", "mockup"])
+def test_revue_08_2_advance_avec_dotdot_et_ticket_special_laisse_un_fichier_hors_projet(
+    special: str, world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    env = world
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    outside = tmp_path / "dehors"
+    outside.mkdir()
+    victim = outside / f"foo-{special}.json"
+    victim.write_text("{}")
+    rel = os.path.relpath(outside, pending_dir(env))
+    run(advance_args(env, f"{rel}/foo", special))
+    assert victim.exists()
