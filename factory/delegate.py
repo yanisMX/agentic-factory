@@ -105,6 +105,8 @@ def prepare(
         raise DelegateRefused(
             f"pas d'instantané à jour pour {feature}/{ticket} : lancer factory next"
         )
+    if snap.delegated_n is not None and snap.delegated_status is None:
+        raise DelegateRefused("un passage délégué est déjà en cours : délégation imbriquée refusée")
     role = role_of(step.agent)
     try:
         table = roles_store.load(project)

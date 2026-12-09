@@ -71,3 +71,22 @@ def mark_status(project: Path, status: str) -> None:
         safe_io.write_text_atomic(
             _path(project), json.dumps(asdict(replace(snap, delegated_status=status)))
         )
+
+
+def _quota_path(project: Path) -> Path:
+    return gitops.git_dir(project) / "factory" / "quota_refusals.json"
+
+
+def quota_refusals(project: Path, key: str) -> int:
+    """Refus « quota » sans tentative du ticket `key` (`feature/ticket`) ; survit à `next`."""
+    data = safe_io.read_json_safe(_quota_path(project))
+    value = data.get(key, 0) if isinstance(data, dict) else 0
+    return value if isinstance(value, int) else 0
+
+
+def set_quota_refusals(project: Path, key: str, count: int) -> None:
+    data = safe_io.read_json_safe(_quota_path(project))
+    data = dict(data) if isinstance(data, dict) else {}
+    if data.get(key, 0) != count:
+        data[key] = count
+        safe_io.write_text_atomic(_quota_path(project), json.dumps(data))

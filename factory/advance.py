@@ -123,8 +123,13 @@ def advance(
         snap.delegated_n if snap else None,
         snap.delegated_status if snap else None,
     )
+    quota_key = f"{feature}/{ticket}"
     if passage is not None and passage.status == "quota":
-        return AdvanceResult(False, "?", [QUOTA_MESSAGE])
+        free = snapshot.quota_refusals(project, quota_key)
+        if special or free < MAX_FREE_QUOTAS:  # au-delà, le refus compte (faux quota, C12)
+            if not special:
+                snapshot.set_quota_refusals(project, quota_key, free + 1)
+            return AdvanceResult(False, "?", [QUOTA_MESSAGE])
     interrupted = passage is not None and passage.status != "ok"
     if interrupted and special:
         return AdvanceResult(False, "?", [INTERRUPTED_MESSAGE])
@@ -161,6 +166,7 @@ def advance(
 
     if not verdict.ok:
         new = step(progress, AttemptFailed())
+        snapshot.set_quota_refusals(project, quota_key, 0)  # une tentative comptée
         state.tickets[ticket] = replace(record, progress=new)
         paths = [_rel(project, save_state(fdir, state))]
         if status_for(new.phase) != t.status:
@@ -192,6 +198,7 @@ def advance(
         return AdvanceResult(False, new.phase, verdict.reasons, sha, message.splitlines()[0])
 
     new = step(progress, event)
+    snapshot.set_quota_refusals(project, quota_key, 0)  # passage accepté
     state.tickets[ticket] = replace(record, progress=new)
     save_state(fdir, state)
     set_status(t.path, status_for(new.phase))
@@ -410,6 +417,7 @@ def _message(
     )
 
 
+MAX_FREE_QUOTAS = 3
 QUOTA_MESSAGE = "quota épuisé : attendre ou factory delegate --tool"
 INTERRUPTED_MESSAGE = "passage délégué interrompu"
 
