@@ -30,3 +30,10 @@ Revues 09-2 et 09-security-2, à appliquer ici :
 - `roles_store` (`_read`, `fingerprint`) et `gitops.cli_config_fingerprint` lisent par `safe_io.read_text_safe` (borne de 1 Mio, `S_ISREG`, `O_NOFOLLOW | O_NONBLOCK`), avec une empreinte distincte pour un fichier illisible.
 - `next` refuse de démarrer un passage quand l'empreinte courante (`roles_config`, `cli_config`, `git_meta`) diffère de la référence gardée par l'instantané du même ticket ; le message demande d'annuler le changement.
 - Tests manquants : empreinte « absent » (`-`) contre « non régulier » (`!`) par la CLI ; clé « même fonctionnalité » de `snapshot.take` (autre fonctionnalité, même numéro) ; changement de ticket par un vrai `next` au lieu d'un `snapshot.json` réécrit.
+
+Revues 10-2 et 10-security-1, à appliquer ici :
+- Test CLI : `factory.runner.os.open` échoue sur le journal → code 1, aucun rapport, verrou de délégation levé (prouve le `except OSError` de `LocalLauncher.launch`).
+- `runner.drain` : mettre `log_path.unlink` dans le même `try` que `os.open`.
+- `SocketLauncher._exchange` : échéance totale de l'échange, délai restant réduit avant chaque `recv`.
+- `launch.from_env` : `FACTORY_DELEGATE_SOCKET=""` (définie mais vide) refusée avec le code 1, pas de lancement local (C15) ; ajouter le cas au test `from_env`.
+- `launch.parse_reply` : attraper `RecursionError` et la rendre en `BrokerError` ; ajouter un JSON très imbriqué à `MALFORMED`.
