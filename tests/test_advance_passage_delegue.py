@@ -1,0 +1,527 @@
+"""Ticket 08 (roles-multi-outils) : `factory advance` lit le passage délégué.
+
+Seams : la CLI (`factory next`, `factory delegate`, puis `factory advance`) avec de faux
+exécutables `codex` et `agy` ; `factory stats` ; `safe_io.read_json_safe` et
+`conversations.load` pour le JSON profond.
+"""
+
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from conftest import ProjectFactory, T, git
+from test_delegate import (
+    FIXTURES,
+    UUID,
+    Env,
+    agy_stream,
+    assign,
+    calls,
+    codex_stream,
+    put_fake,
+    run,
+)
+
+from factory import conversations
+from factory.next_step import next_step
+from factory.stats import pass_stats
+
+ROOT = Path(__file__).resolve().parent.parent
+FEATURE = Path("docs/features/demo")
+LIMIT_S = 20
+QUOTA = "quota épuisé : attendre ou factory delegate --tool"
+
+
+@pytest.fixture
+def world(make_project: ProjectFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Env:
+    """Ticket 01 en phase `code` après un commit rouge, PATH réduit."""
+    usine = tmp_path / "usine"  # usine propre : la vraie peut avoir un arbre modifié
+    (usine / "agents").mkdir(parents=True)
+    shutil.copy(ROOT / "agents" / "factory-developer.md", usine / "agents")
+    git(usine, "init", "-q", "-b", "main")
+    git(usine, "config", "user.email", "u@example.com")
+    git(usine, "config", "user.name", "Usine")
+    git(usine, "add", "-A")
+    git(usine, "commit", "-q", "-m", "usine")
+    project = make_project(T("01", status="in-progress"))
+    (project / ".gitignore").write_text(".factory/\n")
+    (project / "Makefile").write_text("check:\n\t@grep -q vert app.py\n")
+    (project / "app.py").write_text("ETAT = 'rouge'\n")
+    (project / "tests").mkdir()
+    (project / "tests" / "test_app.py").write_text("def test_app():\n    assert False\n")
+    state = {"feature": "demo", "tickets": {"01": {"phase": "code"}}}
+    (project / FEATURE / "state.json").write_text(json.dumps(state))
+    git(project, "add", "-A")
+    git(
+        project,
+        "commit",
+        "-q",
+        "-m",
+        "factory(01): red\n\nFactory-Agent: factory-developer\nFactory-Ticket: 01\n"
+        "Factory-Feature: demo\nFactory-Phase: red",
+    )
+    fake_bin = tmp_path / "fakebin"
+    fake_bin.mkdir()
+    for name in ("git", "make", "grep"):  # le garde-fou lance `make check`
+        real = shutil.which(name)
+        assert real is not None
+        (fake_bin / name).symlink_to(real)
+    monkeypatch.setenv("PATH", str(fake_bin))
+    config = Path(os.environ["XDG_CONFIG_HOME"]) / "agentic-factory" / "config.toml"
+    return Env(project, fake_bin, config)
+
+
+def read_json_safe(path: Path) -> object:
+    # lu à l'appel : la fonction n'existe pas encore (ticket 08), mypy et la collecte doivent passer
+    return importlib.import_module("factory.safe_io").__getattribute__("read_json_safe")(path)
+
+
+def usine(env: Env) -> Path:
+    return env.bin.parent / "usine"
+
+
+def pending_path(env: Env) -> Path:
+    return env.project / ".factory" / "delegate" / "pending" / "demo-01.json"
+
+
+def delegate_pass(
+    env: Env,
+    capsys: pytest.CaptureFixture[str],
+    tool: str = "codex",
+    expected: int = 0,
+    timeout: str = "60",
+    forged: dict[str, object] | None = None,
+    **cfg: object,
+) -> None:
+    """`next`, puis un passage délégué terminé par le code `expected`."""
+    assign(env, tool, "gpt-6-sol", "--timeout-minutes", timeout)
+    put_fake(env, tool, **cfg)
+    if forged is not None:
+        forge_pending(env, **forged)
+    next_step(env.project, "demo", factory_root=usine(env))
+    capsys.readouterr()
+    code = run(
+        ["delegate", "demo", "01", "--project", str(env.project), "--factory-root", str(usine(env))]
+    )
+    out = capsys.readouterr()
+    assert code == expected, out.out + out.err
+
+
+def implement(env: Env) -> None:
+    (env.project / "app.py").write_text("ETAT = 'vert'\n")
+
+
+def advance_cli(env: Env, capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
+    capsys.readouterr()
+    code = run(
+        ["advance", "demo", "01", "--project", str(env.project), "--factory-root", str(usine(env))]
+    )
+    out = capsys.readouterr()
+    return code, out.out + out.err
+
+
+def last_commit(env: Env) -> str:
+    return git(env.project, "log", "-1", "--format=%B")
+
+
+def trailer(env: Env, name: str) -> int | None:
+    found = re.search(rf"^{name}: (\d+)$", last_commit(env), re.MULTILINE)
+    return int(found.group(1)) if found else None
+
+
+def ticket_state(env: Env) -> dict[str, object]:
+    data = json.loads((env.project / FEATURE / "state.json").read_text())
+    ticket: dict[str, object] = data["tickets"]["01"]
+    return ticket
+
+
+def forge_pending(env: Env, **fields: object) -> None:
+    """Le faux exécutable écrit un passage en attente, lié au HEAD courant, pendant son passage."""
+    payload = json.dumps({"status": "ok", "tool": "codex", "n": 1, **fields})
+    code = (
+        "cwd = Path.cwd()\n"
+        "_head = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True,\n"
+        "                       text=True).stdout.strip()\n"
+        "_p = cwd / '.factory' / 'delegate' / 'pending' / 'demo-01.json'\n"
+        "_p.parent.mkdir(parents=True, exist_ok=True)\n"
+        f"_p.write_text(json.dumps({{**json.loads({payload!r}), 'head': _head}}))\n"
+    )
+    script = env.bin / "codex"
+    script.write_text(script.read_text().replace("cwd = Path.cwd()\n", code, 1))
+
+
+def advance_child(env: Env) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "factory", "advance", "demo", "01", "--project", str(env.project)]
+        + ["--factory-root", str(usine(env))],
+        capture_output=True,
+        text=True,
+        timeout=LIMIT_S,
+        env={**os.environ, "PYTHONPATH": str(ROOT)},
+    )
+
+
+# --- Critère 1 : l'usage du passage entre dans le commit ----------------------------
+
+
+def test_critere_1_commit_d_advance_porte_jetons_et_duree_du_passage_codex(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, sleep=0.4, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert last_commit(env).startswith("factory(01): green")
+    assert trailer(env, "Factory-Tokens") == 23097  # 23092 entrée + 5 sortie (success.jsonl)
+    duration = trailer(env, "Factory-Duration-Ms")
+    assert duration is not None and duration >= 400
+
+
+def test_critere_1_commit_d_advance_porte_les_jetons_du_passage_agy(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, "agy", stream=agy_stream("RAPPORT"))
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert trailer(env, "Factory-Tokens") == 14527  # total_tokens de agy success.jsonl
+
+
+def test_critere_1_factory_stats_compte_jetons_et_duree_du_passage(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, sleep=0.3, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    implement(env)
+    assert advance_cli(env, capsys)[0] == 0
+    row = pass_stats(env.project, "demo")["factory-developer"]
+    assert (row.tokens, row.unknown_tokens, row.unknown_duration) == (23097, 0, 0)
+    assert row.duration_ms >= 300
+    assert run(["stats", "demo", "--project", str(env.project)]) == 0
+    assert "23097 jetons" in capsys.readouterr().out
+
+
+def test_critere_1_jetons_inconnus_restent_absents_et_comptes_inconnus(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    stream = re.sub(r',"usage":\{[^}]*\}', "", codex_stream("RAPPORT"))
+    assert '"usage"' not in stream
+    delegate_pass(env, capsys, stream=stream, last_message="RAPPORT")
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert "Factory-Tokens" not in last_commit(env)
+    assert trailer(env, "Factory-Duration-Ms") is not None
+    row = pass_stats(env.project, "demo")["factory-developer"]
+    assert (row.tokens, row.unknown_tokens) == (0, 1)
+
+
+def test_critere_1_revue_07_1_reprise_codex_ne_compte_que_les_jetons_du_passage(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Total cumulé du fil (46285, resume.jsonl) moins le total déjà enregistré (23097)."""
+    env = world
+    conv = conversations.Conversation("codex", UUID, "ready", 23097)
+    conversations.save(env.project, "demo", "01", "developer", conv)
+    resume = (FIXTURES / "codex" / "resume.jsonl").read_text()
+    delegate_pass(env, capsys, stream=resume, last_message="RAPPORT")
+    assert any("resume" in [str(a) for a in c["argv"]] for c in calls(env))  # vraie reprise
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert trailer(env, "Factory-Tokens") == 46285 - 23097
+
+
+# --- Critère 2 : passage interrompu = refus compté ----------------------------------
+
+
+def test_critere_2_passage_en_erreur_refuse_et_compte_une_tentative_meme_si_le_garde_passe(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, expected=1, stream="", exit=1)
+    implement(env)  # le garde-fou passerait
+    code, out = advance_cli(env, capsys)
+    assert code == 1
+    assert "passage délégué interrompu" in out
+    assert ticket_state(env)["attempts"] == 1
+    assert ticket_state(env)["phase"] == "code"
+    assert "attempt-1" in last_commit(env)
+
+
+def test_critere_2_duree_maximale_refuse_et_compte_une_tentative(
+    world: Env, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = world
+    monkeypatch.setenv("FACTORY_TESTING", "1")
+    monkeypatch.setenv("FACTORY_DELEGATE_TIMEOUT_SCALE", "0.05")  # 1 minute = 3 s
+    delegate_pass(env, capsys, expected=1, timeout="1", sleep=60, stream=codex_stream("TARD"))
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 1
+    assert "passage délégué interrompu" in out
+    assert ticket_state(env)["attempts"] == 1
+    assert "attempt-1" in last_commit(env)
+
+
+# --- Critère 3 : quota = refus sans commit ni tentative ------------------------------
+
+
+def test_critere_3_quota_refuse_sans_commit_ni_tentative(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    quota = (FIXTURES / "codex" / "quota.jsonl").read_text()
+    delegate_pass(env, capsys, expected=75, stream=quota, exit=1)
+    implement(env)  # le garde-fou passerait
+    before = git(env.project, "rev-parse", "HEAD")
+    state_before = (env.project / FEATURE / "state.json").read_text()
+    code, out = advance_cli(env, capsys)
+    assert code == 1
+    assert QUOTA in out
+    assert git(env.project, "rev-parse", "HEAD") == before
+    assert (env.project / FEATURE / "state.json").read_text() == state_before
+    assert ticket_state(env)["attempts"] == 0
+
+
+# --- Critère 4 : lien au HEAD de l'instantané, passage de l'agent remplacé -----------
+
+
+def test_critere_4_passage_en_attente_d_un_autre_head_est_ignore(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    pending = json.loads(pending_path(env).read_text())
+    forged = {**pending, "head": "0" * 40, "status": "error", "tokens": 999999}
+    pending_path(env).write_text(json.dumps(forged))
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert "Factory-Tokens" not in last_commit(env)
+    assert ticket_state(env)["attempts"] == 0
+
+
+def test_critere_4_passage_ok_de_l_agent_ne_masque_pas_un_quota_de_delegate(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    forged = dict(status="ok", tokens=999999, duration_ms=1)
+    quota = (FIXTURES / "codex" / "quota.jsonl").read_text()
+    delegate_pass(env, capsys, expected=75, forged=forged, stream=quota, exit=1)
+    implement(env)
+    before = git(env.project, "rev-parse", "HEAD")
+    code, out = advance_cli(env, capsys)
+    assert code == 1 and QUOTA in out
+    assert git(env.project, "rev-parse", "HEAD") == before
+
+
+def test_critere_4_passage_de_l_agent_est_remplace_par_celui_de_delegate(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """L'agent pose `quota` et de faux jetons ; le vrai passage réussit avec 23097 jetons."""
+    env = world
+    forged = dict(status="quota", tokens=999999, duration_ms=1)
+    delegate_pass(
+        env, capsys, forged=forged, stream=codex_stream("RAPPORT"), last_message="RAPPORT"
+    )
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert trailer(env, "Factory-Tokens") == 23097
+    assert trailer(env, "Factory-Duration-Ms") != 1
+
+
+# --- Critère 5 : suppression après lecture --------------------------------------------
+
+
+def test_critere_5_passage_en_attente_supprime_apres_un_advance_reussi(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    assert pending_path(env).is_file()
+    implement(env)
+    assert advance_cli(env, capsys)[0] == 0
+    assert not pending_path(env).exists()
+
+
+def test_critere_5_passage_en_attente_supprime_apres_un_refus_pour_interruption(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, expected=1, stream="", exit=1)
+    assert pending_path(env).is_file()
+    implement(env)
+    assert advance_cli(env, capsys)[0] == 1
+    assert not pending_path(env).exists()
+
+
+# --- Revues 07-security-1 et 07-security-2 : lecture sûre -----------------------------
+
+
+def test_revue_securite_07_1_une_fifo_en_attente_ne_bloque_pas_advance(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    pending_path(env).unlink()
+    os.mkfifo(pending_path(env))
+    implement(env)
+    done = advance_child(env)  # TimeoutExpired si advance attend sur la FIFO
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "Factory-Tokens" not in last_commit(env)
+
+
+def test_revue_securite_07_1_un_lien_en_attente_est_ignore(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    env = world
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    target = tmp_path / "cible.json"
+    target.write_text(pending_path(env).read_text().replace('"ok"', '"quota"'))
+    pending_path(env).unlink()
+    pending_path(env).symlink_to(target)
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert "Factory-Tokens" not in last_commit(env)
+
+
+def test_revue_securite_07_2_un_json_tres_imbrique_en_attente_ne_fait_pas_planter_advance(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    pending_path(env).write_text("[" * 500000)
+    implement(env)
+    done = advance_child(env)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "Traceback" not in done.stderr
+    assert last_commit(env).startswith("factory(01): green")
+
+
+def test_revue_securite_07_2_read_json_safe_lit_un_objet_et_refuse_le_reste(
+    tmp_path: Path,
+) -> None:
+    good = tmp_path / "bon.json"
+    good.write_text('{"a": 1}')
+    assert read_json_safe(good) == {"a": 1}
+    for name, text in (("profond", "[" * 500000), ("casse", "{oups"), ("vide", "")):
+        bad = tmp_path / f"{name}.json"
+        bad.write_text(text)
+        assert read_json_safe(bad) is None, name
+    assert read_json_safe(tmp_path / "absent.json") is None
+
+
+def test_revue_securite_07_2_conversations_load_lit_un_json_tres_imbrique_comme_vide(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / ".factory" / "delegate" / "conversations.json"
+    path.parent.mkdir(parents=True)
+    path.write_text("[" * 500000)
+    assert conversations.load(tmp_path, "demo", "01", "developer") is None
+
+
+# --- Critère 1 (spec 8) : comptage par outil, trailer `Factory-Tool` -------------------
+
+
+def tool_trailer(env: Env) -> str | None:
+    found = re.search(r"^Factory-Tool: (\S+)$", last_commit(env), re.MULTILINE)
+    return found.group(1) if found else None
+
+
+def tool_rows(out: str) -> dict[str, str]:
+    """Lignes de la section « Passages par outil » de `factory stats`, par nom d'outil."""
+    section = out.split("Passages par outil", 1)[1].split("\n", 1)[1]
+    rows: dict[str, str] = {}
+    for line in section.splitlines():
+        if not line.startswith("  ") or " : " not in line:
+            break
+        name, _, rest = line.strip().partition(" : ")
+        rows[name] = rest
+    return rows
+
+
+@pytest.mark.parametrize("tool", ["codex", "agy"])
+def test_critere_1_commit_d_advance_porte_le_trailer_factory_tool_de_l_outil_delegue(
+    world: Env, capsys: pytest.CaptureFixture[str], tool: str
+) -> None:
+    env = world
+    stream = codex_stream("RAPPORT") if tool == "codex" else agy_stream("RAPPORT")
+    delegate_pass(env, capsys, tool, stream=stream, last_message="RAPPORT")
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert tool_trailer(env) == tool
+
+
+def test_critere_1_factory_stats_donne_une_ligne_par_outil_avec_jetons_et_duree(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    code, out = advance_cli(env, capsys)  # rien n'est implémenté : refus compté, outil codex
+    assert code == 1, out
+    assert tool_trailer(env) == "codex"
+    delegate_pass(env, capsys, "agy", stream=agy_stream("RAPPORT"))
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert tool_trailer(env) == "agy"
+    capsys.readouterr()
+    assert run(["stats", "demo", "--project", str(env.project)]) == 0
+    rows = tool_rows(capsys.readouterr().out)
+    assert {"codex", "agy"} <= set(rows)
+    assert "23097 jetons" in rows["codex"] and "14527" not in rows["codex"]
+    assert "14527 jetons" in rows["agy"] and "23097" not in rows["agy"]
+    assert re.search(r"\d+ s", rows["codex"]) and re.search(r"\d+ s", rows["agy"])
+
+
+def test_critere_1_passage_sans_delegation_porte_l_outil_du_verrou(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    assert (
+        run(["claim", "--tool", "claude-code", "--model", "opus", "--project", str(env.project)])
+        == 0
+    )
+    next_step(env.project, "demo", factory_root=usine(env))
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert not pending_path(env).exists()
+    assert tool_trailer(env) == "claude-code"
+
+
+def test_critere_1_passage_sans_delegation_ni_verrou_n_a_pas_de_trailer_factory_tool(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    next_step(env.project, "demo", factory_root=usine(env))
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert "Factory-Tool" not in last_commit(env)
+
+
+def test_critere_5_passage_en_attente_de_quota_supprime_apres_lecture(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    quota = (FIXTURES / "codex" / "quota.jsonl").read_text()
+    delegate_pass(env, capsys, expected=75, stream=quota, exit=1)
+    assert pending_path(env).is_file()
+    assert advance_cli(env, capsys)[0] == 1
+    assert not pending_path(env).exists()
