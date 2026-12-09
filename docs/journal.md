@@ -160,3 +160,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 10:20 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 06 : l'ouverture des journaux en O_NOFOLLOW n'a pas de test ; le refus d'un lien sur tmp/ en a un. Point laissé à la revue de sécurité finale. | -
 - 2026-12-09 10:20 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | next : lancer factory-reviewer | en cours
 - 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | advance refusé (attempt-1, raisons dans le commit) | review
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | revue docs/features/roles-multi-outils/reviews/06-2.md lue | clean
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | advance accepté (review-2) | security-review
