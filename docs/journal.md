@@ -224,3 +224,7 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 12:33 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-3) : Tests demandés par la revue 08-security-1 : advance avec .. dans la feature ou le ticket laisse en place un fichier hors du projet ; un pending quota posé sans delegate compte une tentative ; un refus précoce ne perd pas le passage interrompu ; delegate refuse un pending qui est un lien ou un fichier ; un dossier à la place du fichier en attente ne fait pas planter advance. Aucun test existant modifié. | code
 - 2026-12-09 12:33 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
 - 2026-12-09 12:47 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 12:47 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 08 : la validation du slug dans pending._path n'a pas de test isolé (les refus précoces arrêtent déjà le cas ..). Seconde barrière pour mockup et final, laissée à la revue de sécurité finale. | -
+- 2026-12-09 12:47 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 12:52 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-2.md lue | blocking
+- 2026-12-09 12:52 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-2) | tests-fix
