@@ -1,6 +1,6 @@
 # 06: factory delegate, lancement borné et rapport
 
-Status: ready
+Status: in-progress
 Blocked by: 03, 04, 05, 14, 16
 Spec stories: 5, 9, 11, 13, 15, 16
 Security boundary: yes
