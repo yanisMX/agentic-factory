@@ -24,3 +24,5 @@ Architecture : « Passage en attente et advance » ; question ouverte 3 (usage d
 Review 07-1 (note de la review 06-1), à appliquer ici : pour une reprise Codex, les jetons rendus sont le total cumulé du fil. Lire `Conversation.tokens` dans `conversations.json` avant que `finish` l'écrase, et écrire dans `pending` le total moins ce dernier total enregistré.
 
 Revue 07-security-1, à appliquer ici : lire `pending/<feature>-<ticket>.json` par l'aide de lecture sûre du ticket 07 (pas de lien, fichier régulier, `O_NONBLOCK`, taille bornée). Un agent peut y poser une FIFO qui bloquerait `advance` sans limite de durée.
+
+Revue 07-security-2, à appliquer ici : ajouter à `safe_io` une fonction `read_json_safe`, qui attrape `ValueError` et `RecursionError` (un JSON très imbriqué de moins de 1 Mio fait planter `json.loads`). L'utiliser pour `pending/*.json` et la reprendre dans `conversations._read`, avec un test de `load` sur `"[" * 500000`.
