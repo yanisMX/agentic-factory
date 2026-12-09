@@ -760,3 +760,104 @@ def test_revue_08_4_un_quota_reel_puis_un_second_passage_tue_compte_une_tentativ
     assert code == 1
     assert QUOTA not in out
     assert ticket_state(env)["attempts"] == 1
+
+
+# --- Revue de sécurité 08-3 : un faux quota ne contourne pas le plafond ---------------------
+
+FREE_QUOTAS = 3  # refus « quota » sans tentative, avant que le suivant ne compte
+
+
+def agent_delegates_quota(env: Env, capsys: pytest.CaptureFixture[str]) -> None:
+    """Passage non délégué : l'agent lance lui-même `factory delegate --tool codex` (faux quota)."""
+    quota = (FIXTURES / "codex" / "quota.jsonl").read_text()
+    put_fake(env, "codex", stream=quota, exit=1)
+    capsys.readouterr()
+    args = ["delegate", "demo", "01", "--tool", "codex", "--project", str(env.project)]
+    assert run(args + ["--factory-root", str(usine(env))]) == 75, capsys.readouterr()
+
+
+def test_revue_securite_08_3_scenario_a_trois_quotas_poses_par_l_agent_sont_refuses_le_4e_compte(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    next_step(env.project, "demo", factory_root=usine(env))
+    for _ in range(FREE_QUOTAS):
+        agent_delegates_quota(env, capsys)
+        code, out = advance_cli(env, capsys)  # rien n'est implémenté : le garde-fou échoue
+        assert code == 1 and QUOTA in out
+        assert "attempts" not in ticket_state(env)
+    agent_delegates_quota(env, capsys)
+    code, out = advance_cli(env, capsys)
+    assert code == 1
+    assert QUOTA not in out
+    assert ticket_state(env)["attempts"] == 1
+
+
+def test_revue_securite_08_3_le_compteur_de_quotas_est_ecrit_par_advance_dans_state_json(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Le compteur `quota_refusals` du ticket suit les refus « quota » sans tentative."""
+    env = world
+    next_step(env.project, "demo", factory_root=usine(env))
+    for expected in (1, 2):
+        agent_delegates_quota(env, capsys)
+        advance_cli(env, capsys)
+        assert ticket_state(env)["quota_refusals"] == expected
+
+
+def test_revue_securite_08_3_un_quota_reel_puis_un_passage_accepte_remet_le_compteur_a_zero(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Remise à zéro à l'`advance` qui accepte le passage (le garde-fou passe), pas avant."""
+    env = world
+    quota = (FIXTURES / "codex" / "quota.jsonl").read_text()
+    delegate_pass(env, capsys, expected=75, stream=quota, exit=1)
+    code, out = advance_cli(env, capsys)
+    assert code == 1 and QUOTA in out
+    assert ticket_state(env)["quota_refusals"] == 1
+    delegate_pass(env, capsys, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+    assert ticket_state(env).get("quota_refusals", 0) == 0
+
+
+def test_revue_securite_08_3_une_tentative_comptee_remet_le_compteur_a_zero(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    next_step(env.project, "demo", factory_root=usine(env))
+    for _ in range(FREE_QUOTAS + 1):
+        agent_delegates_quota(env, capsys)
+        advance_cli(env, capsys)
+    assert ticket_state(env)["attempts"] == 1
+    assert ticket_state(env).get("quota_refusals", 0) == 0
+    next_step(env.project, "demo", factory_root=usine(env))  # le commit a changé HEAD
+    agent_delegates_quota(env, capsys)
+    code, out = advance_cli(env, capsys)
+    assert code == 1 and QUOTA in out  # le plafond repart de zéro
+    assert ticket_state(env)["attempts"] == 1
+
+
+def test_revue_securite_08_3_scenario_b_un_delegate_imbrique_est_refuse_et_ne_lance_pas_l_outil(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    assign(env, "codex", "gpt-6-sol", "--timeout-minutes", "60")
+    put_fake(env, "codex", stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    put_fake(env, "agy", stream=agy_stream("RAPPORT"))
+    nested = [sys.executable, "-m", "factory", "delegate", "demo", "01", "--tool", "agy"]
+    nested += ["--project", str(env.project), "--factory-root", str(usine(env))]
+    code = (
+        "cwd = Path.cwd()\n"
+        f"_r = subprocess.run({nested!r}, capture_output=True, text=True,\n"
+        f"                    env={{**os.environ, 'PYTHONPATH': {str(ROOT)!r}}})\n"
+        f"Path({str(env.bin / 'nested.rc')!r}).write_text(str(_r.returncode))\n"
+    )
+    script = env.bin / "codex"
+    script.write_text(script.read_text().replace("cwd = Path.cwd()\n", code, 1))
+    next_step(env.project, "demo", factory_root=usine(env))
+    capsys.readouterr()
+    assert delegate_child(env).returncode == 0
+    assert (env.bin / "nested.rc").read_text() == "1"
+    assert [c for c in calls(env) if c["tool"] == "agy"] == []
