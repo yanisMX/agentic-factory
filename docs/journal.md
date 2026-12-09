@@ -195,3 +195,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 11:19 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 07, review 07-3 propre. Deux mineurs laissés ouverts : descripteur de mkstemp non fermé si fdopen échoue (à reprendre au ticket 17, écriture sûre) ; finish ne revérifie pas le dossier .factory/delegate (revue de sécurité finale). | -
 - 2026-12-09 11:21 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | revue docs/features/roles-multi-outils/reviews/07-security-1.md lue | blocking
 - 2026-12-09 11:21 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | advance accepté (security-1) | code
+- 2026-12-09 11:21 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 11:23 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | tests-fix manuel (tests-fix-4) : Tests demandés par la revue 07-security-1 : FIFO sur conversations.json posée pendant ou avant le passage (delegate et load ne bloquent pas), fichier de plus de 1 Mio lu comme vide. Aucun test existant modifié. | code

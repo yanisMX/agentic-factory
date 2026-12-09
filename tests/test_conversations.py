@@ -495,3 +495,87 @@ def test_revue_07_2_un_lien_sur_le_fichier_temporaire_n_ecrase_pas_sa_cible(
     assert witness.read_text() == WITNESS_TEXT
     saved = stored(world)
     assert saved is not None and saved.conversation_id == UUID
+
+
+# --- Revue de sécurité 07-1 : FIFO et fichier trop gros ------------------------------------
+
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+
+import factory as _factory_pkg  # noqa: E402
+
+_REPO_ROOT = str(Path(_factory_pkg.__file__).resolve().parent.parent)
+_LIMIT_S = 20
+
+
+def _child_env() -> dict[str, str]:
+    return {**os.environ, "PYTHONPATH": _REPO_ROOT}
+
+
+def _fifo_during_pass(env: Env) -> None:
+    """Le faux exécutable remplace conversations.json par une FIFO sans lecteur."""
+    script = env.bin / "codex"
+    code = (
+        "cwd = Path.cwd()\n"
+        "_p = cwd / '.factory' / 'delegate' / 'conversations.json'\n"
+        "_p.parent.mkdir(parents=True, exist_ok=True)\n"
+        "_p.unlink(missing_ok=True)\n"
+        "import os as _os\n"
+        "_os.mkfifo(_p)\n"
+    )
+    script.write_text(script.read_text().replace("cwd = Path.cwd()\n", code, 1))
+
+
+def _load_in_child(env: Env) -> subprocess.CompletedProcess[str]:
+    prog = (
+        "import sys\nfrom pathlib import Path\nfrom factory import conversations\n"
+        "r = conversations.load(Path(sys.argv[1]), 'demo', '01', 'developer')\n"
+        "print('NONE' if r is None else 'FOUND')\n"
+    )
+    return subprocess.run(
+        [sys.executable, "-c", prog, str(env.project)],
+        capture_output=True,
+        text=True,
+        timeout=_LIMIT_S,
+        env=_child_env(),
+    )
+
+
+def test_revue_securite_07_1_une_fifo_posee_pendant_le_passage_ne_bloque_pas_delegate(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assign(world, "codex", "gpt-6-sol")
+    to_code_phase(world)
+    put_fake(world, "codex", stream=stream_for("codex", UUID), last_message="RAPPORT")
+    _fifo_during_pass(world)
+    take_next(world, capsys)
+    done = subprocess.run(
+        [sys.executable, "-m", "factory", "delegate", "demo", "01"]
+        + ["--project", str(world.project)],
+        capture_output=True,
+        text=True,
+        timeout=_LIMIT_S,
+        env=_child_env(),
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    saved = stored(world)
+    assert saved is not None and saved.conversation_id == UUID
+
+
+def test_revue_securite_07_1_une_fifo_posee_avant_le_passage_se_lit_comme_vide(
+    world: Env,
+) -> None:
+    stored_file(world).parent.mkdir(parents=True, exist_ok=True)
+    os.mkfifo(stored_file(world))
+    done = _load_in_child(world)
+    assert done.stdout.strip() == "NONE", done.stdout + done.stderr
+
+
+def test_revue_securite_07_1_un_fichier_plus_gros_que_un_mio_se_lit_comme_vide(
+    world: Env,
+) -> None:
+    entry = {"tool": "codex", "conversation_id": UUID, "phase": "ready", "pad": "x" * (1 << 20)}
+    stored_file(world).parent.mkdir(parents=True, exist_ok=True)
+    stored_file(world).write_text(json.dumps({"demo/01/developer": entry}))
+    assert stored_file(world).stat().st_size > 1 << 20
+    assert stored(world) is None
