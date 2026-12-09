@@ -1,6 +1,6 @@
 # 11: factory install pour Codex et agy
 
-Status: ready
+Status: in-progress
 Blocked by: 09
 Spec stories: 14, 15
 Security boundary: yes
