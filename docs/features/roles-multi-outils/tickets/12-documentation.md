@@ -21,3 +21,5 @@ Garde-fou architecte (ticket `docs`).
 
 ## Notes
 Mené par l'architecte. Le défaut de `factory next` sans tickets (question ouverte 10) est hors de cette fonctionnalité.
+
+Review 06-1, à appliquer ici : test de fumée manuel d'un Claude Code relais (`claude -p --agent factory-developer`) qui doit écrire des fichiers. Si les éditions sont refusées, ajouter `--permission-mode acceptEdits` aux rôles qui écrivent, et le documenter.
