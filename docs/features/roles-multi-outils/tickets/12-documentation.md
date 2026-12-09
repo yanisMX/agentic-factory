@@ -33,3 +33,5 @@ Review 08-6, à appliquer ici :
 - Dans `factory/advance.py`, quand le plafond est atteint : ajouter la raison « plafond de 3 refus quota sans tentative atteint » à `verdict.reasons`.
 - Le skill `factory-run` dit : après une délégation interrompue, lancer `advance` puis `next` avant tout nouveau `delegate` (sinon « délégation imbriquée refusée »).
 - Renommer `test_revue_securite_08_3_le_compteur_de_quotas_est_ecrit_par_advance_dans_state_json` : le compteur est dans `.git/factory/quota_refusals.json`.
+
+Revue 09-1 : ajouter `("acceptance", "factory-acceptance-tester")` aux tests CLI de lecture seule (critère 3 du ticket 09), y compris `--mode plan` pour agy.
