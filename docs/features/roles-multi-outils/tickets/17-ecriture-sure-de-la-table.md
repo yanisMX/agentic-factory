@@ -21,3 +21,5 @@ CLI (`factory.cli.main`) avec un `XDG_CONFIG_HOME` temporaire ; `vault.set_confi
 
 ## Notes
 Reviews `reviews/14-2.md` et `reviews/14-security-1.md`.
+
+Reviews 07-3 et 07-security-1, à appliquer ici : réutiliser les aides d'écriture et de lecture sûres créées au ticket 07 pour la table des rôles. Dans l'écriture par `mkstemp`, fermer le descripteur si `os.fdopen` échoue.
