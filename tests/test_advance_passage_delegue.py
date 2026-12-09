@@ -744,3 +744,19 @@ def test_revue_securite_08_2_un_parent_tue_est_un_passage_interrompu_meme_si_le_
     assert code == 1
     assert "passage délégué interrompu" in out
     assert ticket_state(env)["attempts"] == 1
+
+
+def test_revue_08_4_un_quota_reel_puis_un_second_passage_tue_compte_une_tentative(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Critère 3 et C12 : `mark_delegated` remet le statut du quota à `None` au passage suivant."""
+    env = world
+    quota = (FIXTURES / "codex" / "quota.jsonl").read_text()
+    delegate_pass(env, capsys, expected=75, stream=quota, exit=1)
+    put_fake(env, "codex", stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    forge_then_kill_parent(env, "SIGKILL")
+    assert delegate_child(env).returncode != 0
+    code, out = advance_cli(env, capsys)  # rien n'est implémenté : le garde-fou échoue
+    assert code == 1
+    assert QUOTA not in out
+    assert ticket_state(env)["attempts"] == 1
