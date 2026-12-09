@@ -249,3 +249,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 13:39 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-6) : Test du passage tué dont le garde-fou passe (SIGKILL au parent, avec ou sans faux quota) : il prouve qu'une délégation notée sans statut compte comme un passage interrompu. La mutation « statut manquant = ok » le fait échouer. Aucun test existant modifié. | code
 - 2026-12-09 13:39 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
 - 2026-12-09 13:53 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 13:53 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 15:37 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-4.md lue | blocking
+- 2026-12-09 15:37 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-4) | tests-fix
