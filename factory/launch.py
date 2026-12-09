@@ -66,15 +66,23 @@ class LocalLauncher:
         log_path = last.parent.parent / f"{last.stem}.log"
         events: list[ToolEvent] = []
         # Le flux direct fait foi : jamais le journal brut, que l'agent peut écrire (revue 05-1).
-        run = run_bounded(
-            project,
-            invocation.argv,
-            stdin=invocation.stdin,
-            env=env,
-            timeout_s=timeout_seconds(spec.setting),
-            log_path=log_path,
-            on_line=lambda line: events.extend(adapter.events(line)),
-        )
+        try:
+            run = run_bounded(
+                project,
+                invocation.argv,
+                stdin=invocation.stdin,
+                env=env,
+                timeout_s=timeout_seconds(spec.setting),
+                log_path=log_path,
+                on_line=lambda line: events.extend(adapter.events(line)),
+            )
+        except OSError as exc:  # journal impossible à ouvrir : passage en erreur explicite
+            return LaunchResult(
+                PassOutcome("error", None, None, None, None, f"passage arrêté : {exc}"[:200]),
+                False,
+                0,
+                None,
+            )
         message = last.read_text(encoding="utf-8") if last.is_file() else None
         outcome = adapter.outcome(events, run.returncode, message)
         probe = adapter.quota_probe()
@@ -95,6 +103,7 @@ class LocalLauncher:
 
 
 MAX_REPORT = 1024 * 1024  # octets
+SOCKET_MARGIN_S = 30.0  # marge ajoutée à la durée du passage pour le délai du socket
 MAX_REPLY = 8 * 1024 * 1024  # une ligne de réponse, échappements JSON compris
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
@@ -104,8 +113,9 @@ class BrokerError(Exception):
 
 
 def spec_sha256(spec: PassSpec) -> str:
-    """SHA-256 du JSON canonique du PassSpec entier : clés triées, sans espaces."""
-    canonical = json.dumps(asdict(spec), sort_keys=True, separators=(",", ":"))
+    """SHA-256 du JSON canonique du PassSpec, sans `session_id` (UUID aléatoire, non rejouable)."""
+    fields = {key: value for key, value in asdict(spec).items() if key != "session_id"}
+    canonical = json.dumps(fields, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -177,7 +187,7 @@ class SocketLauncher:
             "spec_sha256": spec_sha256(spec),
         }
         try:
-            return parse_reply(self._exchange(request), spec.setting.tool)
+            return parse_reply(self._exchange(request, spec), spec.setting.tool)
         except (OSError, BrokerError) as exc:  # aucun repli local (C15) : une erreur = code 1
             return LaunchResult(
                 PassOutcome("error", None, None, None, None, f"courtier : {exc}"[:200]),
@@ -186,8 +196,9 @@ class SocketLauncher:
                 None,
             )
 
-    def _exchange(self, request: dict[str, object]) -> bytes:
+    def _exchange(self, request: dict[str, object], spec: PassSpec) -> bytes:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+            conn.settimeout(timeout_seconds(spec.setting) + SOCKET_MARGIN_S)
             conn.connect(self.socket_path)
             conn.sendall(json.dumps(request).encode("utf-8") + b"\n")
             data = b""

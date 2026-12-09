@@ -150,10 +150,18 @@ def run_bounded(
         except OSError:  # la CLI a fermé son entrée avant de tout lire
             pass
 
+    drain_error: list[OSError] = []
+
     def drain() -> None:
         assert process.stdout is not None
         log_path.unlink(missing_ok=True)  # jamais d'écriture à travers un lien posé par l'agent
-        fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        try:
+            fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        except OSError as exc:  # lien reposé entre `unlink` et `open` : on tue la CLI, on le dit
+            drain_error.append(exc)
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(process.pid, signal.SIGKILL)
+            return
         with os.fdopen(fd, "w", encoding="utf-8") as log:
             for line in process.stdout:
                 log.write(line)
@@ -185,6 +193,8 @@ def run_bounded(
             signal.signal(sig, handler)  # type: ignore[arg-type]
     if interrupted:
         raise SystemExit(128 + interrupted[0])
+    if drain_error:
+        raise OSError(f"journal {log_path} illisible ou remplacé : {drain_error[0]}")
     return BoundedRun(
         process.returncode, timed_out, int((time.monotonic() - started) * 1000), log_path
     )

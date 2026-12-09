@@ -255,7 +255,12 @@ def finish(project: Path, prepared: Prepared, result: LaunchResult) -> DelegateR
     project = project.resolve()
     outcome = result.outcome
     lock.clear_delegation(project)
-    for link in (project / ".factory", _delegate_dir(project), _delegate_dir(project) / "tmp"):
+    for link in (
+        project / ".factory",
+        _delegate_dir(project),
+        _delegate_dir(project) / "tmp",
+        _delegate_dir(project) / "pending",
+    ):
         if link.is_symlink():  # reposé pendant le passage : aucune écriture à travers (revue 06-2)
             return DelegateResult(1, f"{link} est un lien symbolique : rapport refusé")
     prepared.report_path.parent.mkdir(parents=True, exist_ok=True)  # lanceur sans dossier local
