@@ -34,7 +34,7 @@ def check_common(ctx: GuardContext) -> Verdict:
             "ou le faire entre deux tickets"
         )
     if snap.cli_config is not None and gitops.cli_config_fingerprint(p) != snap.cli_config:
-        paths = ", ".join(gitops.CLI_CONFIGS)
+        paths = ", ".join(gitops.CLI_DIRS)
         reasons.append(f"la configuration des CLI a changé ({paths}) : annuler le changement")
     reasons.extend(_factory_reasons(ctx, snap.factory_commit))
     reasons.extend(_bookkeeping_reasons(ctx))

@@ -25,6 +25,8 @@ from factory.tools.base import (
 
 class CodexAdapter:
     name = "codex"
+    shell_tool_name = "Bash"  # nom de l'outil shell dans l\'entrée du hook
+    requires_delegate_env = False  # hook actif seulement sous FACTORY_DELEGATE
 
     def invocation(self, spec: PassSpec) -> Invocation:
         check_ids(spec, self.valid_conversation_id)

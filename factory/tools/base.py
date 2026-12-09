@@ -89,6 +89,13 @@ class ToolAdapter(Protocol):
     def valid_conversation_id(self, value: str) -> bool: ...
 
 
+class HookDeclarations(Protocol):
+    """Ce que chaque adaptateur déclare pour le hook `pre-bash` (lu par `factory.hook`)."""
+
+    shell_tool_name: str  # nom de l'outil shell dans l'entrée du hook
+    requires_delegate_env: bool  # le hook ne s'applique que sous FACTORY_DELEGATE
+
+
 # --- Aides communes des adaptateurs ---------------------------------------------
 
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")

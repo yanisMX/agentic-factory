@@ -221,6 +221,7 @@ _KIND_LABEL = {
     "launcher": "lanceur",
     "skipped": "ignoré (protégé)",
     "unlink": "lien retiré (agent supprimé)",
+    "hook": "hook posé",
 }
 
 
@@ -235,6 +236,8 @@ def _print_install(home: Path, dry_run: bool) -> int:
     for action in report.actions:
         arrow = f" → {action.source}" if action.source else ""
         print(f"  {_KIND_LABEL.get(action.kind, action.kind)} : {action.target}{arrow}")
+    for note in report.notes:
+        print(note)
     print("Relancer Claude Code pour charger les agents et les skills.")
     return 0
 

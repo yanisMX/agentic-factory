@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import os
+import stat
 import subprocess
 from pathlib import Path
 
@@ -123,19 +125,49 @@ def meta_fingerprint(project: Path) -> str:
     return _sha("\n--\n".join(parts))
 
 
-CLI_CONFIGS = (".codex/config.toml", ".agents/hooks.json")
+CLI_DIRS = (".codex", ".agents")  # config, hooks, skills, règles, workflows des CLI
+_BLOCK = 64 * 1024
+
+
+def _file_digest(path: Path) -> str:
+    """Empreinte du fichier entier, lu par blocs (mémoire bornée) ; jamais un lien."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return "!"
+    digest = hashlib.sha256()
+    with os.fdopen(fd, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            return "!"
+        while block := handle.read(_BLOCK):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _entry(path: Path) -> str:
+    if path.is_symlink():  # le texte du lien compte, jamais sa cible
+        return "link " + os.readlink(path)
+    return "file " + _file_digest(path) if path.is_file() else "other"
 
 
 def cli_config_fingerprint(project: Path) -> str:
-    """Empreinte de la configuration de projet des CLI, suivie ou non par Git."""
+    """Empreinte de `.codex/` et `.agents/` du projet, suivis ou non par Git.
+
+    Tout fichier compte, lu en entier par blocs. Un lien compte par son texte, sans être suivi.
+    """
     parts = []
-    for rel in CLI_CONFIGS:
-        path = project / rel
-        if path.is_file():
-            text = path.read_text(errors="replace")
-        else:  # « absent » et « non régulier » ont des empreintes différentes
-            text = "!" if path.exists() or path.is_symlink() else "-"
-        parts.append(f"{rel}\n{text}")
+    for top in CLI_DIRS:
+        root = project / top
+        if root.is_symlink() or (root.exists() and not root.is_dir()):
+            parts.append(f"{top}\n{_entry(root)}")
+            continue
+        if not root.is_dir():  # un dossier vide et un dossier absent se valent
+            continue
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            dirnames.sort()
+            here = Path(dirpath)
+            for name in sorted(filenames + [d for d in dirnames if (here / d).is_symlink()]):
+                parts.append(f"{(here / name).relative_to(project)}\n{_entry(here / name)}")
     return _sha("\n--\n".join(parts))
 
 
