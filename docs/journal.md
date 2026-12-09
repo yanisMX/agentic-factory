@@ -163,3 +163,7 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | next : lancer factory-reviewer | en cours
 - 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | revue docs/features/roles-multi-outils/reviews/06-2.md lue | clean
 - 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | advance accepté (review-2) | security-review
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 06 : advance de la review 06-2 refusé une fois par ma faute. J'avais modifié la note du ticket 10 avant advance, et le relecteur est en lecture seule. Leçon : noter les tickets suivants après advance, jamais avant. | -
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 10:29 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | revue docs/features/roles-multi-outils/reviews/06-security-2.md lue | clean
+- 2026-12-09 10:29 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | advance accepté (security-2) | done
