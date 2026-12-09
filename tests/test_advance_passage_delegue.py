@@ -483,7 +483,11 @@ def test_critere_1_factory_stats_donne_une_ligne_par_outil_avec_jetons_et_duree(
     code, out = advance_cli(env, capsys)  # rien n'est implémenté : refus compté, outil codex
     assert code == 1, out
     assert tool_trailer(env) == "codex"
-    delegate_pass(env, capsys, "agy", stream=agy_stream("RAPPORT"))
+    put_fake(env, "agy", stream=agy_stream("RAPPORT"))  # la table reste intacte : --tool
+    next_step(env.project, "demo", factory_root=usine(env))
+    capsys.readouterr()
+    argv = ["delegate", "demo", "01", "--tool", "agy", "--project", str(env.project)]
+    assert run([*argv, "--factory-root", str(usine(env))]) == 0, capsys.readouterr()
     implement(env)
     code, out = advance_cli(env, capsys)
     assert code == 0, out
