@@ -214,3 +214,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 12:11 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-2) : tests/test_advance_passage_delegue.py, trois tests faux du commit rouge : (1) et (2) le commit rouge sans usage compte déjà comme inconnu, donc les comptes de stats se comparent maintenant à leur valeur avant le passage ; (3) state.json de la fixture n'a pas de clé attempts : .get('attempts', 0). | code
 - 2026-12-09 12:11 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
 - 2026-12-09 12:19 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 12:19 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 12:22 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-1.md lue | clean
+- 2026-12-09 12:22 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-1) | security-review
