@@ -143,3 +143,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 00:50 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 16, revue sécurité : env_drop ne voit pas les variables en minuscules, *CREDENTIALS* ni AWS_* (antérieur au ticket, hors C8). Point laissé ouvert pour la revue de sécurité finale. La ligne C3 suivra au ticket 07, comme déjà noté. | -
 - 2026-12-09 00:50 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | ready | next : lancer factory-developer | en cours
 - 2026-12-09 01:00 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | ready | advance accepté (red) | code
+- 2026-12-09 01:00 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | next : lancer factory-developer | en cours
+- 2026-12-09 01:12 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | advance accepté (green) | review

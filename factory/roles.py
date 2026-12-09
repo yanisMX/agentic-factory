@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TypeAlias
 
 from factory.machine import ROLES
@@ -104,7 +104,10 @@ def effective(
     table: RoleTable, role: str, tool: str | None = None, model: str | None = None
 ) -> RoleSetting:
     """Réglage d'un seul passage, avec la substitution --tool / --model."""
-    raise NotImplementedError
+    base = table[role]
+    if tool is None or tool == base.tool:
+        return replace(base, model=model or base.model)
+    return replace(base, tool=tool, model=model, effort=None)  # modèle et effort suivent l'outil
 
 
 def is_delegated(setting: RoleSetting) -> bool:

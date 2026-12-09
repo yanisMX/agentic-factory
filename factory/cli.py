@@ -4,12 +4,25 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tomllib
 from collections.abc import Sequence
 from pathlib import Path
 
-from factory import __version__, gitops, journal, lock, publish, roles, roles_store, shots, vault
+from factory import (
+    __version__,
+    delegate,
+    gitops,
+    journal,
+    launch,
+    lock,
+    publish,
+    roles,
+    roles_store,
+    shots,
+    vault,
+)
 from factory.advance import advance
 from factory.guards import build_context, check
 from factory.init import InitError, init, init_socle
@@ -35,6 +48,13 @@ def build_parser() -> argparse.ArgumentParser:
     nxt = sub.add_parser("next", help="étape suivante d'une fonctionnalité")
     nxt.add_argument("feature")
     nxt.add_argument("--project", type=Path, default=Path.cwd())
+    dlg = sub.add_parser("delegate", help="lancer un rôle tenu par Codex ou agy")
+    dlg.add_argument("feature")
+    dlg.add_argument("ticket")
+    dlg.add_argument("--tool", help="outil de ce seul passage (sinon la table des rôles)")
+    dlg.add_argument("--model", help="modèle de ce seul passage")
+    dlg.add_argument("--project", type=Path, default=Path.cwd())
+    dlg.add_argument("--factory-root", type=Path, default=DEFAULT_FACTORY_ROOT)
     grd = sub.add_parser("guard", help="verdict du garde-fou d'un agent, sans effet")
     grd.add_argument("agent")
     grd.add_argument("feature")
@@ -363,6 +383,25 @@ def _print_next(project: Path, feature: str) -> int:
     return 0
 
 
+def _print_delegate(args: argparse.Namespace) -> int:
+    project = args.project.resolve()
+    try:
+        prepared = delegate.prepare(
+            project, args.feature, args.ticket, args.tool, args.model, args.factory_root.resolve()
+        )
+    except delegate.DelegateRefused as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
+    delegate.start(project, prepared)
+    try:
+        launched = launch.from_env(os.environ).launch(prepared.spec)
+    finally:
+        lock.clear_delegation(project)  # aussi sur SIGTERM : le verrou n'affiche plus le passage
+    done = delegate.finish(project, prepared, launched)
+    print(done.message, file=sys.stdout if done.exit_code == 0 else sys.stderr)
+    return done.exit_code
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
@@ -506,12 +545,20 @@ def _run(args: argparse.Namespace) -> int:
     project = getattr(args, "project", None)
     if project is not None and gitops.is_repo(project):
         try:
-            lock.touch(project.resolve(), getattr(args, "tool", None), getattr(args, "model", None))
+            # --tool et --model de delegate choisissent l'outil du passage, pas l'identité du verrou
+            who = (
+                (None, None)
+                if args.command == "delegate"
+                else (getattr(args, "tool", None), getattr(args, "model", None))
+            )
+            lock.touch(project.resolve(), *who)
         except lock.LockHeld as exc:
             print(f"Refusé : {exc}", file=sys.stderr)
             return 1
     if args.command == "next":
         return _print_next(args.project, args.feature)
+    if args.command == "delegate":
+        return _print_delegate(args)
     if args.command == "advance":
         return _print_advance(
             args.feature,
