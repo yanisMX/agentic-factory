@@ -25,12 +25,17 @@ def check_common(ctx: GuardContext) -> Verdict:
     if gitops.stash_fingerprint(p) != snap.stash:
         reasons.append("la pile de stash a changé pendant le passage")
     if gitops.meta_fingerprint(p) != snap.git_meta:
-        reasons.append("la configuration ou les hooks Git du projet ont changé")
+        reasons.append(
+            "la configuration ou les hooks Git du projet ont changé : annuler le changement"
+        )
     if snap.roles_config is not None and roles_store.fingerprint(p) != snap.roles_config:
-        reasons.append("la table des rôles a changé pendant le passage (config.toml)")
+        reasons.append(
+            "la table des rôles a changé (config.toml) : annuler le changement, "
+            "ou le faire entre deux tickets"
+        )
     if snap.cli_config is not None and gitops.cli_config_fingerprint(p) != snap.cli_config:
         paths = ", ".join(gitops.CLI_CONFIGS)
-        reasons.append(f"la configuration des CLI a changé pendant le passage ({paths})")
+        reasons.append(f"la configuration des CLI a changé ({paths}) : annuler le changement")
     reasons.extend(_factory_reasons(ctx, snap.factory_commit))
     reasons.extend(_bookkeeping_reasons(ctx))
     reasons.extend(journal.append_only_violations(p))

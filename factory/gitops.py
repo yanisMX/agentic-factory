@@ -113,6 +113,8 @@ def meta_fingerprint(project: Path) -> str:
     parts = [(gdir / "config").read_text(errors="replace")]
     exclude = gdir / "info" / "exclude"  # exclusions locales : un agent y cacherait un fichier
     parts.append(exclude.read_text(errors="replace") if exclude.is_file() else "")
+    if exclude.exists() and not exclude.is_file():
+        parts.append("!")
     hooks = gdir / "hooks"
     if hooks.is_dir():
         for hook in sorted(hooks.iterdir()):
@@ -129,7 +131,11 @@ def cli_config_fingerprint(project: Path) -> str:
     parts = []
     for rel in CLI_CONFIGS:
         path = project / rel
-        parts.append(f"{rel}\n{path.read_text(errors='replace') if path.is_file() else '-'}")
+        if path.is_file():
+            text = path.read_text(errors="replace")
+        else:  # « absent » et « non régulier » ont des empreintes différentes
+            text = "!" if path.exists() or path.is_symlink() else "-"
+        parts.append(f"{rel}\n{text}")
     return _sha("\n--\n".join(parts))
 
 

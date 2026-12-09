@@ -38,6 +38,10 @@ def factory_commit(factory_root: Path) -> str | None:
 
 
 def take(project: Path, feature: str, ticket: str, agent: str, factory_root: Path) -> Snapshot:
+    previous = load(project)
+    # Un changement fait pendant un passage refusé reste refusé (C2, C6) : même ticket,
+    # même référence ; l'utilisateur change la table entre deux tickets.
+    same = previous is not None and (previous.feature, previous.ticket) == (feature, ticket)
     snap = Snapshot(
         feature=feature,
         ticket=ticket,
@@ -45,10 +49,14 @@ def take(project: Path, feature: str, ticket: str, agent: str, factory_root: Pat
         head=gitops.head(project),
         branch=gitops.branch(project),
         stash=gitops.stash_fingerprint(project),
-        git_meta=gitops.meta_fingerprint(project),
+        git_meta=previous.git_meta if previous and same else gitops.meta_fingerprint(project),
         factory_commit=factory_commit(factory_root),
-        roles_config=roles_store.fingerprint(project),
-        cli_config=gitops.cli_config_fingerprint(project),
+        roles_config=(
+            previous.roles_config if previous and same else roles_store.fingerprint(project)
+        ),
+        cli_config=(
+            previous.cli_config if previous and same else gitops.cli_config_fingerprint(project)
+        ),
     )
     safe_io.write_text_atomic(_path(project), json.dumps(asdict(snap)))
     return snap

@@ -131,7 +131,7 @@ def _pre_bash_tool(tool: str, raw: str) -> int:
             )
         else:
             reasons = command_violations(command)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         reasons = [f"entrée du hook illisible ({exc}) : refus par précaution"]
     if not reasons:
         return 0

@@ -21,8 +21,10 @@ def _project_file(project: Path) -> Path:
 
 
 def _read(path: Path) -> dict[str, object]:
-    if not path.exists():
+    if not path.exists() and not path.is_symlink():
         return {}
+    if not path.is_file():  # FIFO, dossier : la lecture bloquerait ou serait trompeuse
+        raise roles.RoleError(f"{path} : ce n'est pas un fichier régulier")
     try:
         return tomllib.loads(path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError, OSError) as exc:
@@ -99,5 +101,8 @@ def fingerprint(project: Path) -> str:
     """Empreinte des deux fichiers de configuration, pour l'instantané."""
     texts = []
     for path in (_factory_file(), _project_file(project)):
-        texts.append(path.read_text(errors="replace") if path.is_file() else "-")
+        if path.is_file():
+            texts.append(path.read_text(errors="replace"))
+        else:  # « absent » et « non régulier » ont des empreintes différentes
+            texts.append("!" if path.exists() or path.is_symlink() else "-")
     return hashlib.sha256("\n--\n".join(texts).encode()).hexdigest()
