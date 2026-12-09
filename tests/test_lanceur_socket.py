@@ -210,7 +210,7 @@ def test_critere_2_reponse_valide_rapport_journal_et_code_0(
     code, out = delegate(world, capsys)
     assert code == 0, out
     (report,) = reports(world)
-    assert report.read_text() == "ligne[31m rouge fin"  # contrôle et ESC retirés par finish
+    assert report.read_text() == "ligne rouge fin"  # séquence ANSI et contrôle retirés par finish
     assert str(report) in out
     assert len(journal_lines(world)) == 2
     assert "RAPPORT DU COURTIER" not in "\n".join(journal_lines(world))
