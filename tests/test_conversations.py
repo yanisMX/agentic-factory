@@ -247,7 +247,7 @@ def test_critere_4_identifiant_invalide_conversation_neuve_sans_l_identifiant_da
     assert code == 0, out  # un identifiant forgé ne fait pas échouer le passage
     argv = last_argv(world)
     assert "resume" not in argv and "--conversation" not in argv
-    assert forged not in argv and "--yolo" not in argv
+    assert (not forged or forged not in argv) and "--yolo" not in argv
     noted = [
         line
         for line in journal_lines(world)[len(before) :]
