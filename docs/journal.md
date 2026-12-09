@@ -282,3 +282,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 17:33 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | ready | advance accepté (red) | code
 - 2026-12-09 17:33 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
 - 2026-12-09 22:07 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | tests-fix manuel (tests-fix-1) : 7 tests (critères 4, 5 et note config CLI) affirmaient HEAD inchangé après un refus ; un refus en phase code commite toujours attempt-n. Ils vérifient maintenant un commit attempt-1 et aucun commit green. | code
+- 2026-12-09 22:07 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
+- 2026-12-09 22:17 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | advance accepté (green) | review

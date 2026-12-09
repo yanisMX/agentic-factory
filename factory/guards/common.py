@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from factory import gitops, journal, snapshot
+from factory import gitops, journal, roles_store, snapshot
 from factory.guards import GuardContext, Verdict
 
 _STATUS = re.compile(r"^Status:\s*(.*?)\s*$", re.M)
@@ -26,6 +26,11 @@ def check_common(ctx: GuardContext) -> Verdict:
         reasons.append("la pile de stash a changé pendant le passage")
     if gitops.meta_fingerprint(p) != snap.git_meta:
         reasons.append("la configuration ou les hooks Git du projet ont changé")
+    if snap.roles_config is not None and roles_store.fingerprint(p) != snap.roles_config:
+        reasons.append("la table des rôles a changé pendant le passage (config.toml)")
+    if snap.cli_config is not None and gitops.cli_config_fingerprint(p) != snap.cli_config:
+        paths = ", ".join(gitops.CLI_CONFIGS)
+        reasons.append(f"la configuration des CLI a changé pendant le passage ({paths})")
     reasons.extend(_factory_reasons(ctx, snap.factory_commit))
     reasons.extend(_bookkeeping_reasons(ctx))
     reasons.extend(journal.append_only_violations(p))

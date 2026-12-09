@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from factory import gitops, safe_io
+from factory import gitops, roles_store, safe_io
 
 DEFAULT_FACTORY_ROOT = Path(__file__).resolve().parent.parent
 
@@ -21,6 +21,10 @@ class Snapshot:
     stash: str
     git_meta: str
     factory_commit: str | None
+    roles_config: str | None = (
+        None  # empreinte de la table des rôles (C2) ; None = ancien instantané
+    )
+    cli_config: str | None = None  # empreinte de .codex/ et .agents/ (C6)
     delegated_n: int | None = None  # n du passage lancé par `factory delegate` (C12)
     delegated_status: str | None = None  # statut écrit par `finish` : absent = interrompu
 
@@ -43,6 +47,8 @@ def take(project: Path, feature: str, ticket: str, agent: str, factory_root: Pat
         stash=gitops.stash_fingerprint(project),
         git_meta=gitops.meta_fingerprint(project),
         factory_commit=factory_commit(factory_root),
+        roles_config=roles_store.fingerprint(project),
+        cli_config=gitops.cli_config_fingerprint(project),
     )
     safe_io.write_text_atomic(_path(project), json.dumps(asdict(snap)))
     return snap

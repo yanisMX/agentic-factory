@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import tomllib
 from collections.abc import Mapping
@@ -96,4 +97,7 @@ def reset_role(role: str, project: Path | None) -> Path:
 
 def fingerprint(project: Path) -> str:
     """Empreinte des deux fichiers de configuration, pour l'instantané."""
-    raise NotImplementedError
+    texts = []
+    for path in (_factory_file(), _project_file(project)):
+        texts.append(path.read_text(errors="replace") if path.is_file() else "-")
+    return hashlib.sha256("\n--\n".join(texts).encode()).hexdigest()

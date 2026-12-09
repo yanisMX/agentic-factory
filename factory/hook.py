@@ -12,13 +12,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shlex
 import sys
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from factory import gitops
+from factory import gitops, tools
 from factory.guards import build_context, check
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 
@@ -47,9 +48,12 @@ def main(argv: Sequence[str] | None = None, stdin: str | None = None) -> int:
     parser = argparse.ArgumentParser(prog="factory-hook")
     parser.add_argument("mode", choices=["stop", "pre-bash"])
     parser.add_argument("agent")
+    parser.add_argument("--tool", choices=["claude-code", "codex", "agy"], default="claude-code")
     parser.add_argument("--factory-root", type=Path, default=DEFAULT_FACTORY_ROOT)
     args = parser.parse_args(argv)
     raw = sys.stdin.read() if stdin is None else stdin
+    if args.mode == "pre-bash" and args.tool != "claude-code":
+        return _pre_bash_tool(args.tool, raw)
     try:
         payload = json.loads(raw)
         if not isinstance(payload, dict):
@@ -95,6 +99,46 @@ def _stop(agent: str, payload: dict[str, object], factory_root: Path) -> int:
         [*verdict.reasons, "corrige ces points avant de terminer ; ne contourne pas le garde-fou"],
         header=f"Garde-fou de {agent} sur {feature}/{ticket} : refusé.",
     )
+
+
+# Nom de l'outil shell, par outil : une autre valeur n'est pas une commande (C18).
+_SHELL_TOOLS = {"codex": ("tool_name", "Bash"), "agy": ("toolCall", "run_command")}
+
+
+def _is_shell_tool(tool: str, payload: dict[str, object]) -> bool:
+    key, shell = _SHELL_TOOLS[tool]
+    value = payload.get(key)
+    name = value.get("name") if isinstance(value, dict) else value
+    return not isinstance(name, str) or name == shell  # doute : outil shell
+
+
+def _pre_bash_tool(tool: str, raw: str) -> int:
+    """Filtre d'un outil délégué, dans la forme de refus de cet outil (ticket 09)."""
+    adapter = tools.ADAPTERS[tool]
+    if tool == "agy" and not os.environ.get("FACTORY_DELEGATE"):
+        return 0  # hors de l'usine : ne gêne pas les sessions de l'utilisateur
+    reasons: list[str]
+    try:
+        payload = json.loads(raw)
+        if not isinstance(payload, dict):
+            raise ValueError("objet JSON attendu")
+        command = adapter.hook_command(payload)
+        if command is None:
+            reasons = (
+                ["commande shell absente de l'entrée du hook"]
+                if _is_shell_tool(tool, payload)
+                else []
+            )
+        else:
+            reasons = command_violations(command)
+    except ValueError as exc:
+        reasons = [f"entrée du hook illisible ({exc}) : refus par précaution"]
+    if not reasons:
+        return 0
+    reply = adapter.hook_reply(reasons)
+    print(reply.stdout, end="")
+    print(reply.stderr, end="", file=sys.stderr)
+    return reply.code
 
 
 def _pre_bash(payload: dict[str, object]) -> int:

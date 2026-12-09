@@ -111,11 +111,25 @@ def meta_fingerprint(project: Path) -> str:
     """Empreinte de la configuration locale et des hooks Git du dépôt."""
     gdir = git_dir(project)
     parts = [(gdir / "config").read_text(errors="replace")]
+    exclude = gdir / "info" / "exclude"  # exclusions locales : un agent y cacherait un fichier
+    parts.append(exclude.read_text(errors="replace") if exclude.is_file() else "")
     hooks = gdir / "hooks"
     if hooks.is_dir():
         for hook in sorted(hooks.iterdir()):
             if hook.is_file():
                 parts.append(f"{hook.name}\n{hook.read_text(errors='replace')}")
+    return _sha("\n--\n".join(parts))
+
+
+CLI_CONFIGS = (".codex/config.toml", ".agents/hooks.json")
+
+
+def cli_config_fingerprint(project: Path) -> str:
+    """Empreinte de la configuration de projet des CLI, suivie ou non par Git."""
+    parts = []
+    for rel in CLI_CONFIGS:
+        path = project / rel
+        parts.append(f"{rel}\n{path.read_text(errors='replace') if path.is_file() else '-'}")
     return _sha("\n--\n".join(parts))
 
 
