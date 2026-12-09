@@ -1,6 +1,6 @@
 # 08: advance lit le passage délégué
 
-Status: in-progress
+Status: blocked
 Blocked by: 06
 Spec stories: 10, 12, 16
 Security boundary: yes
