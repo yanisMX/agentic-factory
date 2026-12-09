@@ -320,3 +320,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 23:58 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | tests-fix manuel (tests-fix-4) : test_critere_6_drain_sans_ouverture_du_journal_tue_le_groupe_et_leve_une_erreur avait une course : drain tuait le groupe avant que le shell écrive son pid. Le os.open patché attend le pidfile ; durée bornée à 10 s pour attraper la mutation sans killpg. | code
 - 2026-12-09 23:58 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
 - 2026-12-10 00:08 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | advance accepté (green) | review
+- 2026-12-10 00:08 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | next : lancer factory-reviewer | en cours
+- 2026-12-10 00:12 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | revue docs/features/roles-multi-outils/reviews/10-2.md lue | clean
+- 2026-12-10 00:12 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | advance accepté (review-2) | security-review
