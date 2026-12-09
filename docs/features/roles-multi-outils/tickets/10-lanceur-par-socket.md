@@ -26,3 +26,5 @@ Review 06-2, à appliquer ici :
 - Refaire le contrôle des liens au début de `delegate.finish`, sur `.factory`, `.factory/delegate` et `tmp/`, ou vérifier que `report_path.parent.resolve()` reste sous `project/.factory`.
 - Tester `run_bounded` contre un lien posé à la place de `log_path` : la cible reste intacte, et le journal est un vrai fichier (`unlink` + `O_NOFOLLOW`).
 - Le test du lien sur `.factory/delegate` vérifie le message « lien symbolique », pour ne pas passer grâce à `git check-ignore`.
+
+Revue 06-security-2, à appliquer ici : dans `run_bounded.drain`, si `os.open` échoue (lien reposé entre `unlink` et `open`), attraper l'erreur, tuer le groupe et rendre une erreur explicite, au lieu d'arrêter le fil de lecture sans message.
