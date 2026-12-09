@@ -66,3 +66,29 @@ def test_en_tests_fix_un_fichier_non_modifie_qui_casse_reste_refuse(project: Pat
     verdict = check_test_writer(_ctx(project), "tests-fix")
     assert not verdict.ok
     assert any("test_other : test existant cassé" in r for r in verdict.reasons), verdict.reasons
+
+
+# --- tests-fix : un test de non-régression vert est admis -----------------------------------
+
+REGRESSION_TEST = (
+    "from app.calc import mul\n\n\ndef test_mul_par_zero():\n    assert mul(5, 0) == 0\n"
+)
+
+
+def test_en_tests_fix_un_test_de_non_regression_vert_est_admis(project: Path) -> None:
+    """Une review peut demander la preuve d'une protection déjà en place : le test est vert."""
+    (project / "tests" / "test_regression.py").write_text(REGRESSION_TEST)
+    verdict = check_test_writer(_ctx(project), "tests-fix")
+    assert verdict.ok, verdict.reasons
+
+
+def test_en_ready_un_test_nouveau_seulement_vert_reste_refuse(project: Path) -> None:
+    (project / "tests" / "test_regression.py").write_text(REGRESSION_TEST)
+    verdict = check_test_writer(_ctx(project), "ready")
+    assert not verdict.ok
+
+
+def test_en_tests_fix_sans_test_nouveau_ni_modifie_reste_refuse(project: Path) -> None:
+    verdict = check_test_writer(_ctx(project), "tests-fix")
+    assert not verdict.ok
+    assert any("aucun test nouveau ou modifié" in r for r in verdict.reasons), verdict.reasons

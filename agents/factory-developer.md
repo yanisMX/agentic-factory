@@ -44,7 +44,7 @@ Read, in this order, before anything else:
 2. Write the tests through the seams, one behaviour per test, observable from outside (tdd skill). For a bug, the first test reproduces it. Cite the criterion each test covers in its name (`test_critere_3_...`) or its docstring (`critère 3`); in Vitest, in the title. Done when: every criterion of the ticket is cited by at least one failing test.
 3. A failing test may fail for any reason, a missing import included: write no skeleton. A new test that passes at once (a control case, existing behaviour) is allowed and needs no marker. Every existing test must still pass, and the suite must still start (no broken `conftest.py`).
 4. Leave no tool output in the repository (no `--outputFile`, no `.vitest/`).
-5. In phase `tests-fix`, fix exactly the findings marked `[tests]` in the latest review; nothing else.
+5. In phase `tests-fix`, fix exactly the findings marked `[tests]` in the latest review; nothing else. A regression test for a protection already in the code is green: say so, and name the mutation that turns it red.
 6. Run the new or changed tests in the foreground while you work. Use `make lint` for local feedback if needed. Report the results. Leave full pytest and Vitest runs to the stop hook or `factory advance`.
 
 **Never implement in this step**, even when the code is obvious: no production code. The code step starts only when the orchestrator's resume message gives you the red commit.
