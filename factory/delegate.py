@@ -229,6 +229,7 @@ def _write_pending(
     project: Path, prepared: Prepared, status: str, result: LaunchResult, tokens: int | None
 ) -> None:
     spec = prepared.spec
+    snapshot.mark_status(project, status)  # le statut qui fait foi : dans l'instantané protégé
     snap = snapshot.load(project)
     pending.write(
         project,

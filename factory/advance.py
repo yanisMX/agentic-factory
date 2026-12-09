@@ -121,6 +121,7 @@ def advance(
         ticket,
         snap.head if snap else None,
         snap.delegated_n if snap else None,
+        snap.delegated_status if snap else None,
     )
     if passage is not None and passage.status == "quota":
         return AdvanceResult(False, "?", [QUOTA_MESSAGE])

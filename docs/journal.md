@@ -247,3 +247,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 13:18 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-5) : Tests demandés par la revue 08-security-2 : quota forgé puis parent tué (SIGTERM et SIGKILL) compte une tentative ; un dossier pending qui est un lien sur un passage non délégué est ignoré. Aucun test existant modifié. | code
 - 2026-12-09 13:18 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
 - 2026-12-09 13:39 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-6) : Test du passage tué dont le garde-fou passe (SIGKILL au parent, avec ou sans faux quota) : il prouve qu'une délégation notée sans statut compte comme un passage interrompu. La mutation « statut manquant = ok » le fait échouer. Aucun test existant modifié. | code
+- 2026-12-09 13:39 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 13:53 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review

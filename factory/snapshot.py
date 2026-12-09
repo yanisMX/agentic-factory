@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from factory import gitops
+from factory import gitops, safe_io
 
 DEFAULT_FACTORY_ROOT = Path(__file__).resolve().parent.parent
 
@@ -22,6 +22,7 @@ class Snapshot:
     git_meta: str
     factory_commit: str | None
     delegated_n: int | None = None  # n du passage lancé par `factory delegate` (C12)
+    delegated_status: str | None = None  # statut écrit par `finish` : absent = interrompu
 
 
 def _path(project: Path) -> Path:
@@ -43,9 +44,7 @@ def take(project: Path, feature: str, ticket: str, agent: str, factory_root: Pat
         git_meta=gitops.meta_fingerprint(project),
         factory_commit=factory_commit(factory_root),
     )
-    target = _path(project)
-    target.parent.mkdir(exist_ok=True)
-    target.write_text(json.dumps(asdict(snap)))
+    safe_io.write_text_atomic(_path(project), json.dumps(asdict(snap)))
     return snap
 
 
@@ -60,4 +59,15 @@ def mark_delegated(project: Path, n: int) -> None:
     """Note, avec l'instantané protégé, qu'un passage délégué numéro `n` est lancé."""
     snap = load(project)
     if snap is not None:
-        _path(project).write_text(json.dumps(asdict(replace(snap, delegated_n=n))))
+        safe_io.write_text_atomic(
+            _path(project), json.dumps(asdict(replace(snap, delegated_n=n, delegated_status=None)))
+        )
+
+
+def mark_status(project: Path, status: str) -> None:
+    """Note le statut du passage délégué : seul `finish` l'écrit, l'agent n'y touche pas."""
+    snap = load(project)
+    if snap is not None:
+        safe_io.write_text_atomic(
+            _path(project), json.dumps(asdict(replace(snap, delegated_status=status)))
+        )

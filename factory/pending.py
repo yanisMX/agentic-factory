@@ -44,30 +44,47 @@ def _count(value: object) -> int | None:
 
 
 def take(
-    project: Path, feature: str, ticket: str, head: str | None, delegated_n: int | None
+    project: Path,
+    feature: str,
+    ticket: str,
+    head: str | None,
+    delegated_n: int | None,
+    delegated_status: str | None,
 ) -> Pending | None:
-    """Lit puis supprime le passage en attente.
+    """Lit puis supprime le passage en attente ; le statut vient de l'instantané protégé.
 
-    None s'il manque, diffère de `head`, ne porte pas le `n` de la délégation notée par
-    l'instantané, ou est faux. Un dossier à la place du fichier est un passage interrompu.
+    None sans délégation notée (`delegated_n`). Sinon le statut est `delegated_status`, ou
+    `error` s'il manque (passage interrompu) ; le fichier ne donne que l'usage, et seulement
+    s'il porte le `head` et le `n` attendus. Un dossier à la place du fichier : interrompu.
     """
     try:
         path = _path(project, feature, ticket)
     except ValueError:  # nom hors motif : rien à lire, rien à supprimer
         return None
+    if path.parent.is_symlink():  # l'agent a redirigé le dossier : rien à lire ni à supprimer
+        if delegated_n is None:
+            return None
+        return Pending(_status(delegated_status), "inconnu", None, None)
     data = safe_io.read_json_safe(path)
     try:
         path.unlink(missing_ok=True)
     except OSError:  # dossier : IsADirectoryError, ou PermissionError sous macOS
-        return Pending("error", "inconnu", None, None)
+        return None if delegated_n is None else Pending("error", "inconnu", None, None)
+    if delegated_n is None:
+        return None
+    status = _status(delegated_status)
     if not isinstance(data, dict) or head is None or data.get("head") != head:
-        return None
-    if delegated_n is None or type(data.get("n")) is not int or data["n"] != delegated_n:
-        return None
-    status, tool = data.get("status"), data.get("tool")
-    if status not in STATUSES or not isinstance(tool, str) or not valid_tool(tool):
-        return None
+        return Pending(status, "inconnu", None, None)
+    if type(data.get("n")) is not int or data["n"] != delegated_n:
+        return Pending(status, "inconnu", None, None)
+    tool = data.get("tool")
+    if not isinstance(tool, str) or not valid_tool(tool):
+        tool = "inconnu"
     return Pending(status, tool, _count(data.get("tokens")), _count(data.get("duration_ms")))
+
+
+def _status(delegated_status: str | None) -> str:
+    return delegated_status if delegated_status in STATUSES else "error"
 
 
 def valid_tool(tool: str) -> bool:
