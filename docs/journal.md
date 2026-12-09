@@ -307,3 +307,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 23:16 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | ready | advance accepté (red) | code
 - 2026-12-09 23:16 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
 - 2026-12-09 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | tests-fix manuel (tests-fix-1) : test_critere_2_reponse_valide_rapport_journal_et_code_0 attendait « ligne[31m rouge fin » ; clean_report retire la séquence ANSI entière, le rapport est « ligne rouge fin ». | code
+- 2026-12-09 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
+- 2026-12-09 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | tests-fix manuel (tests-fix-2) : test_critere_2_reponse_valide_rapport_journal_et_code_0 comptait toutes les lignes du journal (2) ; factory next en écrit aussi une. Il compte maintenant les 2 lignes delegate. | code

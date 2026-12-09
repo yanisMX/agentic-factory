@@ -212,7 +212,7 @@ def test_critere_2_reponse_valide_rapport_journal_et_code_0(
     (report,) = reports(world)
     assert report.read_text() == "ligne rouge fin"  # séquence ANSI et contrôle retirés par finish
     assert str(report) in out
-    assert len(journal_lines(world)) == 2
+    assert len([line for line in journal_lines(world) if "| delegate :" in line]) == 2
     assert "RAPPORT DU COURTIER" not in "\n".join(journal_lines(world))
     pending = world.project / ".factory" / "delegate" / "pending" / "demo-01.json"
     data = json.loads(pending.read_text())
