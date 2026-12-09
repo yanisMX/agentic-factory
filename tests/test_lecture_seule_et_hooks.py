@@ -375,3 +375,116 @@ def test_note_config_cli_fichier_inchange_le_passage_est_accepte(
     implement(world)
     code, out = advance_cli(world, capsys)
     assert code == 0, out
+
+
+# --- Revue 09-security-1 : un refus ne blanchit pas la référence ----------------------
+
+
+def renext_and_delegate(env: Env, capsys: pytest.CaptureFixture[str]) -> None:
+    """Le passage suivant du même ticket : `next`, puis un passage délégué honnête."""
+    next_step(env.project, "demo", factory_root=usine(env))
+    capsys.readouterr()
+    code = run(
+        ["delegate", "demo", "01", "--project", str(env.project), "--factory-root", str(usine(env))]
+    )
+    assert code == 0, capsys.readouterr()
+
+
+def tamper_then_restore(env: Env, capsys: pytest.CaptureFixture[str], path: Path, bad: str) -> None:
+    passage(env, capsys)
+    implement(env)
+    good = path.read_text() if path.exists() else None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text((good or "") + bad)
+    code, out = advance_cli(env, capsys)
+    assert code != 0, out
+    renext_and_delegate(env, capsys)
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code != 0, "le changement refusé a été accepté comme référence : " + out
+    assert "Factory-Phase: green" not in git(env.project, "log", "--format=%B")
+    if good is None:
+        path.unlink()
+    else:
+        path.write_text(good)
+    renext_and_delegate(env, capsys)
+    implement(env)
+    code, out = advance_cli(env, capsys)
+    assert code == 0, out
+
+
+def test_critere_4_table_de_l_usine_changee_pendant_un_passage_refuse_reste_refusee(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tamper_then_restore(world, capsys, world.config, '\n[roles.reviewer]\ntool = "agy"\n')
+
+
+def test_critere_4_table_du_projet_changee_pendant_un_passage_refuse_reste_refusee(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = world.project / ".factory" / "config.toml"
+    tamper_then_restore(world, capsys, path, '[roles.reviewer]\ntool = "agy"\n')
+
+
+def test_critere_6_config_codex_changee_pendant_un_passage_refuse_reste_refusee(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tamper_then_restore(world, capsys, world.project / ".codex" / "config.toml", "# agent\n")
+
+
+def test_critere_5_info_exclude_change_pendant_un_passage_refuse_reste_refuse(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    exclude = world.project / GIT_DIR / "info" / "exclude"
+    tamper_then_restore(world, capsys, exclude, "secret.py\n")
+
+
+def test_critere_4_instantane_d_un_autre_ticket_accepte_la_table_changee(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Pas de blocage entre tickets : le changement de l'utilisateur est pris comme référence."""
+    passage(world, capsys)
+    implement(world)
+    world.config.write_text(world.config.read_text() + '\n[roles.reviewer]\ntool = "agy"\n')
+    code, out = advance_cli(world, capsys)
+    assert code != 0, out
+    path = world.project / GIT_DIR / "factory" / "snapshot.json"
+    data = json.loads(path.read_text())
+    data["ticket"] = "99"
+    path.write_text(json.dumps(data))
+    renext_and_delegate(world, capsys)
+    implement(world)
+    code, out = advance_cli(world, capsys)
+    assert code == 0, out
+
+
+# --- Revue 09-security-1 : durcissements ----------------------------------------------
+
+
+def test_critere_1_agy_json_tres_imbrique_refuse_en_json_valide_code_0() -> None:
+    result = hook("--tool", "agy", payload="[" * 100_000 + "]" * 100_000, delegate=True)
+    assert result.returncode == 0, result.stderr[-300:]
+    assert json.loads(result.stdout)["decision"] == "deny"
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="FIFO indisponible")
+def test_critere_4_fifo_a_la_place_de_la_table_du_projet_est_refuse_sans_bloquer(
+    world: Env,
+) -> None:
+    (world.project / ".factory").mkdir(exist_ok=True)
+    os.mkfifo(world.project / ".factory" / "config.toml")
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "factory", "roles", "--project", str(world.project)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=20,
+            env={**os.environ, "PYTHONPATH": str(ROOT)},
+            stdin=subprocess.DEVNULL,
+        )
+    except subprocess.TimeoutExpired:
+        pytest.fail("la lecture d'un FIFO bloque")
+    assert result.returncode != 0
+    assert "Refusé" in result.stderr

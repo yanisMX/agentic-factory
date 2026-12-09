@@ -290,3 +290,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 22:25 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | security-review | next : lancer factory-security-reviewer | en cours
 - 2026-12-09 22:28 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | security-review | revue docs/features/roles-multi-outils/reviews/09-security-1.md lue | blocking
 - 2026-12-09 22:28 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | security-review | advance accepté (security-1) | code
+- 2026-12-09 22:28 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
+- 2026-12-09 22:28 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
+- 2026-12-09 22:36 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | tests-fix manuel (tests-fix-2) : Tests demandés par la revue 09-security-1 : contournement en deux passages (table de l'usine et du projet, config Codex, info/exclude), contrôle entre tickets, JSON très imbriqué pour le hook agy, FIFO à la place de la table du projet. Aucun test existant modifié. | code
