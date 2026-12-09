@@ -364,3 +364,98 @@ def test_revue_06_1_le_total_cumule_de_jetons_est_enregistre_avec_la_conversatio
     assert resumed_with(last_argv(world), "codex", UUID)
     saved = stored(world)
     assert saved is not None and getattr(saved, "tokens", None) == 46285
+
+
+# --- Revue 07-1 : lien symbolique, entrée périmée, relais Claude Code --------------------
+
+WITNESS_TEXT = "TEMOIN-INTACT\n"
+
+
+def link_during_pass(env: Env, target: Path) -> None:
+    """Le faux exécutable remplace conversations.json par un lien vers `target`."""
+    script = env.bin / "codex"
+    code = (
+        "cwd = Path.cwd()\n"
+        "_p = cwd / '.factory' / 'delegate' / 'conversations.json'\n"
+        "_p.parent.mkdir(parents=True, exist_ok=True)\n"
+        "_p.unlink(missing_ok=True)\n"
+        f"_p.symlink_to({str(target)!r})\n"
+    )
+    script.write_text(script.read_text().replace("cwd = Path.cwd()\n", code, 1))
+
+
+def test_revue_07_1_un_lien_pose_pendant_le_passage_n_ecrase_pas_sa_cible(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    witness = tmp_path / "temoin.txt"
+    witness.write_text(WITNESS_TEXT)
+    assign(world, "codex", "gpt-6-sol")
+    to_code_phase(world)
+    put_fake(world, "codex", stream=stream_for("codex", UUID), last_message="RAPPORT")
+    link_during_pass(world, witness)
+    take_next(world, capsys)
+    code, out = delegate(world, capsys)
+    assert code == 0, out
+    assert witness.read_text() == WITNESS_TEXT
+    saved = stored(world)
+    assert saved is not None and saved.conversation_id == UUID
+
+
+def test_revue_07_1_un_lien_existant_se_lit_comme_pas_de_conversation_et_reste_intact(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    witness = tmp_path / "temoin.json"
+    entry = {"tool": "codex", "conversation_id": UUID, "phase": "ready"}
+    witness.write_text(json.dumps({"demo/01/developer": entry}))
+    before = witness.read_text()
+    stored_file(world).parent.mkdir(parents=True, exist_ok=True)
+    stored_file(world).symlink_to(witness)
+    assert stored(world) is None
+    assign(world, "codex", "gpt-6-sol")
+    code, out = code_pass(world, capsys, "red")
+    assert code == 0, out
+    assert "resume" not in last_argv(world)
+    assert witness.read_text() == before
+
+
+def test_revue_07_1_critere_2_un_passage_neuf_sans_identifiant_retire_l_entree(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assign(world, "codex", "gpt-6-sol")
+    conversations.save(
+        world.project, "demo", "01", "developer", Conversation("codex", UUID, "code")
+    )
+    conversations.save(
+        world.project, "demo", "01", "reviewer", Conversation("codex", OTHER, "review")
+    )
+    to_code_phase(world)
+    factory_commit(world, "review-1")
+    no_id = "".join(
+        line for line in stream_for("codex", OTHER).splitlines(True) if "thread.started" not in line
+    )
+    put_fake(world, "codex", stream=no_id, last_message="RAPPORT")
+    take_next(world, capsys)
+    code, out = delegate(world, capsys)
+    assert code == 0, out
+    assert "resume" not in last_argv(world)
+    assert stored(world) is None
+    assert conversations.load(world.project, "demo", "01", "reviewer") is not None
+
+
+def test_revue_07_1_relais_claude_code_reprend_avec_resume_et_non_session_id(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from test_delegate import claude_stream
+
+    conversations.save(
+        world.project, "demo", "01", "developer", Conversation("claude-code", UUID, "ready")
+    )
+    to_code_phase(world)
+    factory_commit(world, "red")
+    put_fake(world, "claude", stream=claude_stream("RAPPORT"))
+    take_next(world, capsys)
+    code, out = delegate(world, capsys, "--tool", "claude-code")
+    assert code == 0, out
+    argv = last_argv(world)
+    assert "--resume" in argv and argv[argv.index("--resume") + 1] == UUID
+    assert "--session-id" not in argv

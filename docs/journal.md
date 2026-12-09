@@ -176,3 +176,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 10:46 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | next : lancer factory-reviewer | en cours
 - 2026-12-09 10:51 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | revue docs/features/roles-multi-outils/reviews/07-1.md lue | blocking
 - 2026-12-09 10:51 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | advance accepté (review-1) | code
+- 2026-12-09 10:51 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 10:53 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | tests-fix manuel (tests-fix-2) : Tests demandés par la review 07-1 : lien symbolique sur conversations.json posé pendant ou avant le passage (la cible reste intacte), entrée retirée quand un passage neuf ne rend pas d'identifiant, reprise du relais Claude Code par --resume. Aucun test existant modifié ; l'étape code refuse tout nouveau test. | code
