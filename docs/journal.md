@@ -235,3 +235,7 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 13:07 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | tests-fix | advance accepté (tests-fix-4) | code
 - 2026-12-09 13:07 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
 - 2026-12-09 13:11 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 13:11 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 08 : la phase tests-fix exigeait un test rouge, et un test de non-régression demandé par la review 08-2 restait vert. Avec ton accord, PR #10 de l'usine (garde tests-fix : test vert admis) mergée après un make check vert (572 tests). Étape code ensuite sans changement : la protection existait déjà. Un advance a été refusé une fois à cause de mon erreur : un « / head » masquait le code de sortie de guard. | -
+- 2026-12-09 13:11 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 13:13 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-3.md lue | clean
+- 2026-12-09 13:13 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-3) | security-review
