@@ -593,6 +593,7 @@ Décisions de l'utilisateur sur les autres questions : recommandations retenues 
 - Ticket 06 : `lock.json` gagne `delegation` (`role`, `tool`, `model`, `deadline`) ; `lock.set_delegation`, `lock.clear_delegation` ; `Lock.active` reste vrai jusqu'à `deadline`. `runner.run_bounded` tue le groupe de processus (TERM, puis KILL) à l'échéance, et sur SIGTERM ou SIGINT reçu dans le fil principal, puis sort avec `SystemExit(128 + signal)`. La sortie d'erreur de la CLI est jetée.
 - Ticket 06 : le passage en attente (`pending`) et l'enregistrement de la conversation ne sont pas écrits par `finish` : ils relèvent des tickets 08 et 07.
 - Ticket 07 : `Conversation` gagne `tokens` (total cumulé du fil, `PassOutcome.tokens`) ; la soustraction du passage attend le ticket 08, qui écrit `pending`. `delegate.prepare` décide la reprise (`should_resume`, dernier commit de `gitops.factory_commits`) et ajoute l'avertissement d'identifiant invalide à `warnings` (écrit au journal par `start`, `prepare` reste sans effet) ; `finish` enregistre la conversation après un passage `ok`.
+- Ticket 07 (revue 07-1) : `conversations.save` écrit dans un fichier temporaire du même dossier puis `os.replace` (remplace un lien sans le suivre) ; `load` traite un lien comme « pas de conversation ». Nouvelle fonction `conversations.remove` : `finish` retire l'entrée du ticket et du rôle quand un passage `ok` ne rend pas d'identifiant.
 
 ## Questions ouvertes
 

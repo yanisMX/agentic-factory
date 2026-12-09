@@ -233,5 +233,8 @@ def finish(project: Path, prepared: Prepared, result: LaunchResult) -> DelegateR
             spec.setting.tool, outcome.conversation_id, prepared.step.phase, outcome.tokens
         )
         conversations.save(project, spec.feature, spec.ticket, spec.role, conv)
+    else:  # passage neuf sans identifiant : l'ancienne entrée ne doit plus servir
+        spec = prepared.spec
+        conversations.remove(project, spec.feature, spec.ticket, spec.role)
     _log(prepared, project, "delegate : fin", "ok")
     return DelegateResult(0, str(prepared.report_path))

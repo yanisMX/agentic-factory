@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -40,8 +41,11 @@ def _path(project: Path) -> Path:
 
 
 def _read(project: Path) -> dict[str, object]:
+    path = _path(project)
+    if path.is_symlink():  # lien posé par l'agent : pas de conversation, on ne le suit pas
+        return {}
     try:
-        data = json.loads(_path(project).read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):  # fichier modifiable par l'agent : illisible = vide
         return {}
     return data if isinstance(data, dict) else {}
@@ -59,9 +63,21 @@ def load(project: Path, feature: str, ticket: str, role: str) -> Conversation | 
     return Conversation(tool, conv_id, phase, tokens if type(tokens) is int else None)
 
 
+def _write(project: Path, data: dict[str, object]) -> None:
+    path = _path(project)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    os.replace(tmp, path)  # remplace un lien sans le suivre
+
+
 def save(project: Path, feature: str, ticket: str, role: str, conv: Conversation) -> None:
     data = _read(project)
     data[f"{feature}/{ticket}/{role}"] = asdict(conv)
-    path = _path(project)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    _write(project, data)
+
+
+def remove(project: Path, feature: str, ticket: str, role: str) -> None:
+    data = _read(project)
+    if data.pop(f"{feature}/{ticket}/{role}", None) is not None:
+        _write(project, data)
