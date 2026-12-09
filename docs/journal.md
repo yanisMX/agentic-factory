@@ -191,3 +191,7 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 11:18 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | next : lancer factory-reviewer | en cours
 - 2026-12-09 11:19 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | revue docs/features/roles-multi-outils/reviews/07-3.md lue | clean
 - 2026-12-09 11:19 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | advance accepté (review-3) | security-review
+- 2026-12-09 11:19 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 11:19 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 07, review 07-3 propre. Deux mineurs laissés ouverts : descripteur de mkstemp non fermé si fdopen échoue (à reprendre au ticket 17, écriture sûre) ; finish ne revérifie pas le dossier .factory/delegate (revue de sécurité finale). | -
+- 2026-12-09 11:21 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | revue docs/features/roles-multi-outils/reviews/07-security-1.md lue | blocking
+- 2026-12-09 11:21 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | advance accepté (security-1) | code
