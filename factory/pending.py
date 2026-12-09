@@ -1,0 +1,56 @@
+"""Passage délégué en attente : .factory/delegate/pending/<feature>-<ticket>.json (ticket 08).
+
+Écrit par `delegate.finish`, lu puis supprimé par `advance`. Le dossier est modifiable par
+l'agent : lecture par `safe_io`, champs revalidés, lien au HEAD de l'instantané.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from factory import safe_io
+
+STATUSES = ("ok", "quota", "timeout", "error")
+_TOOL = re.compile(r"[A-Za-z0-9._-]{1,40}")
+
+
+@dataclass(frozen=True)
+class Pending:
+    status: str
+    tool: str
+    tokens: int | None
+    duration_ms: int | None
+
+
+def _path(project: Path, feature: str, ticket: str) -> Path:
+    return project / ".factory" / "delegate" / "pending" / f"{feature}-{ticket}.json"
+
+
+def write(project: Path, feature: str, ticket: str, head: str, data: dict[str, object]) -> None:
+    safe_io.write_text_atomic(
+        _path(project, feature, ticket), json.dumps({"head": head, **data}, indent=2)
+    )
+
+
+def _count(value: object) -> int | None:
+    return value if type(value) is int and value >= 0 else None
+
+
+def take(project: Path, feature: str, ticket: str, head: str | None) -> Pending | None:
+    """Lit puis supprime le passage en attente ; None s'il manque, diffère de `head` ou est faux."""
+    path = _path(project, feature, ticket)
+    data = safe_io.read_json_safe(path)
+    path.unlink(missing_ok=True)
+    if not isinstance(data, dict) or head is None or data.get("head") != head:
+        return None
+    status, tool = data.get("status"), data.get("tool")
+    if status not in STATUSES or not isinstance(tool, str) or not valid_tool(tool):
+        return None
+    return Pending(status, tool, _count(data.get("tokens")), _count(data.get("duration_ms")))
+
+
+def valid_tool(tool: str) -> bool:
+    return _TOOL.fullmatch(tool) is not None

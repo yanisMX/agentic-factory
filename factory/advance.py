@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
-from factory import gitops, journal, mockup, runner, vault
+from factory import gitops, journal, lock, mockup, pending, runner, snapshot, vault
 from factory.guards import FINAL, Verdict, build_context, check
 from factory.machine import (
     ARCHITECT,
@@ -82,7 +82,17 @@ def advance(
     problems = usage_problems(tokens, duration_ms)
     if problems:
         return AdvanceResult(False, "?", problems)
-    usage = usage_trailers(tokens, duration_ms)
+    snap = snapshot.load(project)
+    passage = pending.take(project, feature, ticket, snap.head if snap else None)
+    if passage is not None and passage.status == "quota":
+        return AdvanceResult(False, "?", [QUOTA_MESSAGE])
+    interrupted = passage is not None and passage.status != "ok"
+    if interrupted and ticket in (mockup.MOCKUP, FINAL):
+        return AdvanceResult(False, "?", [INTERRUPTED_MESSAGE])
+    if passage is not None:  # les valeurs données à la main priment
+        tokens = passage.tokens if tokens is None else tokens
+        duration_ms = passage.duration_ms if duration_ms is None else duration_ms
+    usage = usage_trailers(tokens, duration_ms, passage.tool if passage else _lock_tool(project))
     if ticket == mockup.MOCKUP:
         return _advance_mockup(project, feature, usage)
     if ticket == FINAL:
@@ -120,6 +130,8 @@ def advance(
     ctx = build_context(project, feature, ticket, agent, factory_root or DEFAULT_FACTORY_ROOT)
     verdict = check(agent, ctx)
     event: Event = GuardPassed()
+    if verdict.ok and interrupted:  # même si le garde-fou passerait
+        verdict = Verdict(False, [INTERRUPTED_MESSAGE])
     if verdict.ok and label in ("review", "security"):
         verdict, event = _read_review(project, feature, ticket, label, progress)
 
@@ -374,6 +386,10 @@ def _message(
     )
 
 
+QUOTA_MESSAGE = "quota épuisé : attendre ou factory delegate --tool"
+INTERRUPTED_MESSAGE = "passage délégué interrompu"
+
+
 def usage_problems(tokens: object, duration_ms: object) -> list[str]:
     """Usage d'un passage (lu dans la notification de l'agent) : entier positif ou absent."""
     problems = []
@@ -385,8 +401,18 @@ def usage_problems(tokens: object, duration_ms: object) -> list[str]:
     return problems
 
 
-def usage_trailers(tokens: int | None, duration_ms: int | None) -> str:
-    lines = ""
+def _lock_tool(project: Path) -> str | None:
+    """Outil du détenteur du verrou (`outil/modèle`), pour un passage sans délégation."""
+    try:
+        held = lock.read(project)
+    except (OSError, ValueError, KeyError):
+        return None
+    tool = held.holder.split("/")[0] if held else None
+    return tool if tool and tool != journal.UNKNOWN and pending.valid_tool(tool) else None
+
+
+def usage_trailers(tokens: int | None, duration_ms: int | None, tool: str | None = None) -> str:
+    lines = f"Factory-Tool: {tool}\n" if tool else ""
     if tokens is not None:
         lines += f"Factory-Tokens: {tokens}\n"
     if duration_ms is not None:

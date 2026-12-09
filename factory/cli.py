@@ -37,6 +37,7 @@ from factory.stats import (
     blocking_defects,
     pass_stats,
     phase_durations,
+    tool_stats,
 )
 from factory.usage import record_usage
 
@@ -281,6 +282,9 @@ def _print_stats(feature: str, project: Path) -> int:
         for name in vars(total):
             setattr(total, name, getattr(total, name) + getattr(row, name))
     print(f"  total : {_passes_line(total)}")
+    print("Passages par outil (passages, refusés, jetons, durée) :")
+    for tool, tool_row in sorted(tool_stats(project.resolve(), feature).items()):
+        print(f"  {tool} : {_passes_line(tool_row)}")
     minutes = journal.yes_to_deploy_minutes(project.resolve(), feature)
     shown = "inconnu" if minutes is None else f"{minutes // 60} h {minutes % 60:02d} min"
     print(f"Du oui sur la maquette au déploiement : {shown}")

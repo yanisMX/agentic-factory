@@ -40,11 +40,7 @@ def _path(project: Path) -> Path:
 
 
 def _read(project: Path) -> dict[str, object]:
-    text = safe_io.read_text_safe(_path(project))  # fichier modifiable par l'agent
-    try:
-        data = json.loads(text) if text is not None else None
-    except ValueError:
-        return {}
+    data = safe_io.read_json_safe(_path(project))  # fichier modifiable par l'agent
     return data if isinstance(data, dict) else {}
 
 

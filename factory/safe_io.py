@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import stat
 import tempfile
@@ -27,6 +28,18 @@ def read_text_safe(path: Path, limit: int = MAX_BYTES) -> str | None:
         return None
     finally:
         os.close(fd)
+
+
+def read_json_safe(path: Path, limit: int = MAX_BYTES) -> object | None:
+    """JSON du fichier, ou None : refus de `read_text_safe`, JSON invalide ou trop imbriqué."""
+    text = read_text_safe(path, limit)
+    if text is None:
+        return None
+    try:
+        data: object = json.loads(text)
+        return data
+    except (ValueError, RecursionError):  # un JSON de moins de 1 Mio peut épuiser la pile
+        return None
 
 
 def write_text_atomic(path: Path, text: str) -> None:

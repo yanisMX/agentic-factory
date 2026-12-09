@@ -15,6 +15,7 @@ from factory import (
     gitops,
     journal,
     lock,
+    pending,
     prompt,
     roles,
     roles_store,
@@ -209,24 +210,63 @@ def clean_report(text: str) -> str:
     return _CONTROL.sub("", _ANSI.sub("", text))
 
 
+def _pass_tokens(project: Path, prepared: Prepared, tokens: int | None) -> int | None:
+    """Jetons du passage : pour une reprise Codex, le total du fil moins le dernier total noté."""
+    spec = prepared.spec
+    if tokens is None or spec.setting.tool != "codex" or spec.resume_id is None:
+        return tokens
+    stored = conversations.load(project, spec.feature, spec.ticket, spec.role)
+    if stored is None or stored.tokens is None or stored.tokens > tokens:
+        return None  # total incohérent : inconnu plutôt qu'un chiffre faux
+    return tokens - stored.tokens
+
+
+def _write_pending(
+    project: Path, prepared: Prepared, status: str, result: LaunchResult, tokens: int | None
+) -> None:
+    spec = prepared.spec
+    snap = snapshot.load(project)
+    pending.write(
+        project,
+        spec.feature,
+        spec.ticket,
+        snap.head if snap else gitops.head(project),
+        {
+            "status": status,
+            "tool": spec.setting.tool,
+            "model": spec.setting.model,
+            "tokens": tokens,
+            "duration_ms": result.duration_ms,
+            "n": prepared.n,
+        },
+    )
+
+
 def finish(project: Path, prepared: Prepared, result: LaunchResult) -> DelegateResult:
-    """Rapport, journal, verrou, code de sortie."""
+    """Rapport, passage en attente, journal, verrou, code de sortie."""
     project = project.resolve()
     outcome = result.outcome
     lock.clear_delegation(project)
     # Le rapport vient de la sortie de la CLI : un fichier écrit par l'agent est écrasé (C11).
     prepared.report_path.unlink(missing_ok=True)
+    # Le total Codex se lit avant que `conversations.save` l'écrase ; le passage en attente de
+    # l'agent est remplacé dans tous les cas (C12).
+    tokens = _pass_tokens(project, prepared, outcome.tokens)
     if result.timed_out:
+        _write_pending(project, prepared, "timeout", result, tokens)
         _log(prepared, project, "delegate : fin", "durée dépassée")
         return DelegateResult(1, "durée maximale dépassée : la CLI et ses processus sont tués")
     if outcome.status == "quota":
+        _write_pending(project, prepared, "quota", result, tokens)
         _log(prepared, project, "delegate : fin", "quota épuisé")
         when = f" ; remise à zéro : {outcome.reset_at}" if outcome.reset_at else ""
         return DelegateResult(75, f"quota épuisé ({prepared.spec.setting.tool}){when}")
     if outcome.status != "ok" or not outcome.report:
+        _write_pending(project, prepared, "error", result, tokens)
         _log(prepared, project, "delegate : fin", "erreur")
         return DelegateResult(1, f"passage en erreur : {outcome.detail or 'aucun rapport'}")
     prepared.report_path.write_text(clean_report(outcome.report), encoding="utf-8")
+    _write_pending(project, prepared, "ok", result, tokens)
     if outcome.conversation_id:
         spec = prepared.spec
         conv = conversations.Conversation(

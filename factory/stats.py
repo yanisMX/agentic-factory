@@ -50,6 +50,16 @@ class AgentPasses:
 
 
 def pass_stats(project: Path, feature: str) -> dict[str, AgentPasses]:
+    """Passages par agent (voir `_pass_stats`)."""
+    return _pass_stats(project, feature, "Factory-Agent", "?")
+
+
+def tool_stats(project: Path, feature: str) -> dict[str, AgentPasses]:
+    """Passages par outil (`Factory-Tool`) ; sans la ligne, l'outil est « inconnu »."""
+    return _pass_stats(project, feature, "Factory-Tool", "inconnu")
+
+
+def _pass_stats(project: Path, feature: str, key: str, default: str) -> dict[str, AgentPasses]:
     """Passages d'agents d'une fonctionnalité, lus dans les commits d'advance.
 
     Un passage sans `Factory-Tokens` ou `Factory-Duration-Ms` est compté comme inconnu,
@@ -57,7 +67,7 @@ def pass_stats(project: Path, feature: str) -> dict[str, AgentPasses]:
     """
     by_agent: dict[str, AgentPasses] = {}
     for commit in reversed(gitops.feature_commits(project, feature)):
-        agent = commit.get("Factory-Agent", "?")
+        agent = commit.get(key, default)
         row = by_agent.setdefault(agent, AgentPasses())
         row.passes += 1
         phase = commit["Factory-Phase"]
