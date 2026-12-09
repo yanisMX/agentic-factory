@@ -196,6 +196,7 @@ def start(project: Path, prepared: Prepared) -> None:
     """Ligne de lancement au journal, et passage noté au verrou (jusqu'à la durée maximale)."""
     project = project.resolve()
     spec = prepared.spec
+    prepared.report_path.parent.mkdir(parents=True, exist_ok=True)  # le courtier y écrit aussi
     _log(prepared, project, f"delegate : lancement du rôle {spec.role}", "en cours")
     if prepared.substituted:
         _log(
@@ -254,6 +255,10 @@ def finish(project: Path, prepared: Prepared, result: LaunchResult) -> DelegateR
     project = project.resolve()
     outcome = result.outcome
     lock.clear_delegation(project)
+    for link in (project / ".factory", _delegate_dir(project), _delegate_dir(project) / "tmp"):
+        if link.is_symlink():  # reposé pendant le passage : aucune écriture à travers (revue 06-2)
+            return DelegateResult(1, f"{link} est un lien symbolique : rapport refusé")
+    prepared.report_path.parent.mkdir(parents=True, exist_ok=True)  # lanceur sans dossier local
     # Le rapport vient de la sortie de la CLI : un fichier écrit par l'agent est écrasé (C11).
     prepared.report_path.unlink(missing_ok=True)
     # Le total Codex se lit avant que `conversations.save` l'écrase ; le passage en attente de

@@ -6,9 +6,14 @@ Seul module nouveau autorisé à importer socket. Contenu aux tickets 06 et 10.
 from __future__ import annotations
 
 import fnmatch
+import hashlib
+import json
 import os
+import re
+import socket
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
+from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -89,6 +94,72 @@ class LocalLauncher:
         return LaunchResult(outcome, run.timed_out, run.duration_ms, str(log_path))
 
 
+MAX_REPORT = 1024 * 1024  # octets
+MAX_REPLY = 8 * 1024 * 1024  # une ligne de réponse, échappements JSON compris
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+
+class BrokerError(Exception):
+    """Réponse du courtier absente ou mal formée."""
+
+
+def spec_sha256(spec: PassSpec) -> str:
+    """SHA-256 du JSON canonique du PassSpec entier : clés triées, sans espaces."""
+    canonical = json.dumps(asdict(spec), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _count(value: object) -> int:
+    if type(value) is not int or value < 0:
+        raise BrokerError("entier invalide dans la réponse")
+    return value
+
+
+def _opt_text(value: object, limit: int) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or len(value.encode("utf-8")) > limit:
+        raise BrokerError("texte invalide dans la réponse")
+    return value
+
+
+def parse_reply(line: bytes, tool: str) -> LaunchResult:
+    """La réponse est une donnée non fiable : types et tailles vérifiés."""
+    try:
+        data = json.loads(line)
+    except ValueError as exc:
+        raise BrokerError("réponse illisible") from exc
+    if not isinstance(data, dict) or data.get("v") != 1:
+        raise BrokerError("réponse inconnue")
+    out = data.get("outcome")
+    if not isinstance(out, dict) or type(data.get("timed_out")) is not bool:
+        raise BrokerError("réponse incomplète")
+    status = out.get("status")
+    if status not in ("ok", "quota", "error"):
+        raise BrokerError("statut inconnu")
+    report = _opt_text(out.get("report"), MAX_REPORT)
+    reset = _opt_text(out.get("reset_at"), 64)
+    if reset is not None:
+        try:
+            datetime.fromisoformat(reset)
+        except ValueError as exc:
+            raise BrokerError("heure non ISO") from exc
+    conv = _opt_text(out.get("conversation_id"), 200)
+    if conv is not None and not tools.ADAPTERS[tool].valid_conversation_id(conv):
+        raise BrokerError("identifiant de conversation invalide")
+    tokens = out.get("tokens")
+    detail = _opt_text(out.get("detail"), 1000) or ""
+    outcome = PassOutcome(
+        status,
+        report,
+        conv,
+        None if tokens is None else _count(tokens),
+        reset,
+        _CONTROL.sub(" ", detail),
+    )
+    return LaunchResult(outcome, data["timed_out"], _count(data.get("duration_ms")), None)
+
+
 class SocketLauncher:
     """Client du courtier de Studio (FACTORY_DELEGATE_SOCKET) ; jamais de repli local."""
 
@@ -96,7 +167,40 @@ class SocketLauncher:
         self.socket_path = socket_path
 
     def launch(self, spec: PassSpec) -> LaunchResult:
-        raise NotImplementedError
+        request = {
+            "v": 1,
+            "project": spec.project,
+            "feature": spec.feature,
+            "ticket": spec.ticket,
+            "tool": spec.setting.tool,
+            "model": spec.setting.model,
+            "spec_sha256": spec_sha256(spec),
+        }
+        try:
+            return parse_reply(self._exchange(request), spec.setting.tool)
+        except (OSError, BrokerError) as exc:  # aucun repli local (C15) : une erreur = code 1
+            return LaunchResult(
+                PassOutcome("error", None, None, None, None, f"courtier : {exc}"[:200]),
+                False,
+                0,
+                None,
+            )
+
+    def _exchange(self, request: dict[str, object]) -> bytes:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+            conn.connect(self.socket_path)
+            conn.sendall(json.dumps(request).encode("utf-8") + b"\n")
+            data = b""
+            while not data.endswith(b"\n"):
+                chunk = conn.recv(65536)
+                if not chunk:
+                    break
+                data += chunk
+                if len(data) > MAX_REPLY:
+                    raise BrokerError("réponse trop longue")
+        if not data.endswith(b"\n"):
+            raise BrokerError("réponse absente ou coupée")
+        return data
 
 
 def from_env(env: Mapping[str, str]) -> Launcher:
