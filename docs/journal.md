@@ -199,3 +199,7 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 11:23 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | tests-fix manuel (tests-fix-4) : Tests demandés par la revue 07-security-1 : FIFO sur conversations.json posée pendant ou avant le passage (delegate et load ne bloquent pas), fichier de plus de 1 Mio lu comme vide. Aucun test existant modifié. | code
 - 2026-12-09 11:23 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
 - 2026-12-09 11:36 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | advance accepté (green) | review
+- 2026-12-09 11:36 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 07 : le contrôle S_ISREG de safe_io n'a pas de test (une FIFO sans écrivain se lit déjà comme vide grâce à O_NONBLOCK). Gardé comme défense en profondeur, laissé à la revue de sécurité finale. | -
+- 2026-12-09 11:36 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 11:39 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | revue docs/features/roles-multi-outils/reviews/07-4.md lue | clean
+- 2026-12-09 11:39 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | advance accepté (review-4) | security-review
