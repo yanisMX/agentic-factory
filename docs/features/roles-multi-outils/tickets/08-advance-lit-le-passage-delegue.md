@@ -20,3 +20,5 @@ CLI de l'usine (`factory delegate` puis `factory advance`) avec de faux exécuta
 
 ## Notes
 Architecture : « Passage en attente et advance » ; question ouverte 3 (usage dans le commit plutôt qu'une note).
+
+Review 07-1 (note de la review 06-1), à appliquer ici : pour une reprise Codex, les jetons rendus sont le total cumulé du fil. Lire `Conversation.tokens` dans `conversations.json` avant que `finish` l'écrase, et écrire dans `pending` le total moins ce dernier total enregistré.
