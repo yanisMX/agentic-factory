@@ -27,3 +27,9 @@ Review 06-1, à appliquer ici : test de fumée manuel d'un Claude Code relais (`
 Review 08-1, à appliquer ici : le skill `factory-run` ne propose jamais l'outil Agent comme relais après un quota. Il nomme `factory delegate --tool <autre outil>`. Sinon le fichier `pending` du quota reste, et l'`advance` suivant refuse une fois à tort.
 
 Review 08-4, à appliquer ici : le statut `quota` reste dans l'instantané jusqu'au `factory next` ou au `factory delegate` suivant. Le skill `factory-run` dit donc : après un quota, relancer par `factory delegate --tool <autre outil>`, ou lancer `factory next` avant toute autre relance.
+
+Review 08-6, à appliquer ici :
+- Dans `spec.md`, critère 9 : ajouter que le 4e quota de suite sur un même ticket compte une tentative (plafond de 3 refus quota gratuits, C12).
+- Dans `factory/advance.py`, quand le plafond est atteint : ajouter la raison « plafond de 3 refus quota sans tentative atteint » à `verdict.reasons`.
+- Le skill `factory-run` dit : après une délégation interrompue, lancer `advance` puis `next` avant tout nouveau `delegate` (sinon « délégation imbriquée refusée »).
+- Renommer `test_revue_securite_08_3_le_compteur_de_quotas_est_ecrit_par_advance_dans_state_json` : le compteur est dans `.git/factory/quota_refusals.json`.
