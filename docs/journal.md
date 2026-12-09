@@ -208,3 +208,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 11:41 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | advance accepté (security-2) | done
 - 2026-12-09 11:41 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | ready | next : lancer factory-developer | en cours
 - 2026-12-09 11:51 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | ready | advance accepté (red) | code
+- 2026-12-09 11:51 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 11:52 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-1) : tests/test_delegate.py, alive() : os.kill(pid, 0) levait PermissionError quand le pid du processus tué était repris par un processus d'un autre utilisateur. Le test test_critere_6_run_bounded_tue_le_groupe_a_l_echeance échouait alors au hasard dans la suite complète. PermissionError compte maintenant comme « mort ». | code

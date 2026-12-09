@@ -245,7 +245,9 @@ def reports(env: Env) -> list[Path]:
 def alive(pid: int) -> bool:
     try:
         os.kill(pid, 0)
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):
+        # PermissionError : le pid a été repris par un processus d'un autre
+        # utilisateur, donc le nôtre est bien mort.
         return False
     state = subprocess.run(
         ["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True, check=False
