@@ -1,6 +1,6 @@
 # 10: lanceur par socket pour le courtier de Studio
 
-Status: in-progress
+Status: done
 Blocked by: 06
 Spec stories: 5
 Security boundary: yes
