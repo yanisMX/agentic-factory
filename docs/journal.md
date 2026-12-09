@@ -157,3 +157,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 10:10 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | tests-fix manuel (tests-fix-1) : Tests demandés par la revue 06-security-1 : environnement du faux exécutable sans identifiants Git ni clés des autres outils (C7/C8), refus de --model=-x par la CLI, refus d'un lien symbolique sur .factory/delegate et tmp/. Aucun test existant modifié ; l'étape code refuse tout nouveau test. | code
 - 2026-12-09 10:10 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | next : lancer factory-developer | en cours
 - 2026-12-09 10:20 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | advance accepté (green) | review
+- 2026-12-09 10:20 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 06 : l'ouverture des journaux en O_NOFOLLOW n'a pas de test ; le refus d'un lien sur tmp/ en a un. Point laissé à la revue de sécurité finale. | -
+- 2026-12-09 10:20 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | advance refusé (attempt-1, raisons dans le commit) | review

@@ -41,7 +41,7 @@
       "security_boundary": true,
       "review_cycles": 0,
       "security_cycles": 1,
-      "attempts": 0
+      "attempts": 1
     },
     "07": {
       "phase": "ready",
