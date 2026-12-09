@@ -222,3 +222,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 12:30 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | advance accepté (security-1) | code
 - 2026-12-09 12:30 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
 - 2026-12-09 12:33 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-3) : Tests demandés par la revue 08-security-1 : advance avec .. dans la feature ou le ticket laisse en place un fichier hors du projet ; un pending quota posé sans delegate compte une tentative ; un refus précoce ne perd pas le passage interrompu ; delegate refuse un pending qui est un lien ou un fichier ; un dossier à la place du fichier en attente ne fait pas planter advance. Aucun test existant modifié. | code
+- 2026-12-09 12:33 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 12:47 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review

@@ -15,6 +15,8 @@ from factory import safe_io
 
 STATUSES = ("ok", "quota", "timeout", "error")
 _TOOL = re.compile(r"[A-Za-z0-9._-]{1,40}")
+_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}")  # ni `/` ni `.` : pas de `..`
+_NUM = re.compile(r"[0-9]{2,3}|mockup|final")
 
 
 @dataclass(frozen=True)
@@ -26,6 +28,8 @@ class Pending:
 
 
 def _path(project: Path, feature: str, ticket: str) -> Path:
+    if not _SLUG.fullmatch(feature) or not _NUM.fullmatch(ticket):
+        raise ValueError(f"fonctionnalité ou ticket invalide : {feature!r} {ticket!r}")
     return project / ".factory" / "delegate" / "pending" / f"{feature}-{ticket}.json"
 
 
@@ -39,12 +43,26 @@ def _count(value: object) -> int | None:
     return value if type(value) is int and value >= 0 else None
 
 
-def take(project: Path, feature: str, ticket: str, head: str | None) -> Pending | None:
-    """Lit puis supprime le passage en attente ; None s'il manque, diffère de `head` ou est faux."""
-    path = _path(project, feature, ticket)
+def take(
+    project: Path, feature: str, ticket: str, head: str | None, delegated_n: int | None
+) -> Pending | None:
+    """Lit puis supprime le passage en attente.
+
+    None s'il manque, diffère de `head`, ne porte pas le `n` de la délégation notée par
+    l'instantané, ou est faux. Un dossier à la place du fichier est un passage interrompu.
+    """
+    try:
+        path = _path(project, feature, ticket)
+    except ValueError:  # nom hors motif : rien à lire, rien à supprimer
+        return None
     data = safe_io.read_json_safe(path)
-    path.unlink(missing_ok=True)
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:  # dossier : IsADirectoryError, ou PermissionError sous macOS
+        return Pending("error", "inconnu", None, None)
     if not isinstance(data, dict) or head is None or data.get("head") != head:
+        return None
+    if delegated_n is None or type(data.get("n")) is not int or data["n"] != delegated_n:
         return None
     status, tool = data.get("status"), data.get("tool")
     if status not in STATUSES or not isinstance(tool, str) or not valid_tool(tool):

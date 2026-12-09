@@ -80,6 +80,9 @@ def prepare(
 ) -> Prepared:
     """Relit l'étape, résout le réglage, construit le prompt ; lève DelegateRefused."""
     project = project.resolve()
+    pend = _delegate_dir(project) / "pending"
+    if pend.is_symlink() or (pend.exists() and not pend.is_dir()):
+        raise DelegateRefused(f"{pend} est un lien ou n'est pas un dossier : passage refusé")
     for link in (_delegate_dir(project), _delegate_dir(project) / "tmp"):
         if link.is_symlink():  # l'agent écrit dans `.factory/` : jamais à travers un lien
             raise DelegateRefused(f"{link} est un lien symbolique : passage refusé")
@@ -203,6 +206,7 @@ def start(project: Path, prepared: Prepared) -> None:
         _log(prepared, project, f"avertissement : {warning}", "-")
     deadline = datetime.now() + timedelta(seconds=timeout_seconds(spec.setting))
     lock.set_delegation(project, spec.role, spec.setting.tool, spec.setting.model, deadline)
+    snapshot.mark_delegated(project, prepared.n)  # dans l'instantané protégé : non forgeable
 
 
 def clean_report(text: str) -> str:

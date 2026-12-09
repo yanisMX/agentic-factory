@@ -71,6 +71,33 @@ class AdvanceResult:
     summary: str = ""
 
 
+def _early_refusal(project: Path, feature: str, ticket: str) -> AdvanceResult | None:
+    """Refus sans tentative : ticket inconnu, Status incohérent, phase non gérée."""
+    fdir = feature_dir(project, feature)
+    tickets = {t.num: t for t in load_tickets(fdir)}
+    state = load_state(fdir, list(tickets.values()))
+    if ticket not in state.tickets:
+        return AdvanceResult(False, "?", [f"ticket {ticket} inconnu dans {feature}"])
+    progress = state.tickets[ticket].progress
+    t = tickets[ticket]
+    expected = status_for(progress.phase)
+    if t.status != expected:
+        return AdvanceResult(
+            False,
+            progress.phase,
+            [
+                f"Status du ticket « {t.status} » incohérent avec la phase « {progress.phase} » "
+                f"(attendu « {expected} ») : statut modifié hors d'advance"
+            ],
+        )
+    architect = t.kind in ARCHITECT_KINDS and progress.phase == "ready"
+    if architect or (agent_for(progress.phase) and _COMMIT_PHASE.get(progress.phase)):
+        return None
+    return AdvanceResult(
+        False, progress.phase, [f"advance ne gère pas la phase {progress.phase!r}"]
+    )
+
+
 def advance(
     project: Path,
     feature: str,
@@ -83,11 +110,22 @@ def advance(
     if problems:
         return AdvanceResult(False, "?", problems)
     snap = snapshot.load(project)
-    passage = pending.take(project, feature, ticket, snap.head if snap else None)
+    special = ticket in (mockup.MOCKUP, FINAL)
+    if not special:
+        early = _early_refusal(project, feature, ticket)
+        if early is not None:  # refus sans tentative : le passage en attente reste pour le suivant
+            return early
+    passage = pending.take(
+        project,
+        feature,
+        ticket,
+        snap.head if snap else None,
+        snap.delegated_n if snap else None,
+    )
     if passage is not None and passage.status == "quota":
         return AdvanceResult(False, "?", [QUOTA_MESSAGE])
     interrupted = passage is not None and passage.status != "ok"
-    if interrupted and ticket in (mockup.MOCKUP, FINAL):
+    if interrupted and special:
         return AdvanceResult(False, "?", [INTERRUPTED_MESSAGE])
     if passage is not None:  # les valeurs données à la main priment
         tokens = passage.tokens if tokens is None else tokens
@@ -100,32 +138,17 @@ def advance(
     fdir = feature_dir(project, feature)
     tickets = {t.num: t for t in load_tickets(fdir)}
     state = load_state(fdir, list(tickets.values()))
-    if ticket not in state.tickets:
-        return AdvanceResult(False, "?", [f"ticket {ticket} inconnu dans {feature}"])
     record = state.tickets[ticket]
     progress = record.progress
     t = tickets[ticket]
-
-    expected = status_for(progress.phase)
-    if t.status != expected:
-        return AdvanceResult(
-            False,
-            progress.phase,
-            [
-                f"Status du ticket « {t.status} » incohérent avec la phase « {progress.phase} » "
-                f"(attendu « {expected} ») : statut modifié hors d'advance"
-            ],
-        )
     agent = agent_for(progress.phase)
     label = _COMMIT_PHASE.get(progress.phase)
     architect = t.kind in ARCHITECT_KINDS and progress.phase == "ready"
     step = architect_transition if architect else transition
     if architect:
         agent, label = ARCHITECT, t.kind
-    if agent is None or label is None:
-        return AdvanceResult(
-            False, progress.phase, [f"advance ne gère pas la phase {progress.phase!r}"]
-        )
+    if agent is None or label is None:  # déjà refusé par _early_refusal ; sert le typage
+        return AdvanceResult(False, progress.phase, ["phase non gérée"])
 
     ctx = build_context(project, feature, ticket, agent, factory_root or DEFAULT_FACTORY_ROOT)
     verdict = check(agent, ctx)

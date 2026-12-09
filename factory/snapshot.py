@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from factory import gitops
@@ -21,6 +21,7 @@ class Snapshot:
     stash: str
     git_meta: str
     factory_commit: str | None
+    delegated_n: int | None = None  # n du passage lancé par `factory delegate` (C12)
 
 
 def _path(project: Path) -> Path:
@@ -53,3 +54,10 @@ def load(project: Path) -> Snapshot | None:
     if not path.exists():
         return None
     return Snapshot(**json.loads(path.read_text()))
+
+
+def mark_delegated(project: Path, n: int) -> None:
+    """Note, avec l'instantané protégé, qu'un passage délégué numéro `n` est lancé."""
+    snap = load(project)
+    if snap is not None:
+        _path(project).write_text(json.dumps(asdict(replace(snap, delegated_n=n))))
