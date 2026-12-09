@@ -19,3 +19,5 @@ Faux courtier : serveur de socket Unix dans le test, qui enregistre la demande e
 
 ## Notes
 Architecture : « Courtier de délégation ». Contrat partagé avec Studio (`~/dev/studio`, spec section « Courtier de délégation »).
+
+Revue 06-security-1 : prouver par la CLI que `FACTORY_DELEGATE_SOCKET` n'atteint pas l'environnement de la CLI déléguée. Ce test n'était pas possible au ticket 06 : `from_env` choisit `SocketLauncher` dès que la variable existe.
