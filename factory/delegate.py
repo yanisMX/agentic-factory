@@ -10,7 +10,18 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from factory import gitops, journal, lock, prompt, roles, roles_store, runner, snapshot
+from factory import (
+    conversations,
+    gitops,
+    journal,
+    lock,
+    prompt,
+    roles,
+    roles_store,
+    runner,
+    snapshot,
+    tools,
+)
 from factory.install import LAUNCHER
 from factory.launch import LaunchResult, timeout_seconds
 from factory.machine import READ_ONLY_ROLES, role_of
@@ -100,6 +111,15 @@ def prepare(
     if tool is None and not roles.is_delegated(setting):  # --tool claude-code = relais
         raise DelegateRefused(f"le rôle {role} est tenu par claude-code : lancer l'outil Agent")
     warnings = _check_version(project, setting.tool)
+    stored = conversations.load(project, feature, ticket, role)
+    last = next(iter(gitops.factory_commits(project, feature, ticket)), (None, None))[1]
+    resume = conversations.should_resume(step.phase, last, stored, setting.tool)
+    if (
+        stored
+        and stored.tool == setting.tool
+        and not tools.ADAPTERS[setting.tool].valid_conversation_id(stored.conversation_id)
+    ):
+        warnings += ("conversation enregistrée invalide : conversation neuve",)
     agent_file = factory_root / "agents" / f"{step.agent}.md"
     if not agent_file.is_file():
         raise DelegateRefused(f"consignes du rôle introuvables : {agent_file}")
@@ -123,7 +143,7 @@ def prepare(
             skills_root=skills_root,
             scratch_dir=scratch if read_only else None,
         ),
-        resume_id=None,
+        resume_id=stored.conversation_id if resume and stored else None,
         session_id=str(uuid.uuid4()) if setting.tool == "claude-code" else None,
         scratch_dir=scratch,
         last_message_path=str(tmp / f"{stem}.md"),
@@ -207,5 +227,11 @@ def finish(project: Path, prepared: Prepared, result: LaunchResult) -> DelegateR
         _log(prepared, project, "delegate : fin", "erreur")
         return DelegateResult(1, f"passage en erreur : {outcome.detail or 'aucun rapport'}")
     prepared.report_path.write_text(clean_report(outcome.report), encoding="utf-8")
+    if outcome.conversation_id:
+        spec = prepared.spec
+        conv = conversations.Conversation(
+            spec.setting.tool, outcome.conversation_id, prepared.step.phase, outcome.tokens
+        )
+        conversations.save(project, spec.feature, spec.ticket, spec.role, conv)
     _log(prepared, project, "delegate : fin", "ok")
     return DelegateResult(0, str(prepared.report_path))

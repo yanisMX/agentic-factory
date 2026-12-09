@@ -369,13 +369,14 @@ class Conversation:
     tool: str
     conversation_id: str
     phase: str                # phase du passage qui l'a ouverte ou reprise
+    tokens: int | None = None # total cumulé du fil (Codex), pour le ticket 08
 ```
 
 Fichier : `.factory/delegate/conversations.json`, clé `<feature>/<ticket>/<rôle>`.
 
 Règle de reprise, alignée sur `factory-run` : reprendre seulement si la phase est `code`, si le dernier commit d'usine du ticket est `red`, `tests-fix-<n>` ou `attempt-<n>` (pris dans `gitops.factory_commits`), si la conversation enregistrée a le même outil, et si son identifiant est valide pour cet outil. Après `review-<n>` ou `security-<n>` bloquant, le dernier commit est celui de la review : conversation neuve (critère 7). Une conversation neuve remplace l'entrée enregistrée.
 
-Validation de l'identifiant (`ToolAdapter.valid_conversation_id`) : UUID pour Codex et Claude Code, motif constaté au ticket 00 pour agy. Un identifiant invalide est ignoré (conversation neuve) et noté au journal. Il est toujours passé en argument positionnel ou après son option, jamais en tête d'argv.
+Validation de l'identifiant (`ToolAdapter.valid_conversation_id`) : UUID pour Codex et Claude Code, motif constaté au ticket 00 pour agy. Un identifiant invalide est ignoré (conversation neuve) et noté au journal (« conversation enregistrée invalide : conversation neuve », sans l'identifiant), avant `invocation`, qui garde son `ValueError` comme deuxième barrière. `load` lit une entrée mal formée comme « pas de conversation ». Il est toujours passé en argument positionnel ou après son option, jamais en tête d'argv.
 
 ### Passage en attente et `advance` (ticket 08)
 
@@ -536,7 +537,7 @@ Méthode : skill security-threat-model. Acteurs non fiables, en plus de ceux du 
 |---|---|---|---|
 | C1 | Injection TOML par `roles set` (`model = "x"\n[roles.reviewer]…`) qui change un autre rôle | `roles.validate` : motif `[A-Za-z0-9._:/-]{1,100}` pour modèle et effort ; écriture échappée | test CLI : modèle avec saut de ligne refusé, fichier inchangé |
 | C2 | Un agent délégué modifie `.factory/config.toml` ou le `config.toml` de l'usine pendant son passage pour choisir son reviewer | empreinte `roles_config` dans l'instantané, contrôlée par `check_common` | test : config modifiée entre `next` et `advance` → refus |
-| C3 | Identifiant de conversation forgé dans `conversations.json` (`--dangerously-bypass-approvals-and-sandbox`) | `valid_conversation_id` (UUID ou motif) ; argument positionnel ; sinon conversation neuve | test : identifiant forgé → argv sans l'option, conversation neuve, ligne au journal |
+| C3 | Identifiant de conversation forgé dans `conversations.json` (`--dangerously-bypass-approvals-and-sandbox`) | `valid_conversation_id` (UUID ou motif) ; argument positionnel ; sinon conversation neuve | test : identifiant forgé → argv sans l'option, conversation neuve, ligne au journal ; `invocation` garde le `ValueError` en deuxième barrière (revues 16-1 et 16-security-1) |
 | C4 | Un adaptateur produit une option qui retire la sandbox | liste d'options interdites ; test sur les argv de production de chaque rôle et chaque outil (F-018) | test des adaptateurs + mutation d'un argv |
 | C5 | Un reviewer Codex ou agy modifie l'arbre | Codex `-s read-only` ; agy `--mode plan --sandbox` ; garde-fou « arbre inchangé » rejoué par `advance` (garantie) | test CLI : argv du reviewer ; test d'`advance` existant sur arbre modifié |
 | C6 | CLI sans hook : commit, reset, stash, changement de branche, notes, `.git/` | instantané existant (HEAD, branche, stash, config, hooks) + `.git/info/exclude` dans `meta_fingerprint` ; hook `pre-bash` branché quand l'outil le permet | test : `info/exclude` modifié pendant le passage → refus |
@@ -591,6 +592,7 @@ Décisions de l'utilisateur sur les autres questions : recommandations retenues 
 - Ticket 06 : `launch.timeout_seconds(setting)` donne la durée maximale (échelle de test lue sous `FACTORY_TESTING` seulement) ; `delegate` et `LocalLauncher` l'utilisent. `LocalLauncher` lit le flux par `on_line`, jamais le journal brut. Le journal brut est `.factory/delegate/<feature>-<ticket>-<n>.log`, le dernier message Codex `.factory/delegate/tmp/<feature>-<ticket>-<n>.md` ; `n` est le plus grand numéro existant plus 1. La sonde de quota passe aussi par `run_bounded` (30 s).
 - Ticket 06 : `lock.json` gagne `delegation` (`role`, `tool`, `model`, `deadline`) ; `lock.set_delegation`, `lock.clear_delegation` ; `Lock.active` reste vrai jusqu'à `deadline`. `runner.run_bounded` tue le groupe de processus (TERM, puis KILL) à l'échéance, et sur SIGTERM ou SIGINT reçu dans le fil principal, puis sort avec `SystemExit(128 + signal)`. La sortie d'erreur de la CLI est jetée.
 - Ticket 06 : le passage en attente (`pending`) et l'enregistrement de la conversation ne sont pas écrits par `finish` : ils relèvent des tickets 08 et 07.
+- Ticket 07 : `Conversation` gagne `tokens` (total cumulé du fil, `PassOutcome.tokens`) ; la soustraction du passage attend le ticket 08, qui écrit `pending`. `delegate.prepare` décide la reprise (`should_resume`, dernier commit de `gitops.factory_commits`) et ajoute l'avertissement d'identifiant invalide à `warnings` (écrit au journal par `start`, `prepare` reste sans effet) ; `finish` enregistre la conversation après un passage `ok`.
 
 ## Questions ouvertes
 
