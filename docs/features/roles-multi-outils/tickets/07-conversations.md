@@ -1,6 +1,6 @@
 # 07: reprise du développeur après le commit rouge
 
-Status: ready
+Status: in-progress
 Blocked by: 06
 Spec stories: 6, 7
 Security boundary: yes
