@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -66,9 +67,15 @@ def load(project: Path, feature: str, ticket: str, role: str) -> Conversation | 
 def _write(project: Path, data: dict[str, object]) -> None:
     path = _path(project)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    os.replace(tmp, path)  # remplace un lien sans le suivre
+    # mkstemp : nom aléatoire, création exclusive, sans suivre un lien posé à l'avance
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix="conversations.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(data, indent=2))
+        os.replace(name, path)  # remplace un lien sans le suivre
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
 
 
 def save(project: Path, feature: str, ticket: str, role: str, conv: Conversation) -> None:
