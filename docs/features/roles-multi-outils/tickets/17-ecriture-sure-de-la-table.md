@@ -23,3 +23,5 @@ CLI (`factory.cli.main`) avec un `XDG_CONFIG_HOME` temporaire ; `vault.set_confi
 Reviews `reviews/14-2.md` et `reviews/14-security-1.md`.
 
 Reviews 07-3 et 07-security-1, à appliquer ici : réutiliser les aides d'écriture et de lecture sûres créées au ticket 07 pour la table des rôles. Dans l'écriture par `mkstemp`, fermer le descripteur si `os.fdopen` échoue.
+
+Review 07-4, à appliquer ici : ajouter un test de `safe_io.read_text_safe` sur une FIFO qui a un écrivain ouvert, pour prouver le contrôle `S_ISREG` (aujourd'hui aucun test ne le fait échouer). Dans `tests/test_conversations.py`, remonter en tête de fichier les imports placés au milieu (`# noqa: E402`).
