@@ -749,3 +749,54 @@ def test_critere_8_refus_cli_absente(world: Env, capsys: pytest.CaptureFixture[s
     code, out = delegate(world, capsys)
     refused(world, code, out)
     assert "codex" in out
+
+
+# --- Revue de sécurité 06-1 : environnement, --model, liens -----------------------------
+
+
+def test_critere_7_et_8_env_du_faux_executable_sans_identifiants_git_ni_cles_des_autres_outils(
+    world: Env, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """C7/C8 : `LocalLauncher` retire les identifiants Git et les clés des autres outils."""
+    ready(world, capsys, stream=codex_stream("R"), last_message="R")
+    # FACTORY_DELEGATE_SOCKET choisit le SocketLauncher : il ne se pose pas ici.
+    dropped = ("SSH_AUTH_SOCK", "GH_TOKEN", "GITHUB_TOKEN")
+    for name in (*dropped, "ANTHROPIC_API_KEY"):
+        monkeypatch.setenv(name, "secret")
+    monkeypatch.setenv("OPENAI_API_KEY", "propre-a-codex")
+    code, out = delegate(world, capsys)
+    assert code == 0, out
+    seen = calls(world)[0]["env"]
+    for name in (*dropped, "ANTHROPIC_API_KEY"):
+        assert name not in seen
+    assert seen["OPENAI_API_KEY"] == "propre-a-codex"
+
+
+def test_critere_8_refus_model_avec_tiret_initial_cli_jamais_lancee(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ready(world, capsys, "agy", stream=agy_stream("R"))
+    code, out = delegate(world, capsys, "--tool", "agy", "--model=-x")
+    refused(world, code, out)
+
+
+@pytest.mark.parametrize("link", ["delegate", "delegate/tmp"])
+def test_critere_8_refus_lien_symbolique_sur_le_dossier_de_delegation(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path, link: str
+) -> None:
+    ready(world, capsys, stream=codex_stream("R"), last_message="R")
+    target = tmp_path / "cible"
+    target.mkdir()
+    victim = target / "demo-01-1.log"
+    victim.write_text("intact")
+    base = world.project / ".factory"
+    base.mkdir(exist_ok=True)
+    if link == "delegate/tmp":
+        (base / "delegate").mkdir(exist_ok=True)
+    (base / link).symlink_to(target)
+    code, out = delegate(world, capsys)
+    assert code == 1, out
+    assert out.strip()
+    assert calls(world) == []
+    assert victim.read_text() == "intact"
+    assert sorted(p.name for p in target.iterdir()) == ["demo-01-1.log"]
