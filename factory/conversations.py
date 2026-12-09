@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import json
-import os
 import re
-import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from factory import tools
+from factory import safe_io, tools
 
 _RESUME_AFTER = re.compile(r"red|tests-fix-\d+|attempt-\d+")
 
@@ -42,12 +40,10 @@ def _path(project: Path) -> Path:
 
 
 def _read(project: Path) -> dict[str, object]:
-    path = _path(project)
-    if path.is_symlink():  # lien posé par l'agent : pas de conversation, on ne le suit pas
-        return {}
+    text = safe_io.read_text_safe(_path(project))  # fichier modifiable par l'agent
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):  # fichier modifiable par l'agent : illisible = vide
+        data = json.loads(text) if text is not None else None
+    except ValueError:
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -65,17 +61,7 @@ def load(project: Path, feature: str, ticket: str, role: str) -> Conversation | 
 
 
 def _write(project: Path, data: dict[str, object]) -> None:
-    path = _path(project)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # mkstemp : nom aléatoire, création exclusive, sans suivre un lien posé à l'avance
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix="conversations.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(json.dumps(data, indent=2))
-        os.replace(name, path)  # remplace un lien sans le suivre
-    except BaseException:
-        Path(name).unlink(missing_ok=True)
-        raise
+    safe_io.write_text_atomic(_path(project), json.dumps(data, indent=2))
 
 
 def save(project: Path, feature: str, ticket: str, role: str, conv: Conversation) -> None:

@@ -197,3 +197,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 11:21 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | advance accepté (security-1) | code
 - 2026-12-09 11:21 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
 - 2026-12-09 11:23 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | tests-fix manuel (tests-fix-4) : Tests demandés par la revue 07-security-1 : FIFO sur conversations.json posée pendant ou avant le passage (delegate et load ne bloquent pas), fichier de plus de 1 Mio lu comme vide. Aucun test existant modifié. | code
+- 2026-12-09 11:23 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 11:36 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | advance accepté (green) | review
