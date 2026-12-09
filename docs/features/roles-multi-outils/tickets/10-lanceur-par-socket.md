@@ -28,3 +28,7 @@ Review 06-2, à appliquer ici :
 - Le test du lien sur `.factory/delegate` vérifie le message « lien symbolique », pour ne pas passer grâce à `git check-ignore`.
 
 Revue 06-security-2, à appliquer ici : dans `run_bounded.drain`, si `os.open` échoue (lien reposé entre `unlink` et `open`), attraper l'erreur, tuer le groupe et rendre une erreur explicite, au lieu d'arrêter le fil de lecture sans message.
+
+Review 08-1, à appliquer ici :
+- Dans `advance`, appeler `pending.take` après les refus précoces sans tentative (ticket inconnu, `Status` incohérent, phase non gérée). Sinon un passage `timeout` ou `error` est perdu, et un second `advance` accepte le travail interrompu. Test : « Status incohérent puis advance : le passage interrompu reste refusé ».
+- Refuser ou ignorer un `.factory/delegate/pending` qui est un lien, dans `finish` et dans `take`.
