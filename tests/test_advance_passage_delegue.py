@@ -719,3 +719,28 @@ def test_revue_securite_08_2_un_dossier_pending_lien_sur_un_passage_non_delegue_
     pending_dir(env).symlink_to(victim_dir)
     advance_cli(env, capsys)
     assert victim.exists()
+
+
+@pytest.mark.parametrize("forge", [True, False])
+def test_revue_securite_08_2_un_parent_tue_est_un_passage_interrompu_meme_si_le_garde_passe(
+    forge: bool, world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    assign(env, "codex", "gpt-6-sol", "--timeout-minutes", "60")
+    put_fake(env, "codex", stream=codex_stream("RAPPORT"), last_message="RAPPORT")
+    forge_then_kill_parent(env, "SIGKILL")
+    if not forge:  # le faux exécutable ne pose rien : on retire la forge, on garde le kill
+        script = env.bin / "codex"
+        text = script.read_text()
+        start = text.index("_head = ")
+        end = text.index("import signal")
+        script.write_text(text[:start] + text[end:])
+    next_step(env.project, "demo", factory_root=usine(env))
+    capsys.readouterr()
+    assert delegate_child(env).returncode != 0
+    assert pending_path(env).exists() == forge
+    implement(env)  # le garde-fou passerait
+    code, out = advance_cli(env, capsys)
+    assert code == 1
+    assert "passage délégué interrompu" in out
+    assert ticket_state(env)["attempts"] == 1
