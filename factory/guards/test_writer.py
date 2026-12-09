@@ -3,7 +3,8 @@
 v2, ticket 02 : un test rouge peut échouer pour n'importe quelle raison (import
 manquant compris) ; un test déjà vert est accepté. Un test couvre le critère que son
 nom ou sa docstring cite (« critère N », ou critere_N dans un nom). Un ticket sans
-section « Critères » exige seulement au moins un test nouveau rouge.
+section « Critères » exige seulement au moins un test nouveau rouge. En tests-fix, le
+rouge n'est pas exigé : un test de non-régression demandé par une review est vert.
 """
 
 from __future__ import annotations
@@ -47,7 +48,10 @@ def check_test_writer(ctx: GuardContext, phase: str) -> Verdict:
                 delta.new_or_changed.add(nodeid)
     if not delta.new_or_changed:
         reasons.append("aucun test nouveau ou modifié : un passage rouge doit en écrire")
-    reasons.extend(_criteria_reasons(ctx, delta))
+    # En tests-fix, une review peut demander la preuve d'une protection déjà en place :
+    # ce test de non-régression est vert. Le rouge n'est donc pas exigé ici ; la review
+    # suivante prouve le test par mutation.
+    reasons.extend(_criteria_reasons(ctx, delta, require_red=phase != "tests-fix"))
     for nodeid in sorted(delta.new_or_changed):
         result = delta.results[nodeid]
         if result.outcome == "skipped":
@@ -116,7 +120,7 @@ def _docstring_cites(source: str, qual: str) -> set[str]:
     return set(_CITE.findall(doc))
 
 
-def _criteria_reasons(ctx: GuardContext, delta: TestDelta) -> list[str]:
+def _criteria_reasons(ctx: GuardContext, delta: TestDelta, *, require_red: bool) -> list[str]:
     reasons = []
     red = [n for n in sorted(delta.new_or_changed) if delta.results[n].outcome in RED]
     for nodeid in red:
@@ -125,6 +129,8 @@ def _criteria_reasons(ctx: GuardContext, delta: TestDelta) -> list[str]:
             reasons.append(f"{path} : la suite de tests ne se lance pas")
         if path.endswith("conftest.py"):
             reasons.append(f"{nodeid} : la suite de tests ne se lance pas")
+    if not require_red:
+        return reasons
     criteria = ticket_criteria(ctx)
     if not criteria:
         if delta.new_or_changed and not red:
