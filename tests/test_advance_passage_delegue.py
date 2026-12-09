@@ -203,9 +203,15 @@ def test_critere_1_factory_stats_compte_jetons_et_duree_du_passage(
     env = world
     delegate_pass(env, capsys, sleep=0.3, stream=codex_stream("RAPPORT"), last_message="RAPPORT")
     implement(env)
+    # Le commit rouge, sans usage, compte déjà comme inconnu : on compare à l'avant.
+    before = pass_stats(env.project, "demo")["factory-developer"]
     assert advance_cli(env, capsys)[0] == 0
     row = pass_stats(env.project, "demo")["factory-developer"]
-    assert (row.tokens, row.unknown_tokens, row.unknown_duration) == (23097, 0, 0)
+    assert row.tokens - before.tokens == 23097
+    assert (row.unknown_tokens, row.unknown_duration) == (
+        before.unknown_tokens,
+        before.unknown_duration,
+    )
     assert row.duration_ms >= 300
     assert run(["stats", "demo", "--project", str(env.project)]) == 0
     assert "23097 jetons" in capsys.readouterr().out
@@ -219,12 +225,14 @@ def test_critere_1_jetons_inconnus_restent_absents_et_comptes_inconnus(
     assert '"usage"' not in stream
     delegate_pass(env, capsys, stream=stream, last_message="RAPPORT")
     implement(env)
+    # Le commit rouge, sans usage, compte déjà comme inconnu : on compare à l'avant.
+    before = pass_stats(env.project, "demo")["factory-developer"]
     code, out = advance_cli(env, capsys)
     assert code == 0, out
     assert "Factory-Tokens" not in last_commit(env)
     assert trailer(env, "Factory-Duration-Ms") is not None
     row = pass_stats(env.project, "demo")["factory-developer"]
-    assert (row.tokens, row.unknown_tokens) == (0, 1)
+    assert (row.tokens, row.unknown_tokens) == (before.tokens, before.unknown_tokens + 1)
 
 
 def test_critere_1_revue_07_1_reprise_codex_ne_compte_que_les_jetons_du_passage(
@@ -292,7 +300,7 @@ def test_critere_3_quota_refuse_sans_commit_ni_tentative(
     assert QUOTA in out
     assert git(env.project, "rev-parse", "HEAD") == before
     assert (env.project / FEATURE / "state.json").read_text() == state_before
-    assert ticket_state(env)["attempts"] == 0
+    assert ticket_state(env).get("attempts", 0) == 0
 
 
 # --- Critère 4 : lien au HEAD de l'instantané, passage de l'agent remplacé -----------
