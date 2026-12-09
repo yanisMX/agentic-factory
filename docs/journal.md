@@ -314,3 +314,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-09 23:35 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | next : lancer factory-reviewer | en cours
 - 2026-12-09 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | revue docs/features/roles-multi-outils/reviews/10-1.md lue | blocking
 - 2026-12-09 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | advance accepté (review-1) | code
+- 2026-12-09 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
+- 2026-12-09 23:41 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | tests-fix manuel (tests-fix-3) : Tests demandés par la review 10-1 : spec_sha256 déterministe (codex, claude-code), conversation_id avec tiret, drain sans ouverture du journal, lien à la place de pending, courtier muet avec délai ; test critère 4 du lanceur resserré (status error). | code

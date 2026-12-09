@@ -33,6 +33,7 @@ from test_delegate import (  # noqa: F401
 )
 from test_delegate import world as delegate_world  # noqa: F401
 
+from factory import delegate as delegate_mod
 from factory import launch
 from factory.roles import RoleSetting
 from factory.runner import run_bounded
@@ -273,6 +274,9 @@ MALFORMED = {
     "statut_inconnu": reply(outcome_status="peut-etre"),
     "rapport_non_texte": reply(outcome_report=123),
     "booleen_pour_entier": reply(duration_ms=True),
+    "conversation_commence_par_un_tiret": reply(
+        outcome_conversation_id="--dangerously-bypass-approvals-and-sandbox"
+    ),
 }
 
 
@@ -342,10 +346,7 @@ def test_critere_4_launcher_leve_ou_rend_une_erreur_jamais_un_rapport(
 ) -> None:
     """Au niveau du lanceur : socket absent, pas de rapport ni de lancement local."""
     launcher = launch.SocketLauncher(str(sock_dir / "absent.sock"))
-    try:
-        result = launcher.launch(spec_for(tmp_path))
-    except Exception:  # noqa: BLE001 - le contrat fixe le code de la CLI, pas la forme interne
-        return
+    result = launcher.launch(spec_for(tmp_path))
     assert result.outcome.status == "error" and not result.outcome.report
 
 
@@ -419,3 +420,101 @@ def test_critere_6_run_bounded_remplace_un_lien_pose_a_la_place_du_journal(tmp_p
     assert victim.read_text() == "intact"
     assert not log.is_symlink() and log.is_file()
     assert "bonjour" in log.read_text()
+
+
+# --- Revue 10-1 : empreinte déterministe, liens, délai, journal ------------------------------
+
+
+def test_critere_1_deux_prepare_sur_le_meme_etat_donnent_le_meme_spec_sha256_codex(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Revue 10-1 : le courtier recalcule le passage, l'empreinte ne dépend d'aucun hasard."""
+    ready(world, capsys)
+    first = delegate_mod.prepare(world.project, "demo", "01")
+    second = delegate_mod.prepare(world.project, "demo", "01")
+    assert launch.spec_sha256(first.spec) == launch.spec_sha256(second.spec)
+
+
+def test_critere_1_deux_prepare_sur_le_meme_etat_donnent_le_meme_spec_sha256_claude_code(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Revue 10-1 : `session_id` (UUID aléatoire de Claude Code) reste hors de l'empreinte."""
+    ready(world, capsys)
+    put_fake(world, "claude")
+    first = delegate_mod.prepare(world.project, "demo", "01", "claude-code", None)
+    second = delegate_mod.prepare(world.project, "demo", "01", "claude-code", None)
+    assert first.spec.session_id and second.spec.session_id
+    assert launch.spec_sha256(first.spec) == launch.spec_sha256(second.spec)
+
+
+def test_critere_6_drain_sans_ouverture_du_journal_tue_le_groupe_et_leve_une_erreur(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Revue 10-1 (06-security-2) : `os.open` du journal échoue, le groupe est tué, erreur."""
+    log = tmp_path / "run.log"
+    pidfile = tmp_path / "pid"
+    real_open = os.open
+
+    def fail_on_log(path: object, *args: object, **kwargs: object) -> int:
+        if Path(str(path)) == log:
+            raise OSError("lien reposé")
+        return real_open(path, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr("factory.runner.os.open", fail_on_log)
+    with pytest.raises(OSError):
+        run_bounded(
+            tmp_path,
+            ["/bin/sh", "-c", f"echo $$ > {pidfile}; sleep 30"],
+            stdin=None,
+            env=dict(os.environ),
+            timeout_s=3,
+            log_path=log,
+        )
+    pid = int(pidfile.read_text())
+    with pytest.raises(ProcessLookupError):
+        os.kill(pid, 0)
+
+
+def test_critere_2_lien_pose_a_la_place_de_pending_pendant_le_passage_refuse_finish(
+    world: Env,
+    capsys: pytest.CaptureFixture[str],
+    broker: Callable[..., Broker],
+    tmp_path: Path,
+) -> None:
+    """Revue 10-1 : `finish` contrôle aussi `.factory/delegate/pending` ; la cible reste vide."""
+    ready(world, capsys)
+    target = tmp_path / "cible"
+    target.mkdir()
+    pending = world.project / ".factory" / "delegate" / "pending"
+
+    def swap() -> None:
+        shutil.rmtree(pending, ignore_errors=True)
+        pending.symlink_to(target)
+
+    broker(reply(), swap)
+    code, out = delegate(world, capsys)
+    assert code == 1, out
+    assert "lien symbolique" in out
+    assert list(target.iterdir()) == []
+
+
+def test_critere_4_courtier_qui_accepte_sans_jamais_repondre_donne_une_erreur_apres_le_delai(
+    tmp_path: Path, broker: Callable[..., Broker], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Revue 10-1 : délai du socket = durée du passage + `launch.SOCKET_MARGIN_S` (marge)."""
+    release = threading.Event()
+    item = broker(None, lambda: release.wait(10))
+    monkeypatch.setattr(launch, "timeout_seconds", lambda setting: 0.3)
+    monkeypatch.setattr(launch, "SOCKET_MARGIN_S", 0.0, raising=False)
+    results: list[launch.LaunchResult] = []
+    thread = threading.Thread(
+        target=lambda: results.append(
+            launch.SocketLauncher(str(item.path)).launch(spec_for(tmp_path))
+        ),
+        daemon=True,
+    )
+    thread.start()
+    thread.join(timeout=5)
+    release.set()
+    assert not thread.is_alive(), "le client attend sans fin un courtier muet"
+    assert results[0].outcome.status == "error" and not results[0].outcome.report
