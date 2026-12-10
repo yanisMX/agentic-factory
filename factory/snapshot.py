@@ -62,6 +62,18 @@ def take(project: Path, feature: str, ticket: str, agent: str, factory_root: Pat
     return snap
 
 
+def drifted(project: Path, snap: Snapshot) -> list[str]:
+    """Références (table des rôles, configuration des CLI, Git) qui ont changé depuis `snap`."""
+    reasons = []
+    if snap.roles_config is not None and roles_store.fingerprint(project) != snap.roles_config:
+        reasons.append("la table des rôles (config.toml)")
+    if snap.cli_config is not None and gitops.cli_config_fingerprint(project) != snap.cli_config:
+        reasons.append("la configuration des CLI (" + ", ".join(gitops.CLI_DIRS) + ")")
+    if gitops.meta_fingerprint(project) != snap.git_meta:
+        reasons.append("la configuration locale de Git")
+    return reasons
+
+
 def load(project: Path) -> Snapshot | None:
     path = _path(project)
     if not path.exists():

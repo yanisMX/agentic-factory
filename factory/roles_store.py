@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 
-from factory import roles, vault
+from factory import roles, safe_io, vault
 from factory.roles import RoleSetting, RoleTable
 
 
@@ -20,14 +21,22 @@ def _project_file(project: Path) -> Path:
     return project / ".factory" / "config.toml"
 
 
+def _read_text(path: Path) -> str:
+    """Texte du fichier, lu sans suivre de lien (bornée à 1 Mio) ; refus nommé sinon."""
+    text = safe_io.read_text_safe(path)
+    if text is None:  # lien, FIFO, dossier, trop gros, illisible ou non UTF-8
+        raise roles.RoleError(
+            f"{path} : fichier illisible (lien, non régulier, trop gros ou non UTF-8)"
+        )
+    return text
+
+
 def _read(path: Path) -> dict[str, object]:
     if not path.exists() and not path.is_symlink():
         return {}
-    if not path.is_file():  # FIFO, dossier : la lecture bloquerait ou serait trompeuse
-        raise roles.RoleError(f"{path} : ce n'est pas un fichier régulier")
     try:
-        return tomllib.loads(path.read_text(encoding="utf-8"))
-    except (tomllib.TOMLDecodeError, UnicodeDecodeError, OSError) as exc:
+        return tomllib.loads(_read_text(path))
+    except tomllib.TOMLDecodeError as exc:
         raise roles.RoleError(f"{path} : fichier illisible ({exc})") from exc
 
 
@@ -57,11 +66,12 @@ def _write(role: str, block: str, project: Path | None) -> Path:
     path = _project_file(project) if project is not None else _factory_file()
     if path.is_symlink():
         raise roles.RoleError(f"{path} : écriture refusée, c'est un lien symbolique")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        old = path.read_text(encoding="utf-8") if path.exists() else ""
-    except (UnicodeDecodeError, OSError) as exc:
-        raise roles.RoleError(f"{path} : fichier illisible ({exc})") from exc
+    if project is not None and path.parent.is_symlink():  # C13 : .factory redirigerait l'écriture
+        raise roles.RoleError(f"{path} : écriture refusée, .factory est un lien symbolique")
+    exists = path.exists()
+    old = _read_text(path) if exists else ""
+    if exists and not os.access(path, os.W_OK):
+        raise roles.RoleError(f"{path} : écriture refusée, fichier en lecture seule")
     kept = _without_block(old, role)
     parts = [p for p in (kept, block.rstrip("\n")) if p]
     text = "\n\n".join(parts) + "\n" if parts else ""
@@ -75,7 +85,10 @@ def _write(role: str, block: str, project: Path | None) -> Path:
         raise roles.RoleError(f"{path} : écriture refusée, bloc [roles.{role}] non reconnu")
     if not block and text.strip() == old.strip():
         return path  # rien à retirer : aucun fichier écrit
-    path.write_text(text, encoding="utf-8")
+    try:  # remplace le fichier sans suivre un lien posé entre le contrôle et l'écriture
+        safe_io.write_text_atomic(path, text)
+    except OSError as exc:
+        raise roles.RoleError(f"{path} : écriture impossible ({exc})") from exc
     return path
 
 
@@ -101,8 +114,10 @@ def fingerprint(project: Path) -> str:
     """Empreinte des deux fichiers de configuration, pour l'instantané."""
     texts = []
     for path in (_factory_file(), _project_file(project)):
-        if path.is_file():
-            texts.append(path.read_text(errors="replace"))
-        else:  # « absent » et « non régulier » ont des empreintes différentes
-            texts.append("!" if path.exists() or path.is_symlink() else "-")
+        if not path.exists() and not path.is_symlink():
+            texts.append("-")
+            continue
+        text = safe_io.read_text_safe(path)
+        # « absent » (-) et « non lisible » (!) ont des empreintes différentes
+        texts.append("!" if text is None else "f:" + text)
     return hashlib.sha256("\n--\n".join(texts).encode()).hexdigest()

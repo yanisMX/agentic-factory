@@ -11,6 +11,7 @@ import json
 import os
 import re
 import socket
+import time
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
@@ -137,7 +138,7 @@ def parse_reply(line: bytes, tool: str) -> LaunchResult:
     """La réponse est une donnée non fiable : types et tailles vérifiés."""
     try:
         data = json.loads(line)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:  # un JSON très imbriqué épuise la pile
         raise BrokerError("réponse illisible") from exc
     if not isinstance(data, dict) or data.get("v") != 1:
         raise BrokerError("réponse inconnue")
@@ -197,12 +198,19 @@ class SocketLauncher:
             )
 
     def _exchange(self, request: dict[str, object], spec: PassSpec) -> bytes:
+        if not self.socket_path:  # variable définie mais vide : refus, jamais de repli local
+            raise BrokerError("chemin du socket vide")
+        deadline = time.monotonic() + timeout_seconds(spec.setting) + SOCKET_MARGIN_S
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
-            conn.settimeout(timeout_seconds(spec.setting) + SOCKET_MARGIN_S)
+            conn.settimeout(max(deadline - time.monotonic(), 0.001))
             conn.connect(self.socket_path)
             conn.sendall(json.dumps(request).encode("utf-8") + b"\n")
             data = b""
             while not data.endswith(b"\n"):
+                remaining = deadline - time.monotonic()  # échéance totale, pas par morceau
+                if remaining <= 0:
+                    raise BrokerError("délai dépassé")
+                conn.settimeout(remaining)
                 chunk = conn.recv(65536)
                 if not chunk:
                     break
@@ -215,6 +223,6 @@ class SocketLauncher:
 
 
 def from_env(env: Mapping[str, str]) -> Launcher:
-    """SocketLauncher si FACTORY_DELEGATE_SOCKET est défini, sinon LocalLauncher."""
+    """SocketLauncher si FACTORY_DELEGATE_SOCKET est défini (même vide), sinon LocalLauncher."""
     socket_path = env.get("FACTORY_DELEGATE_SOCKET")
-    return SocketLauncher(socket_path) if socket_path else LocalLauncher()
+    return SocketLauncher(socket_path) if socket_path is not None else LocalLauncher()

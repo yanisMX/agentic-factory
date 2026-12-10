@@ -70,7 +70,9 @@ def config_value(key: str) -> str | None:
 
 def set_config(key: str, value: str) -> None:
     """Écrit une clé de premier niveau de config.toml et garde les autres."""
-    if any(unicodedata.category(c) == "Cc" and c != "\t" for c in value):
+    if any(unicodedata.category(c) in ("Zl", "Zp") for c in value) or any(
+        unicodedata.category(c) == "Cc" and c != "\t" for c in value
+    ):
         raise ValueError("valeur refusée : caractère de contrôle")
     config = _config_file()
     config.parent.mkdir(parents=True, exist_ok=True)

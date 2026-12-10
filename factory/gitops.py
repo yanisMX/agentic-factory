@@ -126,7 +126,13 @@ def meta_fingerprint(project: Path) -> str:
 
 
 CLI_DIRS = (".codex", ".agents")  # config, hooks, skills, règles, workflows des CLI
+CLI_MAX_BYTES = 128 * 1024 * 1024  # taille totale lue pour l'empreinte
+CLI_MAX_FILES = 2000
 _BLOCK = 64 * 1024
+
+
+class ConfigTooBig(GitError):
+    """`.codex/` ou `.agents/` dépasse le plafond de taille ou de nombre de fichiers."""
 
 
 def _file_digest(path: Path) -> str:
@@ -156,6 +162,7 @@ def cli_config_fingerprint(project: Path) -> str:
     Tout fichier compte, lu en entier par blocs. Un lien compte par son texte, sans être suivi.
     """
     parts = []
+    files = total = 0
     for top in CLI_DIRS:
         root = project / top
         if root.is_symlink() or (root.exists() and not root.is_dir()):
@@ -167,6 +174,13 @@ def cli_config_fingerprint(project: Path) -> str:
             dirnames.sort()
             here = Path(dirpath)
             for name in sorted(filenames + [d for d in dirnames if (here / d).is_symlink()]):
+                files += 1
+                total += (here / name).lstat().st_size if (here / name).is_file() else 0
+                if files > CLI_MAX_FILES or total > CLI_MAX_BYTES:
+                    raise ConfigTooBig(
+                        f"{', '.join(CLI_DIRS)} : plus de {CLI_MAX_FILES} fichiers ou "
+                        f"{CLI_MAX_BYTES >> 20} Mio : réduire ces dossiers ou les sortir du projet"
+                    )
                 parts.append(f"{(here / name).relative_to(project)}\n{_entry(here / name)}")
     return _sha("\n--\n".join(parts))
 

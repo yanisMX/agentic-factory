@@ -33,7 +33,14 @@ def check_common(ctx: GuardContext) -> Verdict:
             "la table des rôles a changé (config.toml) : annuler le changement, "
             "ou le faire entre deux tickets"
         )
-    if snap.cli_config is not None and gitops.cli_config_fingerprint(p) != snap.cli_config:
+    try:
+        cli_changed = snap.cli_config is not None and (
+            gitops.cli_config_fingerprint(p) != snap.cli_config
+        )
+    except gitops.ConfigTooBig as exc:
+        reasons.append(str(exc))
+        cli_changed = False
+    if cli_changed:
         paths = ", ".join(gitops.CLI_DIRS)
         reasons.append(f"la configuration des CLI a changé ({paths}) : annuler le changement")
     reasons.extend(_factory_reasons(ctx, snap.factory_commit))

@@ -21,6 +21,7 @@ from factory import (
     roles,
     roles_store,
     shots,
+    snapshot,
     vault,
 )
 from factory.advance import advance
@@ -28,7 +29,7 @@ from factory.guards import build_context, check
 from factory.init import InitError, init, init_socle
 from factory.install import InstallRefused, install
 from factory.machine import role_of
-from factory.next_step import Step, next_step
+from factory.next_step import Step, next_step, plan_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 from factory.state import StateError
 from factory.stats import (
@@ -357,6 +358,24 @@ def _print_guard(agent: str, feature: str, ticket: str, project: Path, factory: 
     return 1
 
 
+def _drift_refusal(project: Path, feature: str) -> str | None:
+    """Raison de ne pas démarrer : une référence a changé depuis le passage refusé du ticket."""
+    planned = plan_step(project, feature)
+    before = snapshot.load(project)
+    same = isinstance(planned, Step) and before is not None
+    if not same or before is None or not isinstance(planned, Step):
+        return None
+    if (before.feature, before.ticket) != (feature, planned.ticket):
+        return None
+    changed = snapshot.drifted(project, before)
+    if not changed:
+        return None
+    return (
+        f"{' ; '.join(changed)} a changé depuis le dernier passage de {feature}/{planned.ticket} : "
+        "annuler le changement, puis relancer next"
+    )
+
+
 def _print_next(project: Path, feature: str) -> int:
     project = project.resolve()
     try:
@@ -364,8 +383,16 @@ def _print_next(project: Path, feature: str) -> int:
     except (roles.RoleError, tomllib.TOMLDecodeError) as exc:
         print(f"Refusé : {exc}", file=sys.stderr)
         return 1
-    print(lock.describe(project))
-    result = next_step(project, feature)
+    try:
+        refusal = _drift_refusal(project, feature)
+        if refusal:
+            print(f"Refusé : {refusal}", file=sys.stderr)
+            return 1
+        print(lock.describe(project))
+        result = next_step(project, feature)
+    except gitops.ConfigTooBig as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
     journal_path = project / journal.JOURNAL
     if journal_path.exists():
         print(f"\n--- {journal.JOURNAL} ---")

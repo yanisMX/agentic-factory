@@ -154,8 +154,8 @@ def run_bounded(
 
     def drain() -> None:
         assert process.stdout is not None
-        log_path.unlink(missing_ok=True)  # jamais d'écriture à travers un lien posé par l'agent
         try:
+            log_path.unlink(missing_ok=True)  # jamais d'écriture à travers un lien posé par l'agent
             fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         except OSError as exc:  # lien reposé entre `unlink` et `open` : on tue la CLI, on le dit
             drain_error.append(exc)
