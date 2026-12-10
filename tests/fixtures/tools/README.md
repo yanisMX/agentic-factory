@@ -15,7 +15,7 @@ Enregistrées le 2026-12-08 avec codex-cli 0.174.0 et agy 1.5.25, par des prompt
 
 Sans `-c approval_policy="never"`, Codex avertit sur la sortie d'erreur que la configuration demande une approbation humaine, et rejette les demandes. Toujours passer `approval_policy="never"`.
 
-Hook de Codex : non enregistré. Il demande une approbation unique de l'utilisateur dans `~/.codex/hooks.json` (décision du 2026-12-08 : approbation guidée par `factory install`, jamais `--dangerously-bypass-hook-trust`).
+Hook de Codex : enregistré le 2026-12-10. Il lit `~/.codex/hooks.json`, au format JSON de Claude Code ; la fixture est `codex/hook-input.json`. L'approbation est demandée au premier lancement, et toute modification de l'entrée la redemande. La transmission de `FACTORY_DELEGATE` au processus du hook n'est pas encore prouvée.
 
 ## Antigravity (`agy -p --output-format stream-json`)
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -96,9 +97,75 @@ def test_critere_5_codex_home_sous_le_faux_dossier_sert_encore(
     assert "--tool codex" in (alt / "hooks.json").read_text()
 
 
-def test_la_fixture_de_tests_retire_codex_home() -> None:
-    """Une fixture autouse de conftest.py retire $CODEX_HOME de chaque test."""
-    assert "CODEX_HOME" not in os.environ
+def test_la_fixture_de_tests_retire_codex_home(tmp_path: Path) -> None:
+    """Une fixture autouse de conftest.py retire $CODEX_HOME, même posé dans l'environnement."""
+    probe = tmp_path / "test_sonde.py"
+    probe.write_text("import os\n\ndef test_sonde():\n    assert 'CODEX_HOME' not in os.environ\n")
+    tests_dir = str(Path(__file__).parent)
+    env = {**os.environ, "CODEX_HOME": str(tmp_path / "x"), "PYTHONPATH": tests_dir}
+    run = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "--noconftest",
+            "-p",
+            "conftest",
+            str(probe),
+            "-p",
+            "no:cacheprovider",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        check=False,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_critere_5_codex_home_egal_a_home_sert_encore(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    install(home, repo=repo, now=NOW)
+    assert "--tool codex" in (home / "hooks.json").read_text()
+
+
+def test_critere_5_codex_home_hors_du_dossier_personnel_reel_sert_a_install(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Quand --home est le dossier personnel (HOME), $CODEX_HOME peut être ailleurs."""
+    perso = tmp_path / "perso"
+    perso.mkdir()
+    ailleurs = tmp_path / "volume" / "codex"
+    ailleurs.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(perso))  # HOME factice : le garde FACTORY_TESTING se lève
+    monkeypatch.delenv("FACTORY_TESTING")
+    monkeypatch.setenv("CODEX_HOME", str(ailleurs))
+    install(perso, repo=repo, now=NOW)
+    assert "--tool codex" in (ailleurs / "hooks.json").read_text()
+    assert (ailleurs / "skills" / "tdd").is_symlink()
+
+
+def test_critere_3_l_empreinte_suit_le_hooks_json_de_codex_home_hors_du_dossier_personnel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    perso = tmp_path / "perso"
+    perso.mkdir()
+    ailleurs = tmp_path / "volume" / "codex"
+    ailleurs.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(perso))
+    monkeypatch.setenv("CODEX_HOME", str(ailleurs))
+    projet = tmp_path / "projet"
+    projet.mkdir()
+    before = gitops.cli_config_fingerprint(projet)
+    (ailleurs / "hooks.json").write_text("{}\n")
+    assert gitops.cli_config_fingerprint(projet) != before
+    assert str(ailleurs / "hooks.json") in gitops.cli_config_paths()
 
 
 # --- empreinte des hooks de l'utilisateur -----------------------------------------------------
@@ -163,6 +230,7 @@ def test_critere_6_un_verrou_illisible_fait_refuser_l_ecriture_de_la_table(
     code = main(["roles", *command, "--project", str(site)])
     err = capsys.readouterr().err
     assert code == 1 and "Refusé : " in err and "Traceback" not in err
+    assert "verrou illisible" in err
     assert not (site / ".factory" / "config.toml").exists()
 
 
