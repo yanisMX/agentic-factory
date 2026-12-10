@@ -1,7 +1,7 @@
 # 12: documentation des deux voies de lancement
 
 Status: ready
-Blocked by: 07, 08, 10, 11
+Blocked by: 07, 08, 10, 11, 17, 18
 Spec stories: 4, 5, 15
 Security boundary: no
 Kind: docs
