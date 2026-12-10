@@ -379,8 +379,8 @@ def test_critere_4_l_autre_outil_reste_installe_quand_un_seul_est_ignore(
 def test_critere_5_install_ecrit_dans_codex_home_quand_la_variable_est_posee(
     home: Path, repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    alt = tmp_path / "codex-ailleurs"
-    alt.mkdir()
+    alt = home / "codex-ailleurs"  # sous --home : seul cas où CODEX_HOME sert (revue 18-security-1)
+    alt.mkdir(parents=True)
     monkeypatch.setenv("CODEX_HOME", str(alt))
     install(home, repo=repo, now=NOW)
     assert (alt / "skills" / "tdd").is_symlink()

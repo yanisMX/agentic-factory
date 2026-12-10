@@ -48,6 +48,7 @@ def _no_real_vault(
     """Aucun test n'écrit dans le coffre Obsidian réel de l'utilisateur (ticket v2-13)."""
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path_factory.mktemp("config")))
     monkeypatch.delenv("FACTORY_VAULT", raising=False)
+    monkeypatch.delenv("CODEX_HOME", raising=False)  # 18-security-1
 
 
 @pytest.fixture
