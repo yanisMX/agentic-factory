@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
+from factory import gitops
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 
 PROTECTED = (
@@ -107,13 +108,18 @@ def _install_tools(
     """Skills et hooks de Codex et d'agy, seulement si leur dossier personnel existe."""
     skills = [(rel, src) for rel, src in plan(repo) if rel.startswith("skills/")]
     launcher = shlex.quote(str(claude / LAUNCHER))
-    codex_home = os.environ.get("CODEX_HOME")
+    codex = gitops.codex_dir(home)
+    if codex is None:
+        report.notes.append(
+            ".codex : $CODEX_HOME est hors de --home ; l'outil est ignoré pour ne rien écrire "
+            "hors du dossier personnel visé."
+        )
     tools = [
-        (".codex", Path(codex_home) if codex_home else home / ".codex", ("skills",), _codex_hook),
+        (".codex", codex, ("skills",), _codex_hook),
         (".gemini", home / ".gemini", ("config", "skills"), _agy_hook),
     ]
     for label, root, parts, hook in tools:
-        if not root.is_dir():
+        if root is None or not root.is_dir():
             continue
         why = _unsafe(home, root, parts)
         if why:

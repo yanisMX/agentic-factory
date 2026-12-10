@@ -105,8 +105,10 @@ def _write(role: str, block: str, project: Path | None) -> Path:
 def _delegation_held(project: Path) -> bool:
     try:
         held = lock.read(project)
-    except (gitops.GitError, OSError, ValueError, KeyError):
-        return False  # pas de dépôt ou de verrou lisible : rien ne tient le projet
+    except gitops.GitError:
+        return False  # pas de dépôt : rien ne tient le projet
+    except (OSError, ValueError, KeyError):  # verrou illisible : on ne sait pas, on refuse (C13)
+        return True
     return held is not None and held.delegation is not None and held.active(datetime.now())
 
 
