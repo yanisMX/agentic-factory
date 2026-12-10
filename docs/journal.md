@@ -412,3 +412,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-11 00:44 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | next : lancer factory-developer | en cours
 - 2026-12-11 00:44 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | next : lancer factory-developer | en cours
 - 2026-12-11 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | advance accepté (red) | code
+- 2026-12-11 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | code | next : lancer factory-developer | en cours
+- 2026-12-11 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | code | tests-fix manuel (tests-fix-1) : Critère 3 : renommage du test du compteur de quotas, qui vit dans .git/factory/quota_refusals.json et non dans state.json. Corps inchangé. Passé par tests-fix, car le guard de l'étape tests lit un renommage comme une suppression. | code

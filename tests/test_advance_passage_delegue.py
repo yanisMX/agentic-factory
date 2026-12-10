@@ -804,7 +804,7 @@ def test_revue_securite_08_3_scenario_a_trois_quotas_poses_par_l_agent_sont_refu
     assert ticket_state(env)["attempts"] == 1
 
 
-def test_revue_securite_08_3_le_compteur_de_quotas_est_ecrit_par_advance_dans_state_json(
+def test_revue_securite_08_3_le_compteur_de_quotas_est_ecrit_dans_git_factory_quota_refusals_json(
     world: Env, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Le compteur `quota_refusals` du ticket suit les refus « quota » sans tentative."""
