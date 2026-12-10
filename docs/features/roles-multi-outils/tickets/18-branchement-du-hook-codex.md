@@ -1,6 +1,6 @@
 # 18: branchement du hook Codex et durcissement de l'installation
 
-Status: in-progress
+Status: done
 Blocked by: 11
 Spec stories: 14, 15
 Security boundary: yes
