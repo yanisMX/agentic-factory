@@ -372,3 +372,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-10 14:50 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | tests-fix manuel (tests-fix-2) : tests/test_hook_codex.py lignes 520 et 524 : type: ignore[attr-defined] devenus inutiles, car hook_reads_tool_call est déclaré dans ToolAdapter ; mypy les signalait unused-ignore. | code
 - 2026-12-10 14:50 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
 - 2026-12-10 15:00 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | advance accepté (green) | review
+- 2026-12-10 15:00 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | next : lancer factory-reviewer | en cours
+- 2026-12-10 15:04 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | revue docs/features/roles-multi-outils/reviews/18-1.md lue | clean
+- 2026-12-10 15:04 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | advance accepté (review-1) | security-review
