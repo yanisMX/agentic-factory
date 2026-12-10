@@ -364,3 +364,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-10 12:24 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | security-review | advance accepté (security-1) | done
 - 2026-12-10 12:24 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | ready | next : lancer factory-developer | en cours
 - 2026-12-10 14:08 | claude-code/claude-opus-5-5 | -/- | - | note : Enregistrement réel du hook Codex fait avec l'utilisateur (approbation unique, sans contournement) : hooks dans ~/.codex/hooks.json au format JSON de Claude Code, entrée tool_name Bash et tool_input.command. Ticket 18 corrigé : plus de profil -p factory. | -
+- 2026-12-10 14:08 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | ready | next : lancer factory-developer | en cours
+- 2026-12-10 14:15 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | ready | advance accepté (red) | code
