@@ -37,3 +37,7 @@ Review 08-6, à appliquer ici :
 Revue 09-1 : ajouter `("acceptance", "factory-acceptance-tester")` aux tests CLI de lecture seule (critère 3 du ticket 09), y compris `--mode plan` pour agy.
 
 Revue 09-2 : dans le tableau des menaces de `architecture.md`, les lignes C2 et C6 ont 5 cellules au lieu de 4. Fusionner le texte de protection dans la cellule « Protection ».
+
+Ticket 18, revues 18-1 et 18-security-2 :
+- Dans `architecture.md`, écrire que `$CODEX_HOME` est relu à chaque `next` et `advance`. Si la variable change entre les deux, le passage est refusé (échec fermé).
+- Le README présente le hook Codex : il est dans `~/.codex/hooks.json`, `install` guide l'approbation unique, et toute modification la redemande. Il présente aussi les deux risques restants de C6 : `~/.codex/config.toml` est hors de l'empreinte, et la transmission de `FACTORY_DELEGATE` au hook n'est pas prouvée.
