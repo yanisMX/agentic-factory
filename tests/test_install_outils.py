@@ -161,22 +161,19 @@ def test_critere_3_dry_run_ne_cree_pas_hooks_json(home: Path, repo: Path) -> Non
     assert not (home / ".gemini" / "config" / "hooks.json").exists()
 
 
-def test_critere_4_le_hook_codex_est_dans_un_fichier_propre_a_l_usine(
-    home: Path, repo: Path
-) -> None:
-    files = with_tools(home)
+def test_critere_4_le_hook_codex_est_dans_hooks_json(home: Path, repo: Path) -> None:
+    (home / ".codex").mkdir(parents=True)
     install(home, repo=repo, now=NOW)
-    known = {Path(rel).name for rel in files if rel.startswith(".codex/")} | {"skills"}
-    new = [p for p in (home / ".codex").iterdir() if p.name not in known]
-    assert new, "aucun fichier de l'usine dans .codex"
-    assert any("pre-bash" in p.read_text() and "--tool codex" in p.read_text() for p in new)
-    assert (home / ".codex" / "hooks.json").read_text() == files[".codex/hooks.json"]
+    text = (home / ".codex" / "hooks.json").read_text()
+    assert "pre-bash" in text and "--tool codex" in text
+    assert not (home / ".codex" / "factory.config.toml").exists()
 
 
 def test_critere_4_install_guide_l_approbation_sans_contournement(
     home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with_tools(home)
+    (home / ".codex" / "hooks.json").unlink()  # l'approbation se guide à la création du fichier
     capsys.readouterr()
     assert main(["install", "--home", str(home)]) == 0
     captured = capsys.readouterr()
@@ -212,23 +209,6 @@ def test_critere_5_agents_skills_absent_n_est_pas_cree(home: Path, repo: Path) -
     assert not (home / ".agents").exists()
 
 
-def test_critere_4_le_hook_codex_est_dans_factory_config_toml(home: Path, repo: Path) -> None:
-    with_tools(home)
-    install(home, repo=repo, now=NOW)
-    text = (home / ".codex" / "factory.config.toml").read_text()
-    assert "pre-bash" in text and "--tool codex" in text
-
-
-def test_critere_4_factory_config_toml_d_un_autre_contenu_n_est_pas_ecrase(
-    home: Path, repo: Path
-) -> None:
-    with_tools(home)
-    mine = home / ".codex" / "factory.config.toml"
-    mine.write_text("# à moi\n")
-    install(home, repo=repo, now=NOW)
-    assert mine.read_text() == "# à moi\n"
-
-
 @pytest.mark.parametrize("link_rel", [".codex/skills", ".gemini/config/skills", ".gemini/config"])
 def test_critere_5_dossier_de_skills_lie_vers_agents_fait_sauter_l_outil(
     home: Path, repo: Path, link_rel: str, capsys: pytest.CaptureFixture[str]
@@ -251,4 +231,5 @@ def test_critere_5_dossier_de_skills_lie_vers_agents_fait_sauter_l_outil(
     assert main(["install", "--home", str(home)]) == 0
     assert tree(home / ".agents") == before
     out = capsys.readouterr()
-    assert out.out + out.err  # une note explique le saut
+    text = out.out + out.err  # la note dit que l'outil est ignoré
+    assert link_rel.split("/")[0] in text and "ignor" in text

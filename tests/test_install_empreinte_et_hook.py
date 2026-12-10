@@ -180,7 +180,7 @@ def test_note_hook_chaque_adaptateur_declare_son_outil_shell_et_le_besoin_de_del
 
 def test_note_hook_valeurs_declarees_par_outil() -> None:
     declared = {n: (a.shell_tool_name, a.requires_delegate_env) for n, a in tools.ADAPTERS.items()}
-    assert declared["codex"] == ("Bash", False)
+    assert declared["codex"] == ("Bash", True)
     assert declared["agy"] == ("run_command", True)
     assert declared["claude-code"] == ("Bash", False)
 
@@ -207,8 +207,11 @@ def test_note_hook_l_exigence_de_delegation_vient_de_l_adaptateur(
         "tool_name": "Bash",
         "tool_input": {"command": f"cat {GIT_DIR}/config"},
     }
-    assert run_hook("codex", bad) != 0  # codex n'exige pas FACTORY_DELEGATE
+    assert (
+        run_hook("codex", bad) == 0
+    )  # codex exige FACTORY_DELEGATE : hors de l'usine, ne gêne pas
+    monkeypatch.setattr(tools.ADAPTERS["codex"], "requires_delegate_env", False)
+    assert run_hook("codex", bad) != 0  # déclaré sans exigence : le filtre agit partout
     monkeypatch.setattr(tools.ADAPTERS["codex"], "requires_delegate_env", True)
-    assert run_hook("codex", bad) == 0  # déclaré exigeant : hors de l'usine, ne gêne pas
     monkeypatch.setenv("FACTORY_DELEGATE", "1")
     assert run_hook("codex", bad) != 0

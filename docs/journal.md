@@ -366,3 +366,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-10 14:08 | claude-code/claude-opus-5-5 | -/- | - | note : Enregistrement réel du hook Codex fait avec l'utilisateur (approbation unique, sans contournement) : hooks dans ~/.codex/hooks.json au format JSON de Claude Code, entrée tool_name Bash et tool_input.command. Ticket 18 corrigé : plus de profil -p factory. | -
 - 2026-12-10 14:08 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | ready | next : lancer factory-developer | en cours
 - 2026-12-10 14:15 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | ready | advance accepté (red) | code
+- 2026-12-10 14:15 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-10 14:16 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | tests-fix manuel (tests-fix-1) : Anciens tests du ticket 11 mis au critère 1 du ticket 18 (enregistrement réel du hook Codex) : hook dans ~/.codex/hooks.json au lieu de factory.config.toml, codex exige FACTORY_DELEGATE, note « ignor » cherchée au lieu d'une sortie non vide. | code
