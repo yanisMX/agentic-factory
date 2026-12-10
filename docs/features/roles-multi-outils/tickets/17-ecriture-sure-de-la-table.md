@@ -1,6 +1,6 @@
 # 17: écriture sûre de la table des rôles
 
-Status: ready
+Status: in-progress
 Blocked by: 14
 Spec stories: 1, 2
 Security boundary: yes

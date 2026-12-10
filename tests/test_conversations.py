@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -28,6 +30,7 @@ from test_delegate import (
     to_code_phase,
 )
 
+import factory as _factory_pkg
 from factory import conversations
 from factory.conversations import Conversation
 
@@ -498,11 +501,6 @@ def test_revue_07_2_un_lien_sur_le_fichier_temporaire_n_ecrase_pas_sa_cible(
 
 
 # --- Revue de sécurité 07-1 : FIFO et fichier trop gros ------------------------------------
-
-import subprocess  # noqa: E402
-import sys  # noqa: E402
-
-import factory as _factory_pkg  # noqa: E402
 
 _REPO_ROOT = str(Path(_factory_pkg.__file__).resolve().parent.parent)
 _LIMIT_S = 20
