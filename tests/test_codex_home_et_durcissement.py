@@ -171,7 +171,10 @@ def test_critere_6_un_verrou_illisible_fait_refuser_l_ecriture_de_la_table(
 
 def test_critere_2_une_entree_codex_avec_un_tool_call_filtre_quand_meme_la_commande() -> None:
     payload = json.loads(FIXTURE.read_text())
-    payload["tool_input"]["command"] = PUSH
-    payload["toolCall"] = {"name": "autre", "args": {"CommandLine": "echo bonjour"}}
+    # Commande absente : seul ce chemin lit le nom de l'outil (`_is_shell_tool`). Codex donne
+    # `tool_name` ; un `toolCall` ne doit pas le masquer.
+    del payload["tool_input"]["command"]
+    payload["toolCall"] = {"name": "autre", "args": {"CommandLine": PUSH}}
     result = hook("--tool", "codex", payload=payload, delegate=True)
     assert result.returncode == 2, result.stderr
+    assert "commande shell absente" in result.stderr
