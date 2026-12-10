@@ -872,3 +872,30 @@ def test_revue_securite_08_3_scenario_b_un_delegate_imbrique_est_refuse_et_ne_la
     assert delegate_child(env).returncode == 0
     assert (env.bin / "nested.rc").read_text() == "1"
     assert [c for c in calls(env) if c["tool"] == "agy"] == []
+
+
+def test_critere_2_le_4e_quota_compte_une_tentative_et_nomme_le_plafond(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Critère 2 (revue 08-6) : la sortie d'`advance` donne la raison du refus compté."""
+    env = world
+    next_step(env.project, "demo", factory_root=usine(env))
+    for _ in range(FREE_QUOTAS):
+        agent_delegates_quota(env, capsys)
+        advance_cli(env, capsys)
+    agent_delegates_quota(env, capsys)
+    code, out = advance_cli(env, capsys)
+    assert code == 1
+    assert "plafond de 3 refus quota sans tentative atteint" in out
+    assert ticket_state(env)["attempts"] == 1
+
+
+def test_critere_2_un_quota_sous_le_plafond_ne_nomme_pas_le_plafond(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = world
+    next_step(env.project, "demo", factory_root=usine(env))
+    agent_delegates_quota(env, capsys)
+    code, out = advance_cli(env, capsys)
+    assert code == 1 and QUOTA in out
+    assert "plafond" not in out

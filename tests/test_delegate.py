@@ -802,3 +802,30 @@ def test_critere_8_refus_lien_symbolique_sur_le_dossier_de_delegation(
     assert calls(world) == []
     assert victim.read_text() == "intact"
     assert sorted(p.name for p in target.iterdir()) == ["demo-01-1.log"]
+
+
+@pytest.mark.parametrize(
+    ("tool", "flag", "value"), [("codex", "-s", "read-only"), ("agy", "--mode", "plan")]
+)
+def test_critere_4_delegate_final_en_acceptation_lance_le_testeur_en_lecture_seule(
+    world: Env, capsys: pytest.CaptureFixture[str], tool: str, flag: str, value: str
+) -> None:
+    """Critère 4 (revue 09-1) : `delegate <feature> final`, phase `acceptance`."""
+    env = world
+    (env.project / "docs/features/demo/tickets/01-ticket.md").write_text(
+        "# 01: Ticket 01\n\nStatus: done\nBlocked by: None\nSpec stories: 1\n"
+        "Security boundary: no\n\n## What to build\nQuelque chose.\n"
+    )
+    state = {"feature": "demo", "feature_phase": "acceptance", "final_cycles": 1}
+    state["tickets"] = {"01": {"phase": "done"}}
+    (env.project / "docs/features/demo/state.json").write_text(json.dumps(state))
+    git(env.project, "add", "-A")
+    git(env.project, "commit", "-q", "-m", "acceptation")
+    assign(env, tool, "gpt-6-sol", role="acceptance-tester")
+    stream = codex_stream("RAPPORT") if tool == "codex" else agy_stream("RAPPORT")
+    put_fake(env, tool, stream=stream, last_message="RAPPORT")
+    assert run(["next", "demo", "--project", str(env.project)]) == 0
+    code, out = delegate(env, capsys, ticket="final")
+    assert code == 0, out
+    argv = calls(env)[-1]["argv"]
+    assert [flag, value] in [argv[i : i + 2] for i in range(len(argv) - 1)]

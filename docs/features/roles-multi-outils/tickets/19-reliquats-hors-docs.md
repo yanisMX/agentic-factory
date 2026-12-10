@@ -1,6 +1,6 @@
 # 19: reliquats hors documentation
 
-Status: ready
+Status: in-progress
 Blocked by: 12, 18
 Spec stories: 9, 13
 Security boundary: yes

@@ -150,6 +150,7 @@ def test_critere_5_codex_home_hors_du_dossier_personnel_reel_sert_a_install(
     monkeypatch.setenv("HOME", str(perso))  # HOME factice : le garde FACTORY_TESTING se lève
     monkeypatch.delenv("FACTORY_TESTING")
     monkeypatch.setenv("CODEX_HOME", str(ailleurs))
+    assert Path.home() == perso  # jamais le vrai dossier personnel
     install(perso, repo=repo, now=NOW)
     assert "--tool codex" in (ailleurs / "hooks.json").read_text()
     assert (ailleurs / "skills" / "tdd").is_symlink()
@@ -230,6 +231,22 @@ def test_critere_6_un_verrou_illisible_fait_refuser_l_ecriture_de_la_table(
     lock = site / GIT_DIR / "factory" / "lock.json"
     lock.parent.mkdir(parents=True, exist_ok=True)
     lock.write_text(content, encoding="utf-8", errors="surrogateescape")
+    capsys.readouterr()
+    code = main(["roles", *command, "--project", str(site)])
+    err = capsys.readouterr().err
+    assert code == 1 and "Refusé : " in err and "Traceback" not in err
+    assert "verrou illisible" in err
+    assert not (site / ".factory" / "config.toml").exists()
+
+
+@pytest.mark.parametrize("content", ["[]", '{"holder": "x", "since": 1, "activity": "2026-12-10"}'])
+@pytest.mark.parametrize("command", [["set", "developer", "codex"], ["reset", "developer"]])
+def test_critere_5_un_verrou_mal_forme_fait_refuser_l_ecriture_sans_trace(
+    site: Path, capsys: pytest.CaptureFixture[str], command: list[str], content: str
+) -> None:
+    lock = site / GIT_DIR / "factory" / "lock.json"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.write_text(content, encoding="utf-8")
     capsys.readouterr()
     code = main(["roles", *command, "--project", str(site)])
     err = capsys.readouterr().err

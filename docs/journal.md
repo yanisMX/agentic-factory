@@ -406,3 +406,9 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-11 00:29 | claude-code/claude-opus-5-5 | roles-multi-outils/12 | docs | next : lancer factory-architect | en cours
 - 2026-12-11 00:29 | claude-code/claude-opus-5-5 | roles-multi-outils/12 | docs | next : lancer factory-architect | en cours
 - 2026-12-11 00:39 | claude-code/claude-opus-5-5 | roles-multi-outils/12 | ready | advance accepté (docs) | done
+- 2026-12-11 00:39 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 00:39 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 19 écrit avant la revue de sécurité finale : critère 3 du ticket 12 (gabarit .tmpl refusé par le garde-fou docs), raison du plafond quota, renommage de test, test CLI acceptance, lock.json mal formé, garde Path.home dans un test. Recommandations de l'architecte (ticket 12) et des revues 18-3 et 18-security-2. | -
+- 2026-12-11 00:39 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | next : lancer factory-developer | en cours
+- 2026-12-11 00:44 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | next : lancer factory-developer | en cours
+- 2026-12-11 00:44 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | next : lancer factory-developer | en cours
+- 2026-12-11 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | advance accepté (red) | code
