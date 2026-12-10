@@ -69,6 +69,8 @@ class HookReply:
 
 class ToolAdapter(Protocol):
     name: str
+    shell_tool_name: str  # nom de l'outil shell dans l'entrée du hook
+    requires_delegate_env: bool  # le hook ne s'applique que sous FACTORY_DELEGATE
 
     def invocation(self, spec: PassSpec) -> Invocation: ...
 
@@ -87,13 +89,6 @@ class ToolAdapter(Protocol):
     def hook_reply(self, reasons: Sequence[str]) -> HookReply: ...
 
     def valid_conversation_id(self, value: str) -> bool: ...
-
-
-class HookDeclarations(Protocol):
-    """Ce que chaque adaptateur déclare pour le hook `pre-bash` (lu par `factory.hook`)."""
-
-    shell_tool_name: str  # nom de l'outil shell dans l'entrée du hook
-    requires_delegate_env: bool  # le hook ne s'applique que sous FACTORY_DELEGATE
 
 
 # --- Aides communes des adaptateurs ---------------------------------------------

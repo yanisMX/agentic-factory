@@ -108,8 +108,16 @@ def _install_tools(
 ) -> None:
     """Skills et hooks de Codex et d'agy, seulement si leur dossier personnel existe."""
     skills = [(rel, src) for rel, src in plan(repo) if rel.startswith("skills/")]
+    skipped: set[str] = set()
     for tool_dir, skills_dir in TOOL_SKILLS.items():
         if not (home / tool_dir).is_dir():
+            continue
+        if _linked_below(home, tool_dir, skills_dir):
+            report.notes.append(
+                f"{tool_dir} : un dossier de {skills_dir} est un lien ; l'outil est ignoré "
+                "pour ne rien écrire hors de son dossier."
+            )
+            skipped.add(tool_dir)
             continue
         for rel, source in skills:
             name = rel.removeprefix("skills/")
@@ -127,10 +135,20 @@ def _install_tools(
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.symlink_to(source)
     launcher = shlex.quote(str(claude / LAUNCHER))
-    if (home / ".gemini").is_dir():
+    if (home / ".gemini").is_dir() and ".gemini" not in skipped:
         _agy_hook(home / AGY_HOOKS, launcher, dry_run, report)
-    if (home / ".codex").is_dir():
+    if (home / ".codex").is_dir() and ".codex" not in skipped:
         _codex_hook(home / CODEX_HOOKS, launcher, dry_run, report)
+
+
+def _linked_below(home: Path, tool_dir: str, skills_dir: str) -> bool:
+    """Un dossier sous celui de l'outil, jusqu'aux skills, est un lien (critère 5, C19)."""
+    path = home / tool_dir
+    for part in Path(skills_dir).relative_to(tool_dir).parts:
+        path = path / part
+        if path.is_symlink():
+            return True
+    return False
 
 
 def agy_hooks_text(launcher: str) -> str:
@@ -174,12 +192,14 @@ def _agy_hook(target: Path, launcher: str, dry_run: bool, report: InstallReport)
 
 
 def _codex_hook(target: Path, launcher: str, dry_run: bool, report: InstallReport) -> None:
-    if _own_file(target, codex_hooks_text(launcher), dry_run, report) == "differs":
+    state = _own_file(target, codex_hooks_text(launcher), dry_run, report)
+    if state == "differs":
         report.notes.append(f"{target} existe déjà avec un autre contenu : il n'est pas modifié.")
-    report.notes.append(
-        "Codex : approuve le hook de l'usine une fois. Lance `codex -p factory`, ouvre la "
-        "liste des hooks et approuve le hook `pre-bash` ; Codex ne l'exécute pas avant."
-    )
+    if state == "created":
+        report.notes.append(
+            "Codex : approuve le hook de l'usine une fois. Lance `codex -p factory`, ouvre la "
+            "liste des hooks et approuve le hook `pre-bash` ; Codex ne l'exécute pas avant."
+        )
 
 
 def plan(repo: Path) -> list[tuple[str, Path]]:

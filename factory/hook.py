@@ -18,12 +18,10 @@ import shlex
 import sys
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
-from typing import cast
 
 from factory import gitops, tools
 from factory.guards import build_context, check
 from factory.snapshot import DEFAULT_FACTORY_ROOT
-from factory.tools.base import HookDeclarations
 
 REFUSE = 2
 FORBIDDEN_GIT = {
@@ -103,22 +101,21 @@ def _stop(agent: str, payload: dict[str, object], factory_root: Path) -> int:
     )
 
 
-def _declared(tool: str) -> HookDeclarations:
-    return cast(HookDeclarations, tools.ADAPTERS[tool])
-
-
 def _is_shell_tool(tool: str, payload: dict[str, object]) -> bool:
     """Outil shell déclaré par l'adaptateur ; une autre valeur n'est pas une commande (C18)."""
-    shell = _declared(tool).shell_tool_name
-    call = payload.get("toolCall")  # agy ; les autres outils donnent `tool_name`
-    name = call.get("name") if isinstance(call, dict) else payload.get("tool_name", call)
+    shell = tools.ADAPTERS[tool].shell_tool_name
+    call = payload.get("toolCall")  # agy seul ; Claude Code et Codex donnent `tool_name`
+    if tool == "agy" and isinstance(call, dict):
+        name = call.get("name")
+    else:
+        name = payload.get("tool_name", call)
     return not isinstance(name, str) or name == shell  # doute : outil shell
 
 
 def _pre_bash_tool(tool: str, raw: str) -> int:
     """Filtre d'un outil délégué, dans la forme de refus de cet outil (ticket 09)."""
     adapter = tools.ADAPTERS[tool]
-    if _declared(tool).requires_delegate_env and not os.environ.get("FACTORY_DELEGATE"):
+    if adapter.requires_delegate_env and not os.environ.get("FACTORY_DELEGATE"):
         return 0  # hors de l'usine : ne gêne pas les sessions de l'utilisateur
     reasons: list[str]
     try:
