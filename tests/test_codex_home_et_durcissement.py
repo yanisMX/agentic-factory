@@ -115,6 +115,10 @@ def test_la_fixture_de_tests_retire_codex_home(tmp_path: Path) -> None:
             str(probe),
             "-p",
             "no:cacheprovider",
+            # Dossier temporaire propre : sinon, sous `tmp_path_retention_policy=none` (runner du
+            # garde-fou), ce pytest imbriqué efface les dossiers temporaires du pytest parent.
+            "--basetemp",
+            str(tmp_path / "basetemp"),
         ],
         env=env,
         capture_output=True,
