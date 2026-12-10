@@ -28,12 +28,10 @@ LAUNCHER = "agentic-factory-bin/factory-hook"
 # lanceur → module Python exécuté
 LAUNCHERS = {LAUNCHER: "factory.hook", "agentic-factory-bin/factory": "factory"}
 BACKUP_DIR = "agentic-factory-backup"
-# Dossiers de skills des autres outils (relatifs au dossier personnel), posés si l'outil existe.
-TOOL_SKILLS = {".codex": ".codex/skills", ".gemini": ".gemini/config/skills"}
-# Jamais touchés (menace C19) : auth.json, config.toml, hooks.json de Codex, réglages et jetons
-# d'agy, `~/.agents/skills`. Seuls les dossiers de skills et deux fichiers de l'usine sont écrits.
-AGY_HOOKS = ".gemini/config/hooks.json"
-CODEX_HOOKS = ".codex/factory.config.toml"
+# Skills et hook de Codex (`$CODEX_HOME` ou ~/.codex) et d'agy, posés si leur dossier existe.
+# Jamais touchés (menace C19) : auth.json, config.toml, réglages et jetons
+# d'agy, `~/.agents/skills`. Seuls les dossiers de skills et les deux `hooks.json` (créés
+# s'ils manquent) sont écrits.
 
 
 class InstallRefused(Exception):
@@ -108,25 +106,30 @@ def _install_tools(
 ) -> None:
     """Skills et hooks de Codex et d'agy, seulement si leur dossier personnel existe."""
     skills = [(rel, src) for rel, src in plan(repo) if rel.startswith("skills/")]
-    skipped: set[str] = set()
-    for tool_dir, skills_dir in TOOL_SKILLS.items():
-        if not (home / tool_dir).is_dir():
+    launcher = shlex.quote(str(claude / LAUNCHER))
+    codex_home = os.environ.get("CODEX_HOME")
+    tools = [
+        (".codex", Path(codex_home) if codex_home else home / ".codex", ("skills",), _codex_hook),
+        (".gemini", home / ".gemini", ("config", "skills"), _agy_hook),
+    ]
+    for label, root, parts, hook in tools:
+        if not root.is_dir():
             continue
-        if _linked_below(home, tool_dir, skills_dir):
+        why = _unsafe(home, root, parts)
+        if why:
             report.notes.append(
-                f"{tool_dir} : un dossier de {skills_dir} est un lien ; l'outil est ignoré "
-                "pour ne rien écrire hors de son dossier."
+                f"{label} : {why} ; l'outil est ignoré pour ne rien écrire hors de son dossier."
             )
-            skipped.add(tool_dir)
             continue
+        skills_dir = root.joinpath(*parts)
         for rel, source in skills:
             name = rel.removeprefix("skills/")
-            target = home / skills_dir / name
+            target = skills_dir / name
             if target.is_symlink() and target.resolve() == source.resolve():
                 report.actions.append(Action("unchanged", target, source))
                 continue
             if target.exists() or target.is_symlink():
-                key = f"{skills_dir}/{name}"
+                key = f"{label}/{'/'.join(parts)}/{name}"
                 report.actions.append(Action("backup", target, backup.path_for(key)))
                 if not dry_run:
                     backup.move(target, key)
@@ -134,21 +137,24 @@ def _install_tools(
             if not dry_run:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.symlink_to(source)
-    launcher = shlex.quote(str(claude / LAUNCHER))
-    if (home / ".gemini").is_dir() and ".gemini" not in skipped:
-        _agy_hook(home / AGY_HOOKS, launcher, dry_run, report)
-    if (home / ".codex").is_dir() and ".codex" not in skipped:
-        _codex_hook(home / CODEX_HOOKS, launcher, dry_run, report)
+        hooks_file = root / ("hooks.json" if label == ".codex" else "config/hooks.json")
+        hook(hooks_file, launcher, dry_run, report)
 
 
-def _linked_below(home: Path, tool_dir: str, skills_dir: str) -> bool:
-    """Un dossier sous celui de l'outil, jusqu'aux skills, est un lien (critère 5, C19)."""
-    path = home / tool_dir
-    for part in Path(skills_dir).relative_to(tool_dir).parts:
+def _unsafe(home: Path, root: Path, parts: tuple[str, ...]) -> str | None:
+    """Raison d'ignorer un outil : un chemin d'écriture sortirait de son dossier (C19)."""
+    agents = (home / ".agents").resolve()
+    resolved = root.resolve()
+    if resolved == agents or agents in resolved.parents:
+        return f"son dossier se résout sous {agents}"
+    path = root
+    for part in parts:
         path = path / part
         if path.is_symlink():
-            return True
-    return False
+            return f"{path} est un lien"
+    if path.exists() and not path.is_dir():
+        return f"{path} n'est pas un dossier"
+    return None
 
 
 def agy_hooks_text(launcher: str) -> str:
@@ -159,14 +165,8 @@ def agy_hooks_text(launcher: str) -> str:
 
 def codex_hooks_text(launcher: str) -> str:
     command = f"{launcher} pre-bash factory-delegate --tool codex"
-    return (
-        "# Généré par factory install : ne pas modifier à la main.\n"
-        "[[hooks.PreToolUse]]\n"
-        'matcher = "Bash"\n\n'
-        "[[hooks.PreToolUse.hooks]]\n"
-        'type = "command"\n'
-        f"command = {json.dumps(command)}\n"
-    )
+    block = {"matcher": "Bash", "hooks": [{"type": "command", "command": command}]}
+    return json.dumps({"hooks": {"PreToolUse": [block]}}, indent=2) + "\n"
 
 
 def _own_file(target: Path, text: str, dry_run: bool, report: InstallReport) -> str:
@@ -194,11 +194,15 @@ def _agy_hook(target: Path, launcher: str, dry_run: bool, report: InstallReport)
 def _codex_hook(target: Path, launcher: str, dry_run: bool, report: InstallReport) -> None:
     state = _own_file(target, codex_hooks_text(launcher), dry_run, report)
     if state == "differs":
-        report.notes.append(f"{target} existe déjà avec un autre contenu : il n'est pas modifié.")
+        report.notes.append(
+            f"{target} existe déjà et n'est pas modifié. Ajoute ce bloc au tableau "
+            f"PreToolUse de ses hooks :\n{codex_hooks_text(launcher)}"
+        )
     if state == "created":
         report.notes.append(
-            "Codex : approuve le hook de l'usine une fois. Lance `codex -p factory`, ouvre la "
-            "liste des hooks et approuve le hook `pre-bash` ; Codex ne l'exécute pas avant."
+            "Codex : lance `codex` une fois et accepte le hook de l'usine quand Codex le demande "
+            "(approuver). Codex ne l'exécute pas avant ; toute modification de l'entrée "
+            "redemande l'approbation."
         )
 
 

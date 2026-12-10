@@ -370,3 +370,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-10 14:16 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | tests-fix manuel (tests-fix-1) : Anciens tests du ticket 11 mis au critère 1 du ticket 18 (enregistrement réel du hook Codex) : hook dans ~/.codex/hooks.json au lieu de factory.config.toml, codex exige FACTORY_DELEGATE, note « ignor » cherchée au lieu d'une sortie non vide. | code
 - 2026-12-10 14:16 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
 - 2026-12-10 14:50 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | tests-fix manuel (tests-fix-2) : tests/test_hook_codex.py lignes 520 et 524 : type: ignore[attr-defined] devenus inutiles, car hook_reads_tool_call est déclaré dans ToolAdapter ; mypy les signalait unused-ignore. | code
+- 2026-12-10 14:50 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-10 15:00 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | advance accepté (green) | review

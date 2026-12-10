@@ -41,7 +41,7 @@ def check_common(ctx: GuardContext) -> Verdict:
         reasons.append(str(exc))
         cli_changed = False
     if cli_changed:
-        paths = ", ".join(gitops.CLI_DIRS)
+        paths = gitops.cli_config_paths()
         reasons.append(f"la configuration des CLI a changé ({paths}) : annuler le changement")
     reasons.extend(_factory_reasons(ctx, snap.factory_commit))
     reasons.extend(_bookkeeping_reasons(ctx))

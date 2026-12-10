@@ -153,7 +153,21 @@ def _file_digest(path: Path) -> str:
 def _entry(path: Path) -> str:
     if path.is_symlink():  # le texte du lien compte, jamais sa cible
         return "link " + os.readlink(path)
-    return "file " + _file_digest(path) if path.is_file() else "other"
+    if not path.is_file():
+        return "other"
+    exec_bit = "x" if path.stat().st_mode & 0o111 else "-"  # le bit exécutable compte
+    return f"file {exec_bit} " + _file_digest(path)
+
+
+def user_hook_files() -> list[Path]:
+    """Fichiers de hooks de l'utilisateur lus par agy et Codex (`$CODEX_HOME` pour Codex)."""
+    codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    return [Path.home() / ".gemini" / "config" / "hooks.json", codex / "hooks.json"]
+
+
+def cli_config_paths() -> str:
+    """Dossiers du projet et hooks de l'utilisateur, pour les messages de refus."""
+    return ", ".join([*CLI_DIRS, *map(str, user_hook_files())])
 
 
 def cli_config_fingerprint(project: Path) -> str:
@@ -161,7 +175,7 @@ def cli_config_fingerprint(project: Path) -> str:
 
     Tout fichier compte, lu en entier par blocs. Un lien compte par son texte, sans être suivi.
     """
-    parts = []
+    parts = [f"{hook}\n{_entry(hook)}" for hook in user_hook_files()]
     files = total = 0
     for top in CLI_DIRS:
         root = project / top
@@ -175,13 +189,26 @@ def cli_config_fingerprint(project: Path) -> str:
             here = Path(dirpath)
             for name in sorted(filenames + [d for d in dirnames if (here / d).is_symlink()]):
                 files += 1
-                total += (here / name).lstat().st_size if (here / name).is_file() else 0
+                try:
+                    info = (here / name).lstat()
+                    total += info.st_size if stat.S_ISREG(info.st_mode) else 0
+                    entry = _entry(here / name)
+                except OSError as exc:  # fichier retiré pendant le parcours
+                    raise ConfigTooBig(
+                        f"{here / name} : illisible pendant le parcours ({exc})"
+                    ) from exc
                 if files > CLI_MAX_FILES or total > CLI_MAX_BYTES:
                     raise ConfigTooBig(
                         f"{', '.join(CLI_DIRS)} : plus de {CLI_MAX_FILES} fichiers ou "
                         f"{CLI_MAX_BYTES >> 20} Mio : réduire ces dossiers ou les sortir du projet"
                     )
-                parts.append(f"{(here / name).relative_to(project)}\n{_entry(here / name)}")
+                parts.append(f"{(here / name).relative_to(project)}\n{entry}")
+            files += sum(1 for d in dirnames if not (here / d).is_symlink())  # dossiers ordinaires
+            if files > CLI_MAX_FILES:
+                raise ConfigTooBig(
+                    f"{', '.join(CLI_DIRS)} : plus de {CLI_MAX_FILES} fichiers ou dossiers : "
+                    "réduire ces dossiers ou les sortir du projet"
+                )
     return _sha("\n--\n".join(parts))
 
 

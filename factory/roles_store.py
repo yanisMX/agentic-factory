@@ -5,11 +5,13 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import stat
 import tomllib
 from collections.abc import Mapping
+from datetime import datetime
 from pathlib import Path
 
-from factory import roles, safe_io, vault
+from factory import gitops, lock, roles, safe_io, vault
 from factory.roles import RoleSetting, RoleTable
 
 
@@ -62,16 +64,8 @@ def _without_block(text: str, role: str) -> str:
     return "\n".join(out).rstrip("\n")
 
 
-def _write(role: str, block: str, project: Path | None) -> Path:
-    path = _project_file(project) if project is not None else _factory_file()
-    if path.is_symlink():
-        raise roles.RoleError(f"{path} : écriture refusée, c'est un lien symbolique")
-    if project is not None and path.parent.is_symlink():  # C13 : .factory redirigerait l'écriture
-        raise roles.RoleError(f"{path} : écriture refusée, .factory est un lien symbolique")
-    exists = path.exists()
-    old = _read_text(path) if exists else ""
-    if exists and not os.access(path, os.W_OK):
-        raise roles.RoleError(f"{path} : écriture refusée, fichier en lecture seule")
+def _compose(path: Path, old: str, role: str, block: str) -> str | None:
+    """Nouveau texte du fichier, ou None s'il n'y a rien à retirer ; refus nommé sinon."""
     kept = _without_block(old, role)
     parts = [p for p in (kept, block.rstrip("\n")) if p]
     text = "\n\n".join(parts) + "\n" if parts else ""
@@ -84,11 +78,76 @@ def _write(role: str, block: str, project: Path | None) -> Path:
     if (role in written) != bool(block):
         raise roles.RoleError(f"{path} : écriture refusée, bloc [roles.{role}] non reconnu")
     if not block and text.strip() == old.strip():
-        return path  # rien à retirer : aucun fichier écrit
+        return None  # rien à retirer : aucun fichier écrit
+    return text
+
+
+def _write(role: str, block: str, project: Path | None) -> Path:
+    if project is not None:
+        return _write_project(role, block, project)
+    path = _factory_file()
+    if path.is_symlink():
+        raise roles.RoleError(f"{path} : écriture refusée, c'est un lien symbolique")
+    exists = path.exists()
+    old = _read_text(path) if exists else ""
+    if exists and not os.access(path, os.W_OK):
+        raise roles.RoleError(f"{path} : écriture refusée, fichier en lecture seule")
+    text = _compose(path, old, role, block)
+    if text is None:
+        return path
     try:  # remplace le fichier sans suivre un lien posé entre le contrôle et l'écriture
         safe_io.write_text_atomic(path, text)
     except OSError as exc:
         raise roles.RoleError(f"{path} : écriture impossible ({exc})") from exc
+    return path
+
+
+def _delegation_held(project: Path) -> bool:
+    try:
+        held = lock.read(project)
+    except (gitops.GitError, OSError, ValueError, KeyError):
+        return False  # pas de dépôt ou de verrou lisible : rien ne tient le projet
+    return held is not None and held.delegation is not None and held.active(datetime.now())
+
+
+def _write_project(role: str, block: str, project: Path) -> Path:
+    """Écrit `<projet>/.factory/config.toml` par descripteur : C13, aucun chemin re-résolu."""
+    folder = project / ".factory"
+    path = folder / "config.toml"
+    if _delegation_held(project):
+        raise roles.RoleError(f"{path} : écriture refusée, verrou de délégation tenu")
+    try:
+        folder.mkdir(exist_ok=True)
+        dir_fd = os.open(folder, os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY)
+    except OSError as exc:  # lien, fichier à la place du dossier, droits
+        raise roles.RoleError(
+            f"{path} : écriture refusée, .factory est un lien symbolique ou illisible ({exc})"
+        ) from exc
+    try:
+        try:
+            info = os.stat("config.toml", dir_fd=dir_fd, follow_symlinks=False)
+        except FileNotFoundError:
+            info = None
+        if info is not None and stat.S_ISLNK(info.st_mode):
+            raise roles.RoleError(f"{path} : écriture refusée, c'est un lien symbolique")
+        old = ""
+        if info is not None:
+            text = safe_io.read_text_safe("config.toml", dir_fd=dir_fd)
+            if text is None:
+                raise roles.RoleError(
+                    f"{path} : fichier illisible (lien, non régulier, trop gros ou non UTF-8)"
+                )
+            if not os.access("config.toml", os.W_OK, dir_fd=dir_fd):
+                raise roles.RoleError(f"{path} : écriture refusée, fichier en lecture seule")
+            old = text
+        new = _compose(path, old, role, block)
+        if new is not None:
+            try:
+                safe_io.write_text_atomic_at(dir_fd, "config.toml", new)
+            except OSError as exc:
+                raise roles.RoleError(f"{path} : écriture impossible ({exc})") from exc
+    finally:
+        os.close(dir_fd)
     return path
 
 

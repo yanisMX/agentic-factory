@@ -28,6 +28,7 @@ class AgyAdapter:
     name = "agy"
     shell_tool_name = "run_command"  # nom de l'outil shell dans l'entrée du hook
     requires_delegate_env = True  # hook actif seulement sous FACTORY_DELEGATE
+    hook_reads_tool_call = True
 
     def invocation(self, spec: PassSpec) -> Invocation:
         check_ids(spec, self.valid_conversation_id)

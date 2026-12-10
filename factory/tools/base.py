@@ -71,6 +71,7 @@ class ToolAdapter(Protocol):
     name: str
     shell_tool_name: str  # nom de l'outil shell dans l'entrée du hook
     requires_delegate_env: bool  # le hook ne s'applique que sous FACTORY_DELEGATE
+    hook_reads_tool_call: bool  # l'entrée du hook porte `toolCall` (agy) et non `tool_name`
 
     def invocation(self, spec: PassSpec) -> Invocation: ...
 

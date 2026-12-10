@@ -103,9 +103,10 @@ def _stop(agent: str, payload: dict[str, object], factory_root: Path) -> int:
 
 def _is_shell_tool(tool: str, payload: dict[str, object]) -> bool:
     """Outil shell déclaré par l'adaptateur ; une autre valeur n'est pas une commande (C18)."""
-    shell = tools.ADAPTERS[tool].shell_tool_name
+    adapter = tools.ADAPTERS[tool]
+    shell = adapter.shell_tool_name
     call = payload.get("toolCall")  # agy seul ; Claude Code et Codex donnent `tool_name`
-    if tool == "agy" and isinstance(call, dict):
+    if adapter.hook_reads_tool_call and isinstance(call, dict):
         name = call.get("name")
     else:
         name = payload.get("tool_name", call)

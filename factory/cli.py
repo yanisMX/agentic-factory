@@ -362,10 +362,11 @@ def _drift_refusal(project: Path, feature: str) -> str | None:
     """Raison de ne pas démarrer : une référence a changé depuis le passage refusé du ticket."""
     planned = plan_step(project, feature)
     before = snapshot.load(project)
-    same = isinstance(planned, Step) and before is not None
-    if not same or before is None or not isinstance(planned, Step):
-        return None
-    if (before.feature, before.ticket) != (feature, planned.ticket):
+    if (
+        not isinstance(planned, Step)
+        or before is None
+        or (before.feature, before.ticket) != (feature, planned.ticket)
+    ):
         return None
     changed = snapshot.drifted(project, before)
     if not changed:
