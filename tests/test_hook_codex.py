@@ -517,11 +517,11 @@ def test_critere_6_la_regle_de_c13_decrit_le_descripteur_et_le_verrou() -> None:
 
 @pytest.mark.parametrize("name", list(tools.ADAPTERS))
 def test_note_chaque_adaptateur_declare_s_il_lit_l_appel_d_outil_du_hook(name: str) -> None:
-    assert isinstance(tools.ADAPTERS[name].hook_reads_tool_call, bool)  # type: ignore[attr-defined]
+    assert isinstance(tools.ADAPTERS[name].hook_reads_tool_call, bool)
 
 
 def test_note_seul_agy_lit_l_appel_d_outil_du_hook() -> None:
-    declared = {n: a.hook_reads_tool_call for n, a in tools.ADAPTERS.items()}  # type: ignore[attr-defined]
+    declared = {n: a.hook_reads_tool_call for n, a in tools.ADAPTERS.items()}
     assert declared == {"agy": True, "codex": False, "claude-code": False}
 
 
