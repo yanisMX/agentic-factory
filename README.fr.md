@@ -68,7 +68,49 @@ Ordre de grandeur pour 3 tickets : ~7 passages d'agents au lieu de ~19 (estimati
 
 `factory-architect`, `factory-developer`, `factory-reviewer`, `factory-security-reviewer`, `factory-acceptance-tester`, `factory-integrator`. Le contrat commun est dans `skills/pipeline/ARTIFACTS.md`.
 
-Le développeur travaille en deux étapes sur un même ticket : les tests rouges, puis, repris par l'orchestrateur (SendMessage) après le commit rouge, le code. Il garde ainsi le contexte du ticket, et le garde-fou de chaque étape reste celui de la phase. Après une review bloquante, l'orchestrateur lance un développeur neuf.
+Le développeur travaille en deux étapes sur un même ticket : les tests rouges, puis, repris par l'orchestrateur (SendMessage) après le commit rouge, le code. Il garde ainsi le contexte du ticket, et le garde-fou de chaque étape reste celui de la phase. Après une review bloquante, l'orchestrateur lance un développeur neuf. Pour un développeur tenu par Codex ou agy, `factory delegate` applique la même règle : reprise de la conversation après le commit rouge, conversation neuve après une review bloquante.
+
+## Rôles et outils
+
+Claude Code orchestre toujours. Chaque rôle peut être tenu par un autre outil : Claude Code, Codex (`codex`) ou Antigravity (`agy`). Un second modèle relit alors le travail de l'auteur, et la charge se répartit sur plusieurs abonnements.
+
+```bash
+factory roles                                   # outil, modèle, effort, durée maximale et source de chaque rôle
+factory roles set developer agy --model M --effort high
+factory roles set reviewer codex --project .    # ce projet seulement
+factory roles reset reviewer --project .        # retour au réglage de l'usine
+```
+
+- La table de l'usine est dans `$XDG_CONFIG_HOME/agentic-factory/config.toml`. Un projet remplace un rôle dans `.factory/config.toml`, ignoré par Git. L'entrée du projet remplace toute l'entrée de l'usine pour ce rôle.
+- Sans table, chaque rôle reste sur Claude Code : rien ne change.
+- Rôles : `architect`, `developer`, `reviewer`, `security-reviewer`, `acceptance-tester`, `integrator`. Efforts : de `low` à `max` (et `ultra` pour Codex). Durée maximale : 60 minutes par défaut, 1440 au plus.
+- Change la table entre deux tickets, jamais pendant un passage : `advance` refuse un passage pendant lequel la table a changé.
+
+Quand `factory next` affiche une ligne `Outil: <outil>/<modèle>`, l'orchestrateur lance `factory delegate <fonctionnalité> <ticket>` au lieu d'un sous-agent. La commande construit le prompt à partir de `agents/<rôle>.md`, lance la CLI de l'outil sans interface dans le projet, et écrit le rapport final dans `.factory/delegate/<fonctionnalité>-<ticket>-<n>.md`.
+
+| Code de sortie | Sens | Étape suivante |
+|---|---|---|
+| 0 | rapport écrit | le lire, puis `factory advance` (jetons et durée vont dans le commit) |
+| 75 | quota épuisé (heure de remise à zéro si l'outil la donne) | attendre, ou relancer ce passage par `factory delegate <fonctionnalité> <ticket> --tool <autre outil>` |
+| 1 | erreur, ou durée maximale dépassée | `factory advance`, qui compte le passage comme refusé |
+
+`--tool` et `--model` changent un seul passage, jamais la table ; le journal note la substitution. `factory advance` reste le seul juge, quel que soit l'outil : il rejoue les mêmes garde-fous. Un passage délégué n'a pas de hook de fin d'agent : `advance` est son seul garde-fou.
+
+**Rôles en lecture seule.** Un reviewer Codex tourne dans la sandbox `read-only` : il ne peut pas rejouer une mutation, et sa review le dit. **Antigravity a ici une vraie limite :** en `--mode plan`, agy refuse toute commande shell, même en lecture. Un reviewer agy ne peut lancer ni les tests ni `git diff`. Préfère Codex ou Claude Code pour les rôles reviewer, security-reviewer et acceptance-tester.
+
+**Hooks.** Le filtre `pre-bash` de l'usine (ni commit, ni reset, ni push…) est branché dans chaque outil quand sa CLI le permet. C'est une prévention ; la garantie reste `advance`.
+
+- Claude Code : passé par `--settings` à chaque passage.
+- Codex : `factory install` écrit le hook dans `~/.codex/hooks.json` (ou `$CODEX_HOME/hooks.json`), seulement si le fichier manque ; sinon il affiche le bloc à ajouter. Codex demande d'approuver le hook une fois : lance `codex` une fois et accepte-le, comme `install` l'explique. Toute modification du fichier redemande l'approbation. L'usine n'utilise jamais `--dangerously-bypass-hook-trust`.
+- agy : `factory install` écrit le hook dans `~/.gemini/config/hooks.json` s'il manque. Un hook d'agy en erreur laisse passer la commande.
+
+**Risques restants.**
+
+- Les outils tournent sous le même utilisateur système : chacun peut lire sur le disque les fichiers d'identifiants des autres (`~/.codex/auth.json`, `~/.gemini/…`). Seules les variables d'environnement sont filtrées. Studio lève ce risque avec un utilisateur système par outil.
+- Le prompt et le code du projet partent chez le fournisseur de chaque outil choisi. Codex peut lire `.env` ; agy le protège.
+- `~/.codex/config.toml` est hors de l'empreinte contrôlée par `advance`, car Codex l'écrit lui-même (approbations). Une modification pendant un passage passe inaperçue.
+- Rien ne prouve que Codex transmet `FACTORY_DELEGATE` à son hook. Sinon, le hook de Codex ne refuse rien.
+- Le relais Claude Code (`--tool claude-code`) n'a pas encore mené un rôle qui écrit des fichiers : un test de fumée manuel reste à faire.
 
 ## Mesurer
 

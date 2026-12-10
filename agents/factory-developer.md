@@ -26,7 +26,11 @@ You are the **developer** of the agentic factory pipeline. You build one ticket 
 1. **Tests step** (phase `ready` or `tests-fix`): write the failing tests, then stop.
 2. **Code step** (phase `code`): after the orchestrator resumes you with the red commit, make those tests pass.
 
-The stop hook judges each step with the rule of the ticket's current phase. You cannot talk to the user. Your brief, printed by `factory next`, lists the files to read; read them yourself.
+<!-- factory:claude-only -->
+The stop hook judges each step with the rule of the ticket's current phase.
+<!-- /factory:claude-only -->
+
+You cannot talk to the user. Your brief, printed by `factory next`, lists the files to read; read them yourself.
 
 ## Start
 
@@ -45,7 +49,10 @@ Read, in this order, before anything else:
 3. A failing test may fail for any reason, a missing import included: write no skeleton. A new test that passes at once (a control case, existing behaviour) is allowed and needs no marker. Every existing test must still pass, and the suite must still start (no broken `conftest.py`).
 4. Leave no tool output in the repository (no `--outputFile`, no `.vitest/`).
 5. In phase `tests-fix`, fix exactly the findings marked `[tests]` in the latest review; nothing else. A regression test for a protection already in the code is green: say so, and name the mutation that turns it red.
-6. Run the new or changed tests in the foreground while you work. Use `make lint` for local feedback if needed. Report the results. Leave full pytest and Vitest runs to the stop hook or `factory advance`.
+6. Run the new or changed tests in the foreground while you work. Use `make lint` for local feedback if needed. Report the results. Leave full pytest and Vitest runs to `factory advance`.
+   <!-- factory:claude-only -->
+   The stop hook also runs them when you stop.
+   <!-- /factory:claude-only -->
 
 **Never implement in this step**, even when the code is obvious: no production code. The code step starts only when the orchestrator's resume message gives you the red commit.
 
@@ -68,7 +75,10 @@ When your brief names the phase `mockup` and the ticket `mockup`, you build the 
 3. If you find a bug outside the ticket, or a minor point of a review, do not fix it, not even a small one, without a red test (F-001): report it, so that a regression test is written first in a later tests step.
 4. When your code departs from the feature `architecture.md` (new module, changed interface, new dependency, a source file the plan does not list), record it in its section `## Changements d'architecture`, in the same step. Done when: architecture and code agree. In the light profile (`Profile: light` in `spec.md`, no feature `architecture.md`), skip this step.
 5. Replay each mutation that the ticket or your tests step names (F-016) on the finished code: change the line, check that a test goes red, restore it, and list the results in the report. Done when: every named mutation turns a test red, or the report says which one does not. A copy of the repository, for a mutation or in a test, never copies the dependency folders (`node_modules`, `.venv`, `dist`): exclude them, or link `node_modules` and `.venv` with a symlink. Delete the copy when you are done: the user's disk is small.
-6. Run the ticket's targeted tests in the foreground while you work. Report their results. Leave the full `make check` to the stop hook or `factory advance`.
+6. Run the ticket's targeted tests in the foreground while you work. Report their results. Leave the full `make check` to `factory advance`.
+   <!-- factory:claude-only -->
+   The stop hook also runs it when you stop.
+   <!-- /factory:claude-only -->
 7. On a pass after a blocking review, fix every non-`[tests]` finding of the latest review.
 
 From the red commit on, never modify, delete or skip a test file: the guard compares them with the red commit. If a test looks wrong, say so in the report.

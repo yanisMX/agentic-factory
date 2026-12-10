@@ -50,7 +50,7 @@ Réglage par défaut proposé : orchestrateur et architecte sur Claude Code, `fa
 6. Pour un rôle en lecture seule (reviewer, security-reviewer, acceptance-tester), Codex tourne en sandbox `read-only` et Antigravity en mode `plan`, ou dans un équivalent que l'architecte vérifie. Le garde-fou de l'arbre inchangé reste rejoué par `advance`. (US 8)
 7. Après un commit rouge accepté, `factory delegate` sur l'étape code du même ticket reprend la conversation enregistrée du développeur. Après une review bloquante, il démarre une conversation neuve. (US 6, 7)
 8. Un passage délégué enregistre ses jetons et sa durée par une note `factory usage`, sans que l'orchestrateur les recopie. Une valeur que la CLI ne donne pas est notée « inconnue ». (US 10)
-9. Sur un quota épuisé, `factory delegate` sort avec le code 75, écrit la raison et l'heure de remise à zéro si l'outil la donne, et ne compte pas de passage refusé. (US 12)
+9. Sur un quota épuisé, `factory delegate` sort avec le code 75, écrit la raison et l'heure de remise à zéro si l'outil la donne, et ne compte pas de passage refusé. Ce refus gratuit a un plafond de 3 de suite sur un même ticket : le 4e quota de suite compte une tentative (menace C12). (US 12)
 10. `factory delegate --tool <outil> [--model M]` lance ce seul passage avec un autre outil ; la table ne change pas. Le journal note la substitution. (US 13)
 11. Au-delà de la durée maximale (défaut 60 minutes, réglable par rôle), `factory delegate` arrête la CLI et sort en erreur ; `advance` compte alors le passage comme refusé. (US 16)
 12. Si la CLI de l'outil permet un hook avant chaque commande shell, `factory delegate` y branche le filtre `pre-bash` existant. Sinon, la documentation le dit, et la garantie reste `advance`. (US 14)
