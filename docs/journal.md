@@ -385,3 +385,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-10 23:43 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | tests-fix manuel (tests-fix-4) : test_critere_2_une_entree_codex_avec_un_tool_call_filtre_quand_meme_la_commande gardait la commande : _is_shell_tool n'était jamais atteint, la mutation de 18-1 restait verte. Commande retirée, refus « commande shell absente » exigé. | code
 - 2026-12-10 23:43 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
 - 2026-12-10 23:53 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | advance accepté (green) | review
+- 2026-12-10 23:53 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | next : lancer factory-reviewer | en cours
+- 2026-12-10 23:58 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | revue docs/features/roles-multi-outils/reviews/18-2.md lue | blocking
+- 2026-12-10 23:58 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | advance accepté (review-2) | tests-fix
