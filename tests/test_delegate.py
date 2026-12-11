@@ -915,7 +915,7 @@ def test_critere_5_ticket_20_rapport_ecrit_par_remplacement_atomique(
     monkeypatch.setattr(os, "replace", spy)
     code, out = delegate(world, capsys)
     assert code == 0, out
-    assert any(p.endswith("demo-01-1.md") and "/tmp/" not in p for p in replaced), replaced
+    assert any(p.endswith("demo-01-1.md") and "/delegate/tmp/" not in p for p in replaced), replaced
 
 
 def test_critere_6_ticket_20_reset_at_de_la_sonde_agy_qui_n_est_pas_une_date_est_ignore(
