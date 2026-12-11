@@ -563,3 +563,44 @@ def test_critere_9_refus_code_2_et_raisons_sur_stderr(tool: str) -> None:
 @pytest.mark.parametrize("tool", ("claude-code", "codex"))
 def test_critere_9_refus_sans_raison_reste_un_refus(tool: str) -> None:
     assert tools.ADAPTERS[tool].hook_reply([]).code == 2
+
+
+# --- Ticket 20 : Codex sans fichier -o ------------------------------------------------
+
+
+def test_critere_1_ticket_20_codex_argv_sans_o_en_premier_passage_et_en_reprise() -> None:
+    adapter = tools.ADAPTERS["codex"]
+    assert "-o" not in adapter.invocation(spec("codex")).argv
+    assert "-o" not in adapter.invocation(spec("codex", resume_id=UUID)).argv
+
+
+def test_critere_2_ticket_20_codex_rapport_est_le_dernier_agent_message_du_flux() -> None:
+    def message(text: str) -> str:
+        item = {"id": "i", "type": "agent_message", "text": text}
+        return json.dumps({"type": "item.completed", "item": item})
+
+    source = [message("PREMIER"), message("DERNIER")]
+    _, out = run_stream("codex", source, 0, None)
+    assert out.status == "ok"
+    assert out.report == "DERNIER"
+
+
+def test_critere_2_ticket_20_codex_sans_agent_message_le_rapport_est_vide() -> None:
+    source = [line for line in lines("codex", "success.jsonl") if '"agent_message"' not in line]
+    _, out = run_stream("codex", source, 0, None)
+    assert not out.report
+
+
+def test_critere_6_ticket_20_sonde_agy_ignore_un_reset_time_qui_n_est_pas_une_date() -> None:
+    adapter = tools.ADAPTERS["agy"]
+
+    def usage(*resets: str) -> str:
+        buckets = [{"remaining_fraction": 0, "reset_time": r} for r in resets]
+        data = {"command": {"data": {"groups": [{"buckets": buckets}]}}}
+        return json.dumps(data)
+
+    assert adapter.reset_from_probe(usage("zzz\x1b[31m"), None) is None
+    assert adapter.reset_from_probe(usage("pas une date"), None) is None
+    assert adapter.reset_from_probe(usage("2026-12-08T04:32:12Z", "zzz"), None) == (
+        "2026-12-08T04:32:12Z"
+    )

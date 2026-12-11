@@ -74,6 +74,11 @@ if cfg.get("tamper_report"):
         path = cwd / ".factory" / "delegate" / f"demo-01-{{n}}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("FAUX RAPPORT ECRIT PAR L'AGENT")
+if cfg.get("plant_link"):
+    old = cwd / ".factory" / "delegate" / "tmp" / "demo-01-1.md"
+    old.parent.mkdir(parents=True, exist_ok=True)
+    old.unlink(missing_ok=True)
+    old.symlink_to(cfg["plant_link"])
 if cfg.get("sleep"):
     time.sleep(cfg["sleep"])
 if "-o" in args and cfg.get("last_message") is not None:
@@ -829,3 +834,115 @@ def test_critere_4_delegate_final_en_acceptation_lance_le_testeur_en_lecture_seu
     assert code == 0, out
     argv = calls(env)[-1]["argv"]
     assert [flag, value] in [argv[i : i + 2] for i in range(len(argv) - 1)]
+
+
+# --- Ticket 20 : rapport Codex lu dans le flux, sans fichier -o ----------------------
+
+
+def test_critere_1_ticket_20_delegate_ne_passe_pas_le_fichier_o_a_codex(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ready(world, capsys, stream=codex_stream("R"))
+    code, out = delegate(world, capsys)
+    assert code == 0, out
+    assert "-o" not in calls(world)[0]["argv"]
+
+
+def test_critere_2_ticket_20_rapport_pris_dans_le_flux_pas_dans_le_fichier(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ready(world, capsys, stream=codex_stream("TEXTE-DU-FLUX"), last_message="TEXTE-DU-FICHIER")
+    code, out = delegate(world, capsys)
+    assert code == 0, out
+    text = report_path(world, out).read_text(encoding="utf-8")
+    assert "TEXTE-DU-FLUX" in text
+    assert "TEXTE-DU-FICHIER" not in text
+
+
+def test_critere_2_ticket_20_sans_agent_message_le_passage_est_en_erreur(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines_ = [line for line in codex_stream("R").splitlines() if '"agent_message"' not in line]
+    ready(world, capsys, stream="\n".join(lines_) + "\n", last_message="TEXTE-DU-FICHIER")
+    code, out = delegate(world, capsys)
+    assert code == 1, out
+    assert "TEXTE-DU-FICHIER" not in out
+    assert reports(world) == []
+
+
+def test_critere_3_ticket_20_lien_plante_a_l_ancien_chemin_ne_fuit_pas_le_secret(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    secret = tmp_path / "secret.txt"
+    secret.write_bytes(b"SECRET-DE-L-UTILISATEUR\n")
+    ready(world, capsys, stream=codex_stream("VRAI-RAPPORT"), plant_link=str(secret))
+    code, out = delegate(world, capsys)
+    assert code == 0, out
+    text = report_path(world, out).read_text(encoding="utf-8")
+    assert "VRAI-RAPPORT" in text
+    assert "SECRET-DE-L-UTILISATEUR" not in text
+    assert secret.read_bytes() == b"SECRET-DE-L-UTILISATEUR\n"
+
+
+def test_critere_4_ticket_20_launcher_ne_lit_aucun_fichier_de_tmp_hors_safe_io(
+    world: Env, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ready(world, capsys, stream=codex_stream("R"), last_message="R")
+    seen: list[str] = []
+    real_read = Path.read_text
+
+    def spy(self: Path, *args: Any, **kwargs: Any) -> str:
+        seen.append(str(self))
+        return real_read(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", spy)
+    code, out = delegate(world, capsys)
+    assert code == 0, out
+    assert [p for p in seen if "/delegate/tmp/" in p] == []
+
+
+def test_critere_5_ticket_20_rapport_ecrit_par_remplacement_atomique(
+    world: Env, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ready(world, capsys, stream=codex_stream("R"))
+    replaced: list[str] = []
+    real_replace = os.replace
+
+    def spy(src: Any, dst: Any, *args: Any, **kwargs: Any) -> None:
+        replaced.append(str(dst))
+        real_replace(src, dst, *args, **kwargs)
+
+    monkeypatch.setattr(os, "replace", spy)
+    code, out = delegate(world, capsys)
+    assert code == 0, out
+    assert any(p.endswith("demo-01-1.md") and "/tmp/" not in p for p in replaced), replaced
+
+
+def test_critere_6_ticket_20_reset_at_de_la_sonde_agy_qui_n_est_pas_une_date_est_ignore(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stream = (FIXTURES / "agy" / "quota.jsonl").read_text()
+    usage = (FIXTURES / "agy" / "usage.json").read_text().strip()
+    usage = usage.replace("0.9985393285751343", "0")  # créneau 5 h épuisé
+    usage = usage.replace("2026-12-08T04:32:12Z", "\\u001b]0;PIRATE\\u0007zzz")
+    ready(world, capsys, "agy", stream=stream, exit=1, usage=usage)
+    code, out = delegate(world, capsys)
+    assert code == 75, out
+    assert "PIRATE" not in out
+    assert "\x1b" not in out
+
+
+def test_critere_7_ticket_20_lien_a_la_place_du_dossier_scratch_est_refuse(
+    world: Env, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    ready(world, capsys, stream=codex_stream("R"))
+    target = tmp_path / "cible"
+    target.mkdir()
+    tmp = world.project / ".factory" / "delegate" / "tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    (tmp / "demo-01-1-scratch").symlink_to(target)
+    code, out = delegate(world, capsys)
+    assert code == 1, out
+    assert "scratch" in out
+    assert calls(world) == []
+    assert list(target.iterdir()) == []

@@ -425,3 +425,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-11 01:08 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
 - 2026-12-11 01:12 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | revue docs/features/roles-multi-outils/reviews/final-security.md lue | blocking
 - 2026-12-11 01:12 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | advance accepté (final-security-1) | needs-ticket
+- 2026-12-11 01:13 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 20 écrit après la revue de sécurité finale bloquante : suppression de -o pour Codex (rapport lu dans le flux agent_message), recommandation de la revue ; plus trois mineurs de durcissement (écriture du rapport, reset_at d'agy, dossier scratch). | -
+- 2026-12-11 01:13 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | ready | next : lancer factory-developer | en cours
+- 2026-12-11 01:16 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | ready | advance accepté (red) | code
