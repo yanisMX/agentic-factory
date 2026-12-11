@@ -440,3 +440,10 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-11 01:37 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | security-review | next : lancer factory-security-reviewer | en cours
 - 2026-12-11 01:38 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | security-review | revue docs/features/roles-multi-outils/reviews/20-security-1.md lue | clean
 - 2026-12-11 01:38 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | security-review | advance accepté (security-1) | done
+- 2026-12-11 01:38 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:38 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | advance refusé | final-security
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | revue docs/features/roles-multi-outils/reviews/final-security-2.md lue | clean
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | advance accepté (final-security-2) | acceptance
