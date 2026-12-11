@@ -92,7 +92,7 @@ def test_critere_1_codex_ecriture_neuve() -> None:
     argv = inv.argv
     assert argv[:3] == ("codex", "exec", "--json")
     assert has_pair(argv, "-C", "/work/projet")
-    assert has_pair(argv, "-o", "/work/tmp/last.md")
+    assert "-o" not in argv  # ticket 20 : rapport lu dans le flux, plus de fichier -o
     assert has_pair(argv, "-c", 'approval_policy="never"')
     assert has_pair(argv, "-s", "workspace-write")
     assert argv[-1] == "-"

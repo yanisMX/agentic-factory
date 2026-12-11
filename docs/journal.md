@@ -428,3 +428,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-11 01:13 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 20 écrit après la revue de sécurité finale bloquante : suppression de -o pour Codex (rapport lu dans le flux agent_message), recommandation de la revue ; plus trois mineurs de durcissement (écriture du rapport, reset_at d'agy, dossier scratch). | -
 - 2026-12-11 01:13 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | ready | next : lancer factory-developer | en cours
 - 2026-12-11 01:16 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | ready | advance accepté (red) | code
+- 2026-12-11 01:16 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | next : lancer factory-developer | en cours
+- 2026-12-11 01:16 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | tests-fix manuel (tests-fix-1) : test_critere_1_codex_ecriture_neuve exigeait -o /work/tmp/last.md ; le ticket 20 (critère 1) retire -o de l'argv de Codex. L'assertion exige maintenant l'absence de -o. | code
