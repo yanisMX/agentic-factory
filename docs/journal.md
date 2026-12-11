@@ -459,3 +459,4 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - Temps : 4409 min depuis la première ligne de la fonctionnalité au journal
 
 - 2026-12-11 02:18 | claude-code/claude-opus-5-5 | roles-multi-outils/final | integration | advance accepté (integration-1) | done
+- 2026-12-11 10:09 | claude-code/claude-opus-5-5 | -/- | - | note : roles-multi-outils fusionnée sur main par la PR 11 (squash e8d5501), avec l'accord de l'utilisateur, sans CI : GitHub Actions n'a jamais tourné sur ce dépôt ; make check local vert (1371 tests). 8 leçons écrites. | -
