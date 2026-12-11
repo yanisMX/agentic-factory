@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
-from factory import gitops, journal, mockup, runner, vault
+from factory import gitops, journal, lock, mockup, pending, runner, snapshot, vault
 from factory.guards import FINAL, Verdict, build_context, check
 from factory.machine import (
     ARCHITECT,
@@ -71,6 +71,33 @@ class AdvanceResult:
     summary: str = ""
 
 
+def _early_refusal(project: Path, feature: str, ticket: str) -> AdvanceResult | None:
+    """Refus sans tentative : ticket inconnu, Status incohérent, phase non gérée."""
+    fdir = feature_dir(project, feature)
+    tickets = {t.num: t for t in load_tickets(fdir)}
+    state = load_state(fdir, list(tickets.values()))
+    if ticket not in state.tickets:
+        return AdvanceResult(False, "?", [f"ticket {ticket} inconnu dans {feature}"])
+    progress = state.tickets[ticket].progress
+    t = tickets[ticket]
+    expected = status_for(progress.phase)
+    if t.status != expected:
+        return AdvanceResult(
+            False,
+            progress.phase,
+            [
+                f"Status du ticket « {t.status} » incohérent avec la phase « {progress.phase} » "
+                f"(attendu « {expected} ») : statut modifié hors d'advance"
+            ],
+        )
+    architect = t.kind in ARCHITECT_KINDS and progress.phase == "ready"
+    if architect or (agent_for(progress.phase) and _COMMIT_PHASE.get(progress.phase)):
+        return None
+    return AdvanceResult(
+        False, progress.phase, [f"advance ne gère pas la phase {progress.phase!r}"]
+    )
+
+
 def advance(
     project: Path,
     feature: str,
@@ -82,7 +109,35 @@ def advance(
     problems = usage_problems(tokens, duration_ms)
     if problems:
         return AdvanceResult(False, "?", problems)
-    usage = usage_trailers(tokens, duration_ms)
+    snap = snapshot.load(project)
+    special = ticket in (mockup.MOCKUP, FINAL)
+    if not special:
+        early = _early_refusal(project, feature, ticket)
+        if early is not None:  # refus sans tentative : le passage en attente reste pour le suivant
+            return early
+    passage = pending.take(
+        project,
+        feature,
+        ticket,
+        snap.head if snap else None,
+        snap.delegated_n if snap else None,
+        snap.delegated_status if snap else None,
+    )
+    quota_key = f"{feature}/{ticket}"
+    if passage is not None and passage.status == "quota":
+        free = snapshot.quota_refusals(project, quota_key)
+        if special or free < MAX_FREE_QUOTAS:  # au-delà, le refus compte (faux quota, C12)
+            if not special:
+                snapshot.set_quota_refusals(project, quota_key, free + 1)
+            return AdvanceResult(False, "?", [QUOTA_MESSAGE])
+    quota_capped = passage is not None and passage.status == "quota"
+    interrupted = passage is not None and passage.status != "ok"
+    if interrupted and special:
+        return AdvanceResult(False, "?", [INTERRUPTED_MESSAGE])
+    if passage is not None:  # les valeurs données à la main priment
+        tokens = passage.tokens if tokens is None else tokens
+        duration_ms = passage.duration_ms if duration_ms is None else duration_ms
+    usage = usage_trailers(tokens, duration_ms, passage.tool if passage else _lock_tool(project))
     if ticket == mockup.MOCKUP:
         return _advance_mockup(project, feature, usage)
     if ticket == FINAL:
@@ -90,41 +145,31 @@ def advance(
     fdir = feature_dir(project, feature)
     tickets = {t.num: t for t in load_tickets(fdir)}
     state = load_state(fdir, list(tickets.values()))
-    if ticket not in state.tickets:
-        return AdvanceResult(False, "?", [f"ticket {ticket} inconnu dans {feature}"])
     record = state.tickets[ticket]
     progress = record.progress
     t = tickets[ticket]
-
-    expected = status_for(progress.phase)
-    if t.status != expected:
-        return AdvanceResult(
-            False,
-            progress.phase,
-            [
-                f"Status du ticket « {t.status} » incohérent avec la phase « {progress.phase} » "
-                f"(attendu « {expected} ») : statut modifié hors d'advance"
-            ],
-        )
     agent = agent_for(progress.phase)
     label = _COMMIT_PHASE.get(progress.phase)
     architect = t.kind in ARCHITECT_KINDS and progress.phase == "ready"
     step = architect_transition if architect else transition
     if architect:
         agent, label = ARCHITECT, t.kind
-    if agent is None or label is None:
-        return AdvanceResult(
-            False, progress.phase, [f"advance ne gère pas la phase {progress.phase!r}"]
-        )
+    if agent is None or label is None:  # déjà refusé par _early_refusal ; sert le typage
+        return AdvanceResult(False, progress.phase, ["phase non gérée"])
 
     ctx = build_context(project, feature, ticket, agent, factory_root or DEFAULT_FACTORY_ROOT)
     verdict = check(agent, ctx)
     event: Event = GuardPassed()
+    if verdict.ok and interrupted:  # même si le garde-fou passerait
+        verdict = Verdict(False, [INTERRUPTED_MESSAGE])
+    if quota_capped:  # le refus quota compte une tentative : on nomme le plafond
+        verdict = Verdict(False, [*verdict.reasons, QUOTA_CAP_MESSAGE])
     if verdict.ok and label in ("review", "security"):
         verdict, event = _read_review(project, feature, ticket, label, progress)
 
     if not verdict.ok:
         new = step(progress, AttemptFailed())
+        snapshot.set_quota_refusals(project, quota_key, 0)  # une tentative comptée
         state.tickets[ticket] = replace(record, progress=new)
         paths = [_rel(project, save_state(fdir, state))]
         if status_for(new.phase) != t.status:
@@ -156,6 +201,7 @@ def advance(
         return AdvanceResult(False, new.phase, verdict.reasons, sha, message.splitlines()[0])
 
     new = step(progress, event)
+    snapshot.set_quota_refusals(project, quota_key, 0)  # passage accepté
     state.tickets[ticket] = replace(record, progress=new)
     save_state(fdir, state)
     set_status(t.path, status_for(new.phase))
@@ -374,6 +420,12 @@ def _message(
     )
 
 
+MAX_FREE_QUOTAS = 3
+QUOTA_MESSAGE = "quota épuisé : attendre ou factory delegate --tool"
+QUOTA_CAP_MESSAGE = f"plafond de {MAX_FREE_QUOTAS} refus quota sans tentative atteint"
+INTERRUPTED_MESSAGE = "passage délégué interrompu"
+
+
 def usage_problems(tokens: object, duration_ms: object) -> list[str]:
     """Usage d'un passage (lu dans la notification de l'agent) : entier positif ou absent."""
     problems = []
@@ -385,8 +437,18 @@ def usage_problems(tokens: object, duration_ms: object) -> list[str]:
     return problems
 
 
-def usage_trailers(tokens: int | None, duration_ms: int | None) -> str:
-    lines = ""
+def _lock_tool(project: Path) -> str | None:
+    """Outil du détenteur du verrou (`outil/modèle`), pour un passage sans délégation."""
+    try:
+        held = lock.read(project)
+    except (OSError, ValueError, KeyError):
+        return None
+    tool = held.holder.split("/")[0] if held else None
+    return tool if tool and tool != journal.UNKNOWN and pending.valid_tool(tool) else None
+
+
+def usage_trailers(tokens: int | None, duration_ms: int | None, tool: str | None = None) -> str:
+    lines = f"Factory-Tool: {tool}\n" if tool else ""
     if tokens is not None:
         lines += f"Factory-Tokens: {tokens}\n"
     if duration_ms is not None:
