@@ -50,15 +50,20 @@ def read(project: Path) -> Lock | None:
     if not path.exists():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("verrou mal formé : objet JSON attendu")
     delegation = data.get("delegation")
-    return Lock(
-        holder=str(data["holder"]),
-        since=datetime.fromisoformat(data["since"]),
-        activity=datetime.fromisoformat(data["activity"]),
-        delegation={str(k): str(v) for k, v in delegation.items()}
-        if isinstance(delegation, dict)
-        else None,
-    )
+    try:
+        return Lock(
+            holder=str(data["holder"]),
+            since=datetime.fromisoformat(data["since"]),
+            activity=datetime.fromisoformat(data["activity"]),
+            delegation={str(k): str(v) for k, v in delegation.items()}
+            if isinstance(delegation, dict)
+            else None,
+        )
+    except TypeError as exc:  # une date qui n'est pas un texte
+        raise ValueError(f"verrou mal formé : {exc}") from exc
 
 
 def _write(project: Path, lock: Lock) -> None:

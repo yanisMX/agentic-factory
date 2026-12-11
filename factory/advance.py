@@ -130,6 +130,7 @@ def advance(
             if not special:
                 snapshot.set_quota_refusals(project, quota_key, free + 1)
             return AdvanceResult(False, "?", [QUOTA_MESSAGE])
+    quota_capped = passage is not None and passage.status == "quota"
     interrupted = passage is not None and passage.status != "ok"
     if interrupted and special:
         return AdvanceResult(False, "?", [INTERRUPTED_MESSAGE])
@@ -161,6 +162,8 @@ def advance(
     event: Event = GuardPassed()
     if verdict.ok and interrupted:  # même si le garde-fou passerait
         verdict = Verdict(False, [INTERRUPTED_MESSAGE])
+    if quota_capped:  # le refus quota compte une tentative : on nomme le plafond
+        verdict = Verdict(False, [*verdict.reasons, QUOTA_CAP_MESSAGE])
     if verdict.ok and label in ("review", "security"):
         verdict, event = _read_review(project, feature, ticket, label, progress)
 
@@ -419,6 +422,7 @@ def _message(
 
 MAX_FREE_QUOTAS = 3
 QUOTA_MESSAGE = "quota épuisé : attendre ou factory delegate --tool"
+QUOTA_CAP_MESSAGE = f"plafond de {MAX_FREE_QUOTAS} refus quota sans tentative atteint"
 INTERRUPTED_MESSAGE = "passage délégué interrompu"
 
 
