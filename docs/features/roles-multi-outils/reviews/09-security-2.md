@@ -1,7 +1,7 @@
 **Result:** done
 **Wrote:** rien, je suis en lecture seule. L'arbre de travail est inchangé, sauf `docs/journal.md`, que `factory next` avait déjà modifié.
 **Summary:** J'ai relu le modèle de menaces (C2, C5, C6, C12, C18) et le diff du ticket 09, de b1b31ce~1 à HEAD. Je me suis arrêté sur le correctif du bloquant de 09-security-1 (6f8e4ab, 1e98142, 1340155).
-- Le contournement en deux passages est fermé. `snapshot.take` (`/Users/yanismohamed/dev/agentic-factory/factory/snapshot.py:40-62`) reprend `roles_config`, `cli_config` et `git_meta` de l'instantané précédent du même ticket. Un changement fait pendant un passage refusé reste donc refusé.
+- Le contournement en deux passages est fermé. `snapshot.take` (`<dépôt>/factory/snapshot.py:40-62`) reprend `roles_config`, `cli_config` et `git_meta` de l'instantané précédent du même ticket. Un changement fait pendant un passage refusé reste donc refusé.
 - Le seul autre moyen de changer de ticket est un passage accepté, ou un ticket bloqué. Un ticket bloqué arrête `next` (`next_step.py:50-52`) et demande une décision humaine.
 - Le FIFO est refusé dans `roles_store._read`, et `RecursionError` est attrapée dans le hook.
 - `tests/test_lecture_seule_et_hooks.py` et `tests/test_advance_passage_delegue.py` passent : 87 tests, lancés au premier plan.

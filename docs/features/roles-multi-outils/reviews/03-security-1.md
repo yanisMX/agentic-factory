@@ -1,6 +1,6 @@
 **Result:** done
 **Wrote:** nothing. The working tree is unchanged: only `docs/journal.md` is modified, and it was modified before this review. All temporary copies are deleted.
-**Summary:** I did the security review of ticket 03, from f749c80~1 to HEAD. The files are `/Users/yanismohamed/dev/agentic-factory/factory/roles.py`, `factory/roles_store.py`, `factory/cli.py` and `factory/vault.py`.
+**Summary:** I did the security review of ticket 03, from f749c80~1 to HEAD. The files are `<dépôt>/factory/roles.py`, `factory/roles_store.py`, `factory/cli.py` and `factory/vault.py`.
 - **Entry point 1 (`factory roles set` / `reset`, threat C1):** I traced `role`, `tool`, `--model`, `--effort`, `--timeout-minutes` and `--project` up to the TOML write.
   - `role` and `tool` are checked against a fixed list before they are used. `role` is also escaped in the regex of `_without_block`.
   - Model and effort must fully match `[A-Za-z0-9._:/][A-Za-z0-9._:/-]{0,99}`. So no newline, quote, bracket or leading `-` gets through.

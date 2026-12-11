@@ -1,5 +1,5 @@
 **Result:** done
-**Wrote:** nothing. The review was read-only. I deleted the mutation copy (`/private/tmp/claude-501/s/852744241382/scratchpad/sec06`). In the tree, only `/Users/yanismohamed/dev/agentic-factory/docs/journal.md` is modified, as at the start.
+**Wrote:** nothing. The review was read-only. I deleted the mutation copy (`/private/tmp/claude-501/s/852744241382/scratchpad/sec06`). In the tree, only `<dépôt>/docs/journal.md` is modified, as at the start.
 **Summary:** I reviewed ticket 06 again after 06-security-1, mainly the diff `9749f71..HEAD` (tests-fix-1 `bfe101a`, green `dc8b4d3`). That diff touches `factory/delegate.py`, `factory/runner.py` and `tests/test_delegate.py`. I traced entry points 2, 3 and 4 again, and checked C1, C7, C8, C10, C11, C13 and C20.
 - **Tests:** `tests/test_delegate.py` passes: 29 passed.
 - **Former blocking finding (C7/C8):** it is fixed. In a copy of the sources, I replaced the `env_drop` filter of `LocalLauncher` with `if True`, and the new test goes red.

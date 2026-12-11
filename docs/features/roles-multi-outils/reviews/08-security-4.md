@@ -1,5 +1,5 @@
 **Result:** done
-**Wrote:** rien. C'est une revue en lecture seule. J'ai supprimé ma copie de test, `/private/tmp/claude-501/s/852744241382/scratchpad/sec08c4`. L'arbre de travail n'a pas changé : seul `/Users/yanismohamed/dev/agentic-factory/docs/journal.md` était déjà modifié avant mon passage.
+**Wrote:** rien. C'est une revue en lecture seule. J'ai supprimé ma copie de test, `/private/tmp/claude-501/s/852744241382/scratchpad/sec08c4`. L'arbre de travail n'a pas changé : seul `<dépôt>/docs/journal.md` était déjà modifié avant mon passage.
 **Summary:** J'ai relu le modèle de menaces (C12 et C13, point d'entrée 4) et le diff depuis 08-security-3 (`c2dd1c9..HEAD`). Ce diff touche `factory/advance.py`, `factory/snapshot.py`, `factory/delegate.py` et 5 nouveaux tests dans `tests/test_advance_passage_delegue.py`. Le trou bloquant de 08-security-3 est fermé de deux façons :
 - un compteur de refus « quota » sans tentative, au plus 3, est écrit par `advance` dans `.git/factory/quota_refusals.json`, que le hook protège ;
 - `prepare` refuse une délégation imbriquée.

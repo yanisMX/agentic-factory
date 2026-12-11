@@ -21,4 +21,4 @@ Status: clean
 
 **Open questions:** None.
 
-Fichiers concernés : /Users/yanismohamed/dev/agentic-factory/factory/gitops.py, /Users/yanismohamed/dev/agentic-factory/factory/install.py, /Users/yanismohamed/dev/agentic-factory/factory/roles_store.py, /Users/yanismohamed/dev/agentic-factory/factory/lock.py, /Users/yanismohamed/dev/agentic-factory/tests/conftest.py, /Users/yanismohamed/dev/agentic-factory/tests/test_codex_home_et_durcissement.py
+Fichiers concernés : <dépôt>/factory/gitops.py, <dépôt>/factory/install.py, <dépôt>/factory/roles_store.py, <dépôt>/factory/lock.py, <dépôt>/tests/conftest.py, <dépôt>/tests/test_codex_home_et_durcissement.py

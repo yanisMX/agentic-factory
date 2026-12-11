@@ -41,4 +41,4 @@ The same thing happens with `factory install --home <tmp>` when the user's shell
 **Open questions:**
 1. Quand `--home` est donné, `install` doit-il ignorer `$CODEX_HOME` ? Recommandation : oui, sauf si `$CODEX_HOME` se résout sous `--home`. Sinon il ignore Codex avec une note. `--home` est la porte de test et de sécurité de la machine, et le critère 5 reste vrai pour une installation réelle.
 
-Relevant files: /Users/yanismohamed/dev/agentic-factory/factory/install.py, /Users/yanismohamed/dev/agentic-factory/tests/conftest.py, /Users/yanismohamed/dev/agentic-factory/tests/test_install_outils.py, /Users/yanismohamed/dev/agentic-factory/factory/gitops.py, /Users/yanismohamed/dev/agentic-factory/factory/roles_store.py, /Users/yanismohamed/dev/agentic-factory/factory/tools/codex.py, /Users/yanismohamed/dev/agentic-factory/tests/fixtures/tools/README.md
+Relevant files: <dépôt>/factory/install.py, <dépôt>/tests/conftest.py, <dépôt>/tests/test_install_outils.py, <dépôt>/factory/gitops.py, <dépôt>/factory/roles_store.py, <dépôt>/factory/tools/codex.py, <dépôt>/tests/fixtures/tools/README.md

@@ -1,7 +1,7 @@
 **Result:** done
 **Wrote:** nothing. I worked read-only and deleted my copy (`/private/tmp/claude-501/s/852744241382/scratchpad/sec15`). I did not touch the other files already in the scratchpad.
 
-**Summary:** Ticket 15 has no blocking security defect. I reviewed the diff `e7c0b16..HEAD`: `/Users/yanismohamed/dev/agentic-factory/pyproject.toml`, the four `.gitignore` templates under `/Users/yanismohamed/dev/agentic-factory/templates/` and `/Users/yanismohamed/dev/agentic-factory/tests/test_contrats_complets.py`.
+**Summary:** Ticket 15 has no blocking security defect. I reviewed the diff `e7c0b16..HEAD`: `<dépôt>/pyproject.toml`, the four `.gitignore` templates under `<dépôt>/templates/` and `<dépôt>/tests/test_contrats_complets.py`.
 - The ticket's entry points are two: import code written by an agent, checked by `lint-imports`, and the `.gitignore` that `factory init` creates. The assets are the `.env` secrets (C16, C20, F-008) and the separation of network access (C7, C14).
 - `lint-imports` keeps its 6 contracts. The 64 tests in `test_contrats_complets.py` pass.
 - I replayed 4 changes in a copy outside the repository:
