@@ -12,6 +12,7 @@ import hashlib
 import os
 import re
 import tomllib
+import unicodedata
 from datetime import date
 from pathlib import Path
 
@@ -69,12 +70,18 @@ def config_value(key: str) -> str | None:
 
 def set_config(key: str, value: str) -> None:
     """Écrit une clé de premier niveau de config.toml et garde les autres."""
+    if any(unicodedata.category(c) in ("Zl", "Zp") for c in value) or any(
+        unicodedata.category(c) == "Cc" and c != "\t" for c in value
+    ):
+        raise ValueError("valeur refusée : caractère de contrôle")
     config = _config_file()
     config.parent.mkdir(parents=True, exist_ok=True)
     old = config.read_text(encoding="utf-8").splitlines() if config.exists() else []
-    kept = [line for line in old if not re.match(rf"^\s*{re.escape(key)}\s*=", line)]
+    head = next((i for i, line in enumerate(old) if line.lstrip().startswith("[")), len(old))
+    top = [line for line in old[:head] if not re.match(rf"^\s*{re.escape(key)}\s*=", line)]
     escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-    config.write_text("\n".join([*kept, f'{key} = "{escaped}"']) + "\n", encoding="utf-8")
+    new = [*top, f'{key} = "{escaped}"', *([""] if old[head:] else []), *old[head:]]
+    config.write_text("\n".join(new) + "\n", encoding="utf-8")
 
 
 def _configure(vault: Path) -> None:

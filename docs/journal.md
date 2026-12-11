@@ -1,0 +1,461 @@
+# Journal du projet
+
+Format : date heure | outil/modèle | ticket | phase | action | état
+
+- 2026-12-08 00:49 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 00:50 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 01:04 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 01:10 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 01:11 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | ready | advance accepté (red) | code
+- 2026-12-08 01:11 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | code | next : lancer factory-developer | en cours
+- 2026-12-08 01:14 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | code | next : lancer factory-developer | en cours
+- 2026-12-08 01:25 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | code | next : lancer factory-developer | en cours
+- 2026-12-08 01:28 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | code | advance accepté (green) | review
+- 2026-12-08 01:28 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 01:30 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | review | revue docs/features/roles-multi-outils/reviews/01-1.md lue | blocking
+- 2026-12-08 01:30 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | review | advance accepté (review-1) | code
+- 2026-12-08 01:30 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | code | next : lancer factory-developer | en cours
+- 2026-12-08 01:33 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | code | advance accepté (green) | review
+- 2026-12-08 01:33 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 01:34 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | review | revue docs/features/roles-multi-outils/reviews/01-2.md lue | clean
+- 2026-12-08 01:34 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | review | advance accepté (review-2) | security-review
+- 2026-12-08 01:34 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-08 01:35 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | security-review | revue docs/features/roles-multi-outils/reviews/01-security-1.md lue | clean
+- 2026-12-08 01:35 | claude-code/claude-opus-5-5 | roles-multi-outils/01 | security-review | advance accepté (security-1) | done
+- 2026-12-08 01:35 | claude-code/claude-opus-5-5 | roles-multi-outils/02 | prep | next : lancer factory-architect | en cours
+- 2026-12-08 01:35 | claude-code/claude-opus-5-5 | roles-multi-outils/02 | prep | next : lancer factory-architect | en cours
+- 2026-12-08 22:23 | claude-code/claude-opus-5-5 | roles-multi-outils/02 | prep | next : lancer factory-architect | en cours
+- 2026-12-08 22:26 | claude-code/claude-opus-5-5 | roles-multi-outils/02 | ready | advance accepté (prep) | done
+- 2026-12-08 22:26 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 22:26 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 02 : usage non rattaché ; la session de l'architecte a été coupée par une erreur réseau, et la valeur après reprise ne couvre qu'une partie du passage. | -
+- 2026-12-08 22:26 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 02 : à reprendre plus tard. role_of est implémenté au ticket 04 ; les efforts de Codex (tools.EFFORTS) sont confirmés au ticket 05. | -
+- 2026-12-08 22:27 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | ready | advance accepté (red) | code
+- 2026-12-08 22:27 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | next : lancer factory-developer | en cours
+- 2026-12-08 22:34 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | advance accepté (green) | review
+- 2026-12-08 22:34 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 03 étape code : usage non rattaché. L'usage d'un agent repris par SendMessage semble cumulé depuis sa création ; la part du passage est donc inconnue. | -
+- 2026-12-08 22:34 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 22:37 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | revue docs/features/roles-multi-outils/reviews/03-1.md lue | blocking
+- 2026-12-08 22:37 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | advance accepté (review-1) | code
+- 2026-12-08 22:37 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 03 review-1 : le refus d'un modèle commençant par '-' durcit le motif de l'architecture (C1). Je l'accepte sans question, car il renforce un contrôle et ne l'affaiblit pas. | -
+- 2026-12-08 22:37 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | next : lancer factory-developer | en cours
+- 2026-12-08 22:42 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | tests-fix manuel (tests-fix-1) : Ajout de tests de régression pour la review 03-1 : --project avant set/reset, valeur commençant par '-', variantes d'en-tête, valeurs invalides du fichier, reset d'un rôle inconnu, reset sans bloc. Aucun test existant modifié ; le garde-fou de l'étape code refuse tout test nouveau. | code
+- 2026-12-08 22:42 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | next : lancer factory-developer | en cours
+- 2026-12-08 22:47 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | next : lancer factory-developer | en cours
+- 2026-12-08 22:47 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | code | advance accepté (green) | review
+- 2026-12-08 22:47 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 03 : tests-fix-1 sert à ajouter des tests de régression après une review bloquante, car l'étape code refuse tout test nouveau. Sans les correctifs, 9 des 11 nouveaux cas échouent. | -
+- 2026-12-08 22:47 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 22:48 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | revue docs/features/roles-multi-outils/reviews/03-2.md lue | clean
+- 2026-12-08 22:48 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | review | advance accepté (review-2) | security-review
+- 2026-12-08 22:48 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-08 22:49 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | security-review | revue docs/features/roles-multi-outils/reviews/03-security-1.md lue | clean
+- 2026-12-08 22:49 | claude-code/claude-opus-5-5 | roles-multi-outils/03 | security-review | advance accepté (security-1) | done
+- 2026-12-08 22:50 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 14 ajouté : il regroupe les points mineurs de 03-2 et 03-security-1. Il fixe une durée maximale de 24 h par rôle, comme le recommande la revue de sécurité. Le ticket 06 l'attend. | -
+- 2026-12-08 22:50 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 22:53 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | ready | advance accepté (red) | code
+- 2026-12-08 22:53 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | code | next : lancer factory-developer | en cours
+- 2026-12-08 23:03 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | code | advance accepté (green) | review
+- 2026-12-08 23:03 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 04 étape code : usage non rattaché. Les valeurs de deux reprises successives ne disent pas clairement si elles sont cumulées. | -
+- 2026-12-08 23:03 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 23:05 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | review | revue docs/features/roles-multi-outils/reviews/04-1.md lue | blocking
+- 2026-12-08 23:05 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | review | advance accepté (review-1) | tests-fix
+- 2026-12-08 23:05 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-08 23:07 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | tests-fix | advance accepté (tests-fix-1) | code
+- 2026-12-08 23:07 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | code | next : lancer factory-developer | en cours
+- 2026-12-08 23:12 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | code | advance accepté (green) | review
+- 2026-12-08 23:12 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 23:13 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | review | revue docs/features/roles-multi-outils/reviews/04-2.md lue | clean
+- 2026-12-08 23:13 | claude-code/claude-opus-5-5 | roles-multi-outils/04 | review | advance accepté (review-2) | done
+- 2026-12-08 23:13 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 23:13 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 23:15 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | ready | advance accepté (red) | code
+- 2026-12-08 23:15 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | code | next : lancer factory-developer | en cours
+- 2026-12-08 23:22 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | code | advance accepté (green) | review
+- 2026-12-08 23:22 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 23:24 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | review | revue docs/features/roles-multi-outils/reviews/13-1.md lue | clean
+- 2026-12-08 23:24 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | review | advance accepté (review-1) | security-review
+- 2026-12-08 23:24 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-08 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | security-review | revue docs/features/roles-multi-outils/reviews/13-security-1.md lue | clean
+- 2026-12-08 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/13 | security-review | advance accepté (security-1) | done
+- 2026-12-08 23:25 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 15 ajouté : il regroupe les points mineurs de 13-1 et 13-security-1 (autres modules réseau, importlib/ctypes, .env.* dans tous les profils, tests qui nomment le contrat cassé). | -
+- 2026-12-08 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 23:29 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | ready | advance accepté (red) | code
+- 2026-12-08 23:29 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | code | next : lancer factory-developer | en cours
+- 2026-12-08 23:36 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | code | tests-fix manuel (tests-fix-1) : tests/test_table_des_roles.py : deux cas prenaient l'effort codex 'max' comme invalide. Or 'codex debug models' déclare max (low, medium, high, xhigh, max, ultra). L'exemple d'effort refusé devient 'minimal', que Codex ne déclare pas. | code
+- 2026-12-08 23:36 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | code | next : lancer factory-developer | en cours
+- 2026-12-08 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | code | advance accepté (green) | review
+- 2026-12-08 23:40 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 05 : tests-fix-1 corrige deux tests du ticket 03 qui prenaient l'effort codex 'max' pour invalide (codex debug models le déclare). J'ai ajouté 'max' à tools.EFFORTS et mis à jour la note d'architecture. | -
+- 2026-12-08 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | review | next : lancer factory-reviewer | en cours
+- 2026-12-08 23:44 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | review | revue docs/features/roles-multi-outils/reviews/05-1.md lue | clean
+- 2026-12-08 23:44 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | review | advance accepté (review-1) | security-review
+- 2026-12-08 23:44 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-08 23:47 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | security-review | revue docs/features/roles-multi-outils/reviews/05-security-1.md lue | clean
+- 2026-12-08 23:47 | claude-code/claude-opus-5-5 | roles-multi-outils/05 | security-review | advance accepté (security-1) | done
+- 2026-12-08 23:48 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 16 ajouté (durcissement des adaptateurs, reviews 05-1 et 05-security-1) ; le ticket 06 l'attend. Les points propres aux tickets 06 et 09 sont dans leurs notes, dont une nouvelle menace (configuration de projet des CLI) qui renforce le modèle. | -
+- 2026-12-08 23:48 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | ready | next : lancer factory-developer | en cours
+- 2026-12-08 23:50 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | ready | advance accepté (red) | code
+- 2026-12-08 23:50 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | code | next : lancer factory-developer | en cours
+- 2026-12-09 00:00 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | code | advance accepté (green) | review
+- 2026-12-09 00:00 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 00:01 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | review | revue docs/features/roles-multi-outils/reviews/14-1.md lue | blocking
+- 2026-12-09 00:01 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | review | advance accepté (review-1) | tests-fix
+- 2026-12-09 00:01 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-09 00:03 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | tests-fix | advance accepté (tests-fix-1) | code
+- 2026-12-09 00:03 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | code | next : lancer factory-developer | en cours
+- 2026-12-09 00:09 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | code | advance accepté (green) | review
+- 2026-12-09 00:09 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 00:10 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | review | revue docs/features/roles-multi-outils/reviews/14-2.md lue | clean
+- 2026-12-09 00:10 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | review | advance accepté (review-2) | security-review
+- 2026-12-09 00:10 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 00:11 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | security-review | revue docs/features/roles-multi-outils/reviews/14-security-1.md lue | clean
+- 2026-12-09 00:11 | claude-code/claude-opus-5-5 | roles-multi-outils/14 | security-review | advance accepté (security-1) | done
+- 2026-12-09 00:11 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 17 ajouté : écriture sûre de la table des rôles (dossier .factory en lien, O_NOFOLLOW, erreurs d'écriture, U+2028/2029), d'après les reviews 14-2 et 14-security-1. | -
+- 2026-12-09 00:11 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | ready | next : lancer factory-developer | en cours
+- 2026-12-09 00:14 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | ready | advance accepté (red) | code
+- 2026-12-09 00:14 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | next : lancer factory-developer | en cours
+- 2026-12-09 00:18 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | tests-fix manuel (tests-fix-1) : tests/test_contrats_complets.py, _casses : ne gardait que les lignes finissant par BROKEN ; import-linter ajoute '(N ignored imports)' quand launch importe un module exempté, donc la ligne du contrat cassé était perdue. Recherche de ' BROKEN' dans la ligne. | code
+- 2026-12-09 00:18 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | next : lancer factory-developer | en cours
+- 2026-12-09 00:24 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | advance accepté (green) | review
+- 2026-12-09 00:24 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 00:24 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 15 : tests-fix-1 corrige l'assistant _casses (ligne BROKEN suivie de « (N ignored imports) »), à la demande du développeur ; une ligne de test changée. | -
+- 2026-12-09 00:26 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | review | revue docs/features/roles-multi-outils/reviews/15-1.md lue | blocking
+- 2026-12-09 00:26 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | review | advance accepté (review-1) | tests-fix
+- 2026-12-09 00:26 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-09 00:28 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | tests-fix | advance accepté (tests-fix-2) | code
+- 2026-12-09 00:28 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | next : lancer factory-developer | en cours
+- 2026-12-09 00:34 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | code | advance accepté (green) | review
+- 2026-12-09 00:34 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 00:35 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | review | revue docs/features/roles-multi-outils/reviews/15-2.md lue | clean
+- 2026-12-09 00:35 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | review | advance accepté (review-2) | security-review
+- 2026-12-09 00:35 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 00:36 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | security-review | revue docs/features/roles-multi-outils/reviews/15-security-1.md lue | clean
+- 2026-12-09 00:36 | claude-code/claude-opus-5-5 | roles-multi-outils/15 | security-review | advance accepté (security-1) | done
+- 2026-12-09 00:36 | claude-code/claude-opus-5-5 | -/- | - | note : Points mineurs laissés ouverts, sans nouveau ticket, pour arrêter la cascade de durcissement : asyncio et multiprocessing.connection hors du contrat réseau (15-security-1), précision de deux tests (15-2). À reprendre dans la revue de sécurité finale ou la rétrospective. | -
+- 2026-12-09 00:36 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | ready | next : lancer factory-developer | en cours
+- 2026-12-09 00:39 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | ready | advance accepté (red) | code
+- 2026-12-09 00:39 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | code | next : lancer factory-developer | en cours
+- 2026-12-09 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | code | advance accepté (green) | review
+- 2026-12-09 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 00:48 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | review | revue docs/features/roles-multi-outils/reviews/16-1.md lue | clean
+- 2026-12-09 00:48 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | review | advance accepté (review-1) | security-review
+- 2026-12-09 00:48 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 00:50 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | security-review | revue docs/features/roles-multi-outils/reviews/16-security-1.md lue | clean
+- 2026-12-09 00:50 | claude-code/claude-opus-5-5 | roles-multi-outils/16 | security-review | advance accepté (security-1) | done
+- 2026-12-09 00:50 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 16, revue sécurité : env_drop ne voit pas les variables en minuscules, *CREDENTIALS* ni AWS_* (antérieur au ticket, hors C8). Point laissé ouvert pour la revue de sécurité finale. La ligne C3 suivra au ticket 07, comme déjà noté. | -
+- 2026-12-09 00:50 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | ready | next : lancer factory-developer | en cours
+- 2026-12-09 01:00 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | ready | advance accepté (red) | code
+- 2026-12-09 01:00 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | next : lancer factory-developer | en cours
+- 2026-12-09 01:12 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | advance accepté (green) | review
+- 2026-12-09 01:12 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 01:19 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | revue docs/features/roles-multi-outils/reviews/06-1.md lue | clean
+- 2026-12-09 01:19 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | advance accepté (review-1) | security-review
+- 2026-12-09 01:19 | claude-code/claude-opus-5-5 | -/- | - | note : Fixtures .jsonl du ticket 00 ajoutées au suivi Git (.gitignore : !tests/fixtures/**/*.jsonl), à la demande de la review 06-1. Relues avant le commit : aucune donnée personnelle, gitleaks propre. | -
+- 2026-12-09 01:19 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 02:28 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | revue docs/features/roles-multi-outils/reviews/06-security-1.md lue | blocking
+- 2026-12-09 02:28 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | advance accepté (security-1) | code
+- 2026-12-09 02:28 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | next : lancer factory-developer | en cours
+- 2026-12-09 10:08 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 06 : la revue sécurité bloque pour un test manquant étiqueté [missing-mitigation], et advance renvoie en phase code au lieu de tests-fix. Détour : le développeur écrit les tests, je les commite par tests-fix, puis il écrit le code. Leçon pour la rétrospective : traiter un manque de test en sécurité comme [tests]. | -
+- 2026-12-09 10:10 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | tests-fix manuel (tests-fix-1) : Tests demandés par la revue 06-security-1 : environnement du faux exécutable sans identifiants Git ni clés des autres outils (C7/C8), refus de --model=-x par la CLI, refus d'un lien symbolique sur .factory/delegate et tmp/. Aucun test existant modifié ; l'étape code refuse tout nouveau test. | code
+- 2026-12-09 10:10 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | next : lancer factory-developer | en cours
+- 2026-12-09 10:20 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | code | advance accepté (green) | review
+- 2026-12-09 10:20 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 06 : l'ouverture des journaux en O_NOFOLLOW n'a pas de test ; le refus d'un lien sur tmp/ en a un. Point laissé à la revue de sécurité finale. | -
+- 2026-12-09 10:20 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | advance refusé (attempt-1, raisons dans le commit) | review
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | revue docs/features/roles-multi-outils/reviews/06-2.md lue | clean
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | review | advance accepté (review-2) | security-review
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 06 : advance de la review 06-2 refusé une fois par ma faute. J'avais modifié la note du ticket 10 avant advance, et le relecteur est en lecture seule. Leçon : noter les tickets suivants après advance, jamais avant. | -
+- 2026-12-09 10:24 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 10:29 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | revue docs/features/roles-multi-outils/reviews/06-security-2.md lue | clean
+- 2026-12-09 10:29 | claude-code/claude-opus-5-5 | roles-multi-outils/06 | security-review | advance accepté (security-2) | done
+- 2026-12-09 10:29 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | ready | next : lancer factory-developer | en cours
+- 2026-12-09 10:33 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | ready | advance accepté (red) | code
+- 2026-12-09 10:33 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 10:40 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | tests-fix manuel (tests-fix-1) : test_critere_4_identifiant_invalide [-agy, identifiant vide] : l'argv d'agy contient toujours '' (-p ""), donc 'forged not in argv' était faux quel que soit le code. L'assertion ne s'applique plus qu'à un identifiant non vide. | code
+- 2026-12-09 10:40 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 10:46 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | advance accepté (green) | review
+- 2026-12-09 10:46 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 10:51 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | revue docs/features/roles-multi-outils/reviews/07-1.md lue | blocking
+- 2026-12-09 10:51 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | advance accepté (review-1) | code
+- 2026-12-09 10:51 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 10:53 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | tests-fix manuel (tests-fix-2) : Tests demandés par la review 07-1 : lien symbolique sur conversations.json posé pendant ou avant le passage (la cible reste intacte), entrée retirée quand un passage neuf ne rend pas d'identifiant, reprise du relais Claude Code par --resume. Aucun test existant modifié ; l'étape code refuse tout nouveau test. | code
+- 2026-12-09 10:53 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 11:03 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | advance accepté (green) | review
+- 2026-12-09 11:03 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 11:05 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | revue docs/features/roles-multi-outils/reviews/07-2.md lue | blocking
+- 2026-12-09 11:05 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | advance accepté (review-2) | code
+- 2026-12-09 11:05 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 11:06 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 07, review 07-2 bloquante : le fichier temporaire de save avait un nom prévisible (pid), donc la faille de lien revenait. Correctif demandé : mkstemp ou O_EXCL/O_NOFOLLOW. Leçon : une seule fonction d'écriture sûre pour tout .factory/, à créer dans l'usine (ticket 17 ou rétrospective). | -
+- 2026-12-09 11:06 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | tests-fix manuel (tests-fix-3) : Test demandé par la review 07-2 : liens posés pendant le passage sur les noms prévisibles du fichier temporaire de conversations.json ; la cible reste intacte et la conversation est enregistrée. Aucun test existant modifié. | code
+- 2026-12-09 11:06 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 11:18 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | advance accepté (green) | review
+- 2026-12-09 11:18 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 11:19 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | revue docs/features/roles-multi-outils/reviews/07-3.md lue | clean
+- 2026-12-09 11:19 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | advance accepté (review-3) | security-review
+- 2026-12-09 11:19 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 11:19 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 07, review 07-3 propre. Deux mineurs laissés ouverts : descripteur de mkstemp non fermé si fdopen échoue (à reprendre au ticket 17, écriture sûre) ; finish ne revérifie pas le dossier .factory/delegate (revue de sécurité finale). | -
+- 2026-12-09 11:21 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | revue docs/features/roles-multi-outils/reviews/07-security-1.md lue | blocking
+- 2026-12-09 11:21 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | advance accepté (security-1) | code
+- 2026-12-09 11:21 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 11:23 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | tests-fix manuel (tests-fix-4) : Tests demandés par la revue 07-security-1 : FIFO sur conversations.json posée pendant ou avant le passage (delegate et load ne bloquent pas), fichier de plus de 1 Mio lu comme vide. Aucun test existant modifié. | code
+- 2026-12-09 11:23 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | next : lancer factory-developer | en cours
+- 2026-12-09 11:36 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | code | advance accepté (green) | review
+- 2026-12-09 11:36 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 07 : le contrôle S_ISREG de safe_io n'a pas de test (une FIFO sans écrivain se lit déjà comme vide grâce à O_NONBLOCK). Gardé comme défense en profondeur, laissé à la revue de sécurité finale. | -
+- 2026-12-09 11:36 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 11:39 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | revue docs/features/roles-multi-outils/reviews/07-4.md lue | clean
+- 2026-12-09 11:39 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | review | advance accepté (review-4) | security-review
+- 2026-12-09 11:39 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 11:41 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | revue docs/features/roles-multi-outils/reviews/07-security-2.md lue | clean
+- 2026-12-09 11:41 | claude-code/claude-opus-5-5 | roles-multi-outils/07 | security-review | advance accepté (security-2) | done
+- 2026-12-09 11:41 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | ready | next : lancer factory-developer | en cours
+- 2026-12-09 11:51 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | ready | advance accepté (red) | code
+- 2026-12-09 11:51 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 11:52 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-1) : tests/test_delegate.py, alive() : os.kill(pid, 0) levait PermissionError quand le pid du processus tué était repris par un processus d'un autre utilisateur. Le test test_critere_6_run_bounded_tue_le_groupe_a_l_echeance échouait alors au hasard dans la suite complète. PermissionError compte maintenant comme « mort ». | code
+- 2026-12-09 11:52 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 12:11 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-2) : tests/test_advance_passage_delegue.py, trois tests faux du commit rouge : (1) et (2) le commit rouge sans usage compte déjà comme inconnu, donc les comptes de stats se comparent maintenant à leur valeur avant le passage ; (3) state.json de la fixture n'a pas de clé attempts : .get('attempts', 0). | code
+- 2026-12-09 12:11 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 12:19 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 12:19 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 12:22 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-1.md lue | clean
+- 2026-12-09 12:22 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-1) | security-review
+- 2026-12-09 12:22 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 12:30 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | revue docs/features/roles-multi-outils/reviews/08-security-1.md lue | blocking
+- 2026-12-09 12:30 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | advance accepté (security-1) | code
+- 2026-12-09 12:30 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 12:33 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-3) : Tests demandés par la revue 08-security-1 : advance avec .. dans la feature ou le ticket laisse en place un fichier hors du projet ; un pending quota posé sans delegate compte une tentative ; un refus précoce ne perd pas le passage interrompu ; delegate refuse un pending qui est un lien ou un fichier ; un dossier à la place du fichier en attente ne fait pas planter advance. Aucun test existant modifié. | code
+- 2026-12-09 12:33 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 12:47 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 12:47 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 08 : la validation du slug dans pending._path n'a pas de test isolé (les refus précoces arrêtent déjà le cas ..). Seconde barrière pour mockup et final, laissée à la revue de sécurité finale. | -
+- 2026-12-09 12:47 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 12:52 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-2.md lue | blocking
+- 2026-12-09 12:52 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-2) | tests-fix
+- 2026-12-09 12:52 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-09 12:57 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | tests-fix | advance refusé (attempt-1, raisons dans le commit) | tests-fix
+- 2026-12-09 12:57 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-09 13:06 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-09 13:07 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | tests-fix | advance accepté (tests-fix-4) | code
+- 2026-12-09 13:07 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 13:11 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 13:11 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 08 : la phase tests-fix exigeait un test rouge, et un test de non-régression demandé par la review 08-2 restait vert. Avec ton accord, PR #10 de l'usine (garde tests-fix : test vert admis) mergée après un make check vert (572 tests). Étape code ensuite sans changement : la protection existait déjà. Un advance a été refusé une fois à cause de mon erreur : un « / head » masquait le code de sortie de guard. | -
+- 2026-12-09 13:11 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 13:13 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-3.md lue | clean
+- 2026-12-09 13:13 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-3) | security-review
+- 2026-12-09 13:13 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 13:17 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | revue docs/features/roles-multi-outils/reviews/08-security-2.md lue | blocking
+- 2026-12-09 13:17 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | advance accepté (security-2) | code
+- 2026-12-09 13:17 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 13:17 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 08, revue 08-security-2 : je ne suis pas la recommandation minimale (corriger seulement cli.py). Un agent peut envoyer SIGKILL aussi facilement que SIGTERM, donc seul un statut écrit dans l'instantané protégé ferme ce contournement. Correctif demandé : finish écrit delegated_status dans .git/factory/ ; advance lit le statut là ; une délégation notée sans statut compte comme un passage interrompu. | -
+- 2026-12-09 13:18 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-5) : Tests demandés par la revue 08-security-2 : quota forgé puis parent tué (SIGTERM et SIGKILL) compte une tentative ; un dossier pending qui est un lien sur un passage non délégué est ignoré. Aucun test existant modifié. | code
+- 2026-12-09 13:18 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 13:39 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-6) : Test du passage tué dont le garde-fou passe (SIGKILL au parent, avec ou sans faux quota) : il prouve qu'une délégation notée sans statut compte comme un passage interrompu. La mutation « statut manquant = ok » le fait échouer. Aucun test existant modifié. | code
+- 2026-12-09 13:39 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 13:53 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 13:53 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 15:37 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-4.md lue | blocking
+- 2026-12-09 15:37 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-4) | tests-fix
+- 2026-12-09 15:37 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-09 15:39 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-09 15:40 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-09 15:41 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | tests-fix | advance accepté (tests-fix-7) | code
+- 2026-12-09 15:41 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 16:31 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 16:31 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 16:33 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-5.md lue | clean
+- 2026-12-09 16:33 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-5) | security-review
+- 2026-12-09 16:33 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 16:37 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | revue docs/features/roles-multi-outils/reviews/08-security-3.md lue | blocking
+- 2026-12-09 16:37 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | advance accepté (security-3) | blocked
+- 2026-12-09 16:52 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 08 bloqué après 3 revues de sécurité bloquantes (security_cycles). Décision de l'utilisateur : corriger dans le ticket 08. Ticket remis en phase code (security_cycles et attempts à 0) dans state.json, Status in-progress. | -
+- 2026-12-09 16:52 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 16:54 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-8) : Tests demandés par la revue 08-security-3 : plafond de 3 quotas sans tentative (le 4e compte), compteur quota_refusals dans state.json, remise à zéro sur passage accepté et sur tentative comptée, delegate imbriqué refusé sans lancer l'outil. Aucun test existant modifié. | code
+- 2026-12-09 16:54 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 17:05 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | tests-fix manuel (tests-fix-9) : Tests 08_3 : le compteur quota_refusals se lit maintenant dans le fichier protégé .git/factory/quota_refusals.json, et non dans state.json. Un refus sans commit ne doit pas laisser state.json modifié (garde-fou, test du critère 3). | code
+- 2026-12-09 17:05 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | next : lancer factory-developer | en cours
+- 2026-12-09 17:20 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | code | advance accepté (green) | review
+- 2026-12-09 17:20 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 17:24 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | revue docs/features/roles-multi-outils/reviews/08-6.md lue | clean
+- 2026-12-09 17:24 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | review | advance accepté (review-6) | security-review
+- 2026-12-09 17:24 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 17:27 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | revue docs/features/roles-multi-outils/reviews/08-security-4.md lue | clean
+- 2026-12-09 17:27 | claude-code/claude-opus-5-5 | roles-multi-outils/08 | security-review | advance accepté (security-4) | done
+- 2026-12-09 17:27 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | ready | next : lancer factory-developer | en cours
+- 2026-12-09 17:27 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | ready | next : lancer factory-developer | en cours
+- 2026-12-09 17:33 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | ready | advance accepté (red) | code
+- 2026-12-09 17:33 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
+- 2026-12-09 22:07 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | tests-fix manuel (tests-fix-1) : 7 tests (critères 4, 5 et note config CLI) affirmaient HEAD inchangé après un refus ; un refus en phase code commite toujours attempt-n. Ils vérifient maintenant un commit attempt-1 et aucun commit green. | code
+- 2026-12-09 22:07 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
+- 2026-12-09 22:17 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | advance accepté (green) | review
+- 2026-12-09 22:17 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 22:25 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | review | revue docs/features/roles-multi-outils/reviews/09-1.md lue | clean
+- 2026-12-09 22:25 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | review | advance accepté (review-1) | security-review
+- 2026-12-09 22:25 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 22:28 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | security-review | revue docs/features/roles-multi-outils/reviews/09-security-1.md lue | blocking
+- 2026-12-09 22:28 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | security-review | advance accepté (security-1) | code
+- 2026-12-09 22:28 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
+- 2026-12-09 22:28 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
+- 2026-12-09 22:36 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | tests-fix manuel (tests-fix-2) : Tests demandés par la revue 09-security-1 : contournement en deux passages (table de l'usine et du projet, config Codex, info/exclude), contrôle entre tickets, JSON très imbriqué pour le hook agy, FIFO à la place de la table du projet. Aucun test existant modifié. | code
+- 2026-12-09 22:36 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
+- 2026-12-09 22:54 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | tests-fix manuel (tests-fix-3) : test_critere_1_factory_stats_donne_une_ligne_par_outil_avec_jetons_et_duree (ticket 08) changeait la table des rôles entre deux passages du même ticket, ce que la forme (a) de 09-security-1 refuse. Le second passage passe par delegate --tool agy. | code
+- 2026-12-09 22:54 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | next : lancer factory-developer | en cours
+- 2026-12-09 23:03 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | code | advance accepté (green) | review
+- 2026-12-09 23:03 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 23:09 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | review | revue docs/features/roles-multi-outils/reviews/09-2.md lue | clean
+- 2026-12-09 23:09 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | review | advance accepté (review-2) | security-review
+- 2026-12-09 23:09 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-09 23:12 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | security-review | revue docs/features/roles-multi-outils/reviews/09-security-2.md lue | clean
+- 2026-12-09 23:12 | claude-code/claude-opus-5-5 | roles-multi-outils/09 | security-review | advance accepté (security-2) | done
+- 2026-12-09 23:13 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | ready | next : lancer factory-developer | en cours
+- 2026-12-09 23:16 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | ready | advance accepté (red) | code
+- 2026-12-09 23:16 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
+- 2026-12-09 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | tests-fix manuel (tests-fix-1) : test_critere_2_reponse_valide_rapport_journal_et_code_0 attendait « ligne[31m rouge fin » ; clean_report retire la séquence ANSI entière, le rapport est « ligne rouge fin ». | code
+- 2026-12-09 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
+- 2026-12-09 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | tests-fix manuel (tests-fix-2) : test_critere_2_reponse_valide_rapport_journal_et_code_0 comptait toutes les lignes du journal (2) ; factory next en écrit aussi une. Il compte maintenant les 2 lignes delegate. | code
+- 2026-12-09 23:25 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
+- 2026-12-09 23:35 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | advance accepté (green) | review
+- 2026-12-09 23:35 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | next : lancer factory-reviewer | en cours
+- 2026-12-09 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | revue docs/features/roles-multi-outils/reviews/10-1.md lue | blocking
+- 2026-12-09 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | advance accepté (review-1) | code
+- 2026-12-09 23:40 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
+- 2026-12-09 23:41 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | tests-fix manuel (tests-fix-3) : Tests demandés par la review 10-1 : spec_sha256 déterministe (codex, claude-code), conversation_id avec tiret, drain sans ouverture du journal, lien à la place de pending, courtier muet avec délai ; test critère 4 du lanceur resserré (status error). | code
+- 2026-12-09 23:41 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
+- 2026-12-09 23:58 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | tests-fix manuel (tests-fix-4) : test_critere_6_drain_sans_ouverture_du_journal_tue_le_groupe_et_leve_une_erreur avait une course : drain tuait le groupe avant que le shell écrive son pid. Le os.open patché attend le pidfile ; durée bornée à 10 s pour attraper la mutation sans killpg. | code
+- 2026-12-09 23:58 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | next : lancer factory-developer | en cours
+- 2026-12-10 00:08 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | code | advance accepté (green) | review
+- 2026-12-10 00:08 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | next : lancer factory-reviewer | en cours
+- 2026-12-10 00:12 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | revue docs/features/roles-multi-outils/reviews/10-2.md lue | clean
+- 2026-12-10 00:12 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | review | advance accepté (review-2) | security-review
+- 2026-12-10 00:12 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-10 00:14 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | security-review | revue docs/features/roles-multi-outils/reviews/10-security-1.md lue | clean
+- 2026-12-10 00:14 | claude-code/claude-opus-5-5 | roles-multi-outils/10 | security-review | advance accepté (security-1) | done
+- 2026-12-10 00:14 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | ready | next : lancer factory-developer | en cours
+- 2026-12-10 00:23 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | ready | next : lancer factory-developer | en cours
+- 2026-12-10 00:23 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | ready | next : lancer factory-developer | en cours
+- 2026-12-10 00:25 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | ready | advance accepté (red) | code
+- 2026-12-10 00:25 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | code | next : lancer factory-developer | en cours
+- 2026-12-10 00:40 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | code | advance accepté (green) | review
+- 2026-12-10 00:40 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | review | next : lancer factory-reviewer | en cours
+- 2026-12-10 00:42 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | review | revue docs/features/roles-multi-outils/reviews/11-1.md lue | blocking
+- 2026-12-10 00:42 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | review | advance accepté (review-1) | tests-fix
+- 2026-12-10 00:42 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-10 00:42 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-10 00:43 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-10 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-10 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-10 00:48 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | tests-fix | advance accepté (tests-fix-1) | code
+- 2026-12-10 00:48 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | code | next : lancer factory-developer | en cours
+- 2026-12-10 00:50 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | code | tests-fix manuel (tests-fix-2) : tests/test_install_empreinte_et_hook.py : 3 commentaires type: ignore[attr-defined] devenus inutiles, car shell_tool_name et requires_delegate_env sont maintenant sur ToolAdapter (review 11-1) ; mypy les signalait unused-ignore. | code
+- 2026-12-10 00:50 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | code | next : lancer factory-developer | en cours
+- 2026-12-10 01:00 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | code | advance accepté (green) | review
+- 2026-12-10 01:00 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | review | next : lancer factory-reviewer | en cours
+- 2026-12-10 01:03 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | review | revue docs/features/roles-multi-outils/reviews/11-2.md lue | clean
+- 2026-12-10 01:03 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | review | advance accepté (review-2) | security-review
+- 2026-12-10 01:03 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-10 01:06 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | security-review | revue docs/features/roles-multi-outils/reviews/11-security-1.md lue | clean
+- 2026-12-10 01:06 | claude-code/claude-opus-5-5 | roles-multi-outils/11 | security-review | advance accepté (security-1) | done
+- 2026-12-10 01:07 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | ready | next : lancer factory-developer | en cours
+- 2026-12-10 01:14 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | ready | advance accepté (red) | code
+- 2026-12-10 01:14 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | code | next : lancer factory-developer | en cours
+- 2026-12-10 01:31 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | code | advance accepté (green) | review
+- 2026-12-10 01:31 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | review | next : lancer factory-reviewer | en cours
+- 2026-12-10 12:20 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | review | next : lancer factory-reviewer | en cours
+- 2026-12-10 12:22 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | review | revue docs/features/roles-multi-outils/reviews/17-1.md lue | clean
+- 2026-12-10 12:22 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | review | advance accepté (review-1) | security-review
+- 2026-12-10 12:22 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-10 12:24 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | security-review | revue docs/features/roles-multi-outils/reviews/17-security-1.md lue | clean
+- 2026-12-10 12:24 | claude-code/claude-opus-5-5 | roles-multi-outils/17 | security-review | advance accepté (security-1) | done
+- 2026-12-10 12:24 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | ready | next : lancer factory-developer | en cours
+- 2026-12-10 14:08 | claude-code/claude-opus-5-5 | -/- | - | note : Enregistrement réel du hook Codex fait avec l'utilisateur (approbation unique, sans contournement) : hooks dans ~/.codex/hooks.json au format JSON de Claude Code, entrée tool_name Bash et tool_input.command. Ticket 18 corrigé : plus de profil -p factory. | -
+- 2026-12-10 14:08 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | ready | next : lancer factory-developer | en cours
+- 2026-12-10 14:15 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | ready | advance accepté (red) | code
+- 2026-12-10 14:15 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-10 14:16 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | tests-fix manuel (tests-fix-1) : Anciens tests du ticket 11 mis au critère 1 du ticket 18 (enregistrement réel du hook Codex) : hook dans ~/.codex/hooks.json au lieu de factory.config.toml, codex exige FACTORY_DELEGATE, note « ignor » cherchée au lieu d'une sortie non vide. | code
+- 2026-12-10 14:16 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-10 14:50 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | tests-fix manuel (tests-fix-2) : tests/test_hook_codex.py lignes 520 et 524 : type: ignore[attr-defined] devenus inutiles, car hook_reads_tool_call est déclaré dans ToolAdapter ; mypy les signalait unused-ignore. | code
+- 2026-12-10 14:50 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-10 15:00 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | advance accepté (green) | review
+- 2026-12-10 15:00 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | next : lancer factory-reviewer | en cours
+- 2026-12-10 15:04 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | revue docs/features/roles-multi-outils/reviews/18-1.md lue | clean
+- 2026-12-10 15:04 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | advance accepté (review-1) | security-review
+- 2026-12-10 15:04 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-10 23:04 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-10 23:06 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | security-review | revue docs/features/roles-multi-outils/reviews/18-security-1.md lue | blocking
+- 2026-12-10 23:06 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | security-review | advance accepté (security-1) | code
+- 2026-12-10 23:06 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-10 23:09 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | tests-fix manuel (tests-fix-3) : Revue 18-security-1 : tests de CODEX_HOME hors de --home (dossier intact, note ignoré), hooks.json illisible ou remplacé par un dossier, lock.json illisible, entrée Codex avec toolCall ; conftest retire CODEX_HOME. test_critere_5_install_ecrit_dans_codex_home_quand_la_variable_est_posee place CODEX_HOME sous --home, seul cas où il sert désormais. | code
+- 2026-12-10 23:09 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-10 23:43 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | tests-fix manuel (tests-fix-4) : test_critere_2_une_entree_codex_avec_un_tool_call_filtre_quand_meme_la_commande gardait la commande : _is_shell_tool n'était jamais atteint, la mutation de 18-1 restait verte. Commande retirée, refus « commande shell absente » exigé. | code
+- 2026-12-10 23:43 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-10 23:53 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | advance accepté (green) | review
+- 2026-12-10 23:53 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | next : lancer factory-reviewer | en cours
+- 2026-12-10 23:58 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | revue docs/features/roles-multi-outils/reviews/18-2.md lue | blocking
+- 2026-12-10 23:58 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | advance accepté (review-2) | tests-fix
+- 2026-12-10 23:58 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-11 00:04 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | tests-fix | next : lancer factory-developer | en cours
+- 2026-12-11 00:06 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | tests-fix | advance accepté (tests-fix-5) | code
+- 2026-12-11 00:06 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-11 00:13 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-11 00:15 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-11 00:21 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | tests-fix manuel (tests-fix-6) : test_la_fixture_de_tests_retire_codex_home : le pytest imbriqué partageait la racine temporaire du parent ; sous tmp_path_retention_policy=none (runner du garde-fou) il effaçait les dossiers du parent, 1149 erreurs. Ajout de --basetemp propre. | code
+- 2026-12-11 00:21 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | next : lancer factory-developer | en cours
+- 2026-12-11 00:26 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | code | advance accepté (green) | review
+- 2026-12-11 00:26 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | next : lancer factory-reviewer | en cours
+- 2026-12-11 00:27 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | revue docs/features/roles-multi-outils/reviews/18-3.md lue | clean
+- 2026-12-11 00:27 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | review | advance accepté (review-3) | security-review
+- 2026-12-11 00:27 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 00:29 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | security-review | revue docs/features/roles-multi-outils/reviews/18-security-2.md lue | clean
+- 2026-12-11 00:29 | claude-code/claude-opus-5-5 | roles-multi-outils/18 | security-review | advance accepté (security-2) | done
+- 2026-12-11 00:29 | claude-code/claude-opus-5-5 | roles-multi-outils/12 | docs | next : lancer factory-architect | en cours
+- 2026-12-11 00:29 | claude-code/claude-opus-5-5 | roles-multi-outils/12 | docs | next : lancer factory-architect | en cours
+- 2026-12-11 00:39 | claude-code/claude-opus-5-5 | roles-multi-outils/12 | ready | advance accepté (docs) | done
+- 2026-12-11 00:39 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 00:39 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 19 écrit avant la revue de sécurité finale : critère 3 du ticket 12 (gabarit .tmpl refusé par le garde-fou docs), raison du plafond quota, renommage de test, test CLI acceptance, lock.json mal formé, garde Path.home dans un test. Recommandations de l'architecte (ticket 12) et des revues 18-3 et 18-security-2. | -
+- 2026-12-11 00:39 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | next : lancer factory-developer | en cours
+- 2026-12-11 00:44 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | next : lancer factory-developer | en cours
+- 2026-12-11 00:44 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | next : lancer factory-developer | en cours
+- 2026-12-11 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | ready | advance accepté (red) | code
+- 2026-12-11 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | code | next : lancer factory-developer | en cours
+- 2026-12-11 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | code | tests-fix manuel (tests-fix-1) : Critère 3 : renommage du test du compteur de quotas, qui vit dans .git/factory/quota_refusals.json et non dans state.json. Corps inchangé. Passé par tests-fix, car le guard de l'étape tests lit un renommage comme une suppression. | code
+- 2026-12-11 00:46 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | code | next : lancer factory-developer | en cours
+- 2026-12-11 01:01 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | code | advance accepté (green) | review
+- 2026-12-11 01:01 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | review | next : lancer factory-reviewer | en cours
+- 2026-12-11 01:06 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | review | revue docs/features/roles-multi-outils/reviews/19-1.md lue | clean
+- 2026-12-11 01:06 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | review | advance accepté (review-1) | security-review
+- 2026-12-11 01:06 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:08 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | security-review | revue docs/features/roles-multi-outils/reviews/19-security-1.md lue | clean
+- 2026-12-11 01:08 | claude-code/claude-opus-5-5 | roles-multi-outils/19 | security-review | advance accepté (security-1) | done
+- 2026-12-11 01:08 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:12 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | revue docs/features/roles-multi-outils/reviews/final-security.md lue | blocking
+- 2026-12-11 01:12 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | advance accepté (final-security-1) | needs-ticket
+- 2026-12-11 01:13 | claude-code/claude-opus-5-5 | -/- | - | note : Ticket 20 écrit après la revue de sécurité finale bloquante : suppression de -o pour Codex (rapport lu dans le flux agent_message), recommandation de la revue ; plus trois mineurs de durcissement (écriture du rapport, reset_at d'agy, dossier scratch). | -
+- 2026-12-11 01:13 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | ready | next : lancer factory-developer | en cours
+- 2026-12-11 01:16 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | ready | advance accepté (red) | code
+- 2026-12-11 01:16 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | next : lancer factory-developer | en cours
+- 2026-12-11 01:16 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | tests-fix manuel (tests-fix-1) : test_critere_1_codex_ecriture_neuve exigeait -o /work/tmp/last.md ; le ticket 20 (critère 1) retire -o de l'argv de Codex. L'assertion exige maintenant l'absence de -o. | code
+- 2026-12-11 01:16 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | next : lancer factory-developer | en cours
+- 2026-12-11 01:23 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | tests-fix manuel (tests-fix-2) : test_critere_5_ticket_20_rapport_ecrit_par_remplacement_atomique : la condition "/tmp/" not in p échouait quand le dossier temporaire des tests est sous /tmp ; elle vise maintenant /delegate/tmp/, le dossier qu'elle veut exclure. | code
+- 2026-12-11 01:23 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | next : lancer factory-developer | en cours
+- 2026-12-11 01:33 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | advance accepté (green) | review
+- 2026-12-11 01:33 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | review | next : lancer factory-reviewer | en cours
+- 2026-12-11 01:37 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | review | revue docs/features/roles-multi-outils/reviews/20-1.md lue | clean
+- 2026-12-11 01:37 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | review | advance accepté (review-1) | security-review
+- 2026-12-11 01:37 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | security-review | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:38 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | security-review | revue docs/features/roles-multi-outils/reviews/20-security-1.md lue | clean
+- 2026-12-11 01:38 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | security-review | advance accepté (security-1) | done
+- 2026-12-11 01:38 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:38 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | advance refusé | final-security
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | next : lancer factory-security-reviewer | en cours
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | revue docs/features/roles-multi-outils/reviews/final-security-2.md lue | clean
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | final-security | advance accepté (final-security-2) | acceptance
+- 2026-12-11 01:41 | claude-code/claude-opus-5-5 | roles-multi-outils/final | acceptance | next : lancer factory-acceptance-tester | en cours
+- 2026-12-11 01:50 | claude-code/claude-opus-5-5 | roles-multi-outils/final | acceptance | advance accepté (qa-1) | integration
+- 2026-12-11 01:50 | claude-code/claude-opus-5-5 | roles-multi-outils/final | integration | next : lancer factory-integrator | en cours
+
+### Synthèse : roles-multi-outils (2026-12-11 02:18)
+- Livré : 20 tickets (01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)
+- Décisions : 0 notes au journal
+- Dette : 0 marqueurs `shortcut:` dans le dépôt
+- Revues finales : 2 passages, 1 défauts bloquants
+- Temps : 4409 min depuis la première ligne de la fonctionnalité au journal
+
+- 2026-12-11 02:18 | claude-code/claude-opus-5-5 | roles-multi-outils/final | integration | advance accepté (integration-1) | done

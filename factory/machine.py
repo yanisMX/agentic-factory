@@ -126,6 +126,24 @@ def next_feature_phase(phase: str, accepted: bool, light: bool = False) -> str:
 
 
 ARCHITECT = "factory-architect"
+
+# Rôles de la table des rôles (roles-multi-outils) : source unique pour roles, delegate et cli.
+ROLES: tuple[str, ...] = (
+    "architect",
+    "developer",
+    "reviewer",
+    "security-reviewer",
+    "acceptance-tester",
+    "integrator",
+)
+READ_ONLY_ROLES: tuple[str, ...] = ("reviewer", "security-reviewer", "acceptance-tester")
+
+
+def role_of(agent: str) -> str:
+    """Rôle d'un agent : "factory-developer" → "developer"."""
+    return agent.removeprefix("factory-")
+
+
 ARCHITECT_KINDS = ("docs", "prep")  # tickets sans cycle rouge → vert, menés par l'architecte
 
 

@@ -97,6 +97,48 @@ At any time, without running anything: `~/.claude/agentic-factory-bin/factory ne
 
 Agents: `factory-architect`, `factory-developer`, `factory-reviewer`, `factory-security-reviewer`, `factory-acceptance-tester`, `factory-integrator`. Shared contract: `skills/pipeline/ARTIFACTS.md`.
 
+## Roles and tools
+
+Claude Code always orchestrates. Each role can be held by another tool: Claude Code, Codex (`codex`) or Antigravity (`agy`). A second model then reviews the author's work, and the load is spread over several subscriptions.
+
+```bash
+factory roles                                   # tool, model, effort, time limit and source of each role
+factory roles set developer agy --model M --effort high
+factory roles set reviewer codex --project .    # this project only
+factory roles reset reviewer --project .        # back to the factory setting
+```
+
+- The factory table is in `$XDG_CONFIG_HOME/agentic-factory/config.toml`. A project overrides a role in `.factory/config.toml`, which Git ignores. A project entry replaces the whole factory entry for that role.
+- Without a table, every role stays on Claude Code: nothing changes.
+- Roles: `architect`, `developer`, `reviewer`, `security-reviewer`, `acceptance-tester`, `integrator`. Efforts: `low` to `max` (Codex also `ultra`). Time limit: 60 minutes by default, 1440 at most.
+- Change the table between two tickets, never during a pass: `advance` refuses a pass during which the table changed.
+
+When `factory next` prints a line `Outil: <tool>/<model>`, the orchestrator runs `factory delegate <feature> <ticket>` instead of a sub-agent. It builds the prompt from `agents/<role>.md`, runs the tool's CLI headless in the project, and writes the final report to `.factory/delegate/<feature>-<ticket>-<n>.md`.
+
+| Exit code | Meaning | Next step |
+|---|---|---|
+| 0 | report written | read it, then `factory advance` (tokens and duration go into the commit) |
+| 75 | quota exhausted (reset time when the tool gives it) | wait, or rerun this pass with `factory delegate <feature> <ticket> --tool <other tool>` |
+| 1 | error, or time limit exceeded | `factory advance`, which counts the pass as refused |
+
+`--tool` and `--model` change one pass only, never the table; the journal records the substitution. `factory advance` stays the only judge, whatever the tool: it replays the same guards. A delegated pass has no stop hook, so `advance` is its only guard run.
+
+**Read-only roles.** A Codex reviewer runs in the `read-only` sandbox: it cannot replay a mutation and says so in its review. **Antigravity has a hard limit here:** in `--mode plan`, agy refuses every shell command, even a read-only one. An agy reviewer cannot run the tests or `git diff`. Prefer Codex or Claude Code for the reviewer, security-reviewer and acceptance-tester roles.
+
+**Hooks.** The factory's `pre-bash` filter (no commit, reset, push…) is wired into each tool when its CLI allows it. It is a prevention; the guarantee stays `advance`.
+
+- Claude Code: passed with `--settings` on each pass.
+- Codex: `factory install` writes the hook to `~/.codex/hooks.json` (or `$CODEX_HOME/hooks.json`), only when the file is missing; otherwise it prints the block to add. Codex asks to approve the hook once: run `codex` once and accept it, as `install` explains. Any change to the file asks for approval again. The factory never uses `--dangerously-bypass-hook-trust`.
+- agy: `factory install` writes the hook to `~/.gemini/config/hooks.json` when it is missing. An agy hook that fails lets the command through.
+
+**Remaining risks.**
+
+- The tools run as the same system user: each one can read the credential files of the others on disk (`~/.codex/auth.json`, `~/.gemini/…`). Only environment variables are filtered. Studio removes this risk with one system user per tool.
+- The prompt and the project's code go to the provider of each tool you choose. Codex can read `.env`; agy protects it.
+- `~/.codex/config.toml` is outside the fingerprint that `advance` checks, because Codex writes it itself (approvals). A change to it during a pass goes unseen.
+- It is not proven that Codex passes `FACTORY_DELEGATE` to its hook. If it does not, the Codex hook refuses nothing.
+- The Claude Code relay (`--tool claude-code`) has not yet run a role that writes files: a manual smoke test is pending.
+
 ## Developing the factory
 
 ```bash

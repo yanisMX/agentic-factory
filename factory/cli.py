@@ -3,16 +3,33 @@
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import sys
+import tomllib
 from collections.abc import Sequence
 from pathlib import Path
 
-from factory import __version__, gitops, journal, lock, publish, shots, vault
+from factory import (
+    __version__,
+    delegate,
+    gitops,
+    journal,
+    launch,
+    lock,
+    publish,
+    roles,
+    roles_store,
+    shots,
+    snapshot,
+    vault,
+)
 from factory.advance import advance
 from factory.guards import build_context, check
 from factory.init import InitError, init, init_socle
 from factory.install import InstallRefused, install
-from factory.next_step import Step, next_step
+from factory.machine import role_of
+from factory.next_step import Step, next_step, plan_step
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 from factory.state import StateError
 from factory.stats import (
@@ -21,6 +38,7 @@ from factory.stats import (
     blocking_defects,
     pass_stats,
     phase_durations,
+    tool_stats,
 )
 from factory.usage import record_usage
 
@@ -32,6 +50,13 @@ def build_parser() -> argparse.ArgumentParser:
     nxt = sub.add_parser("next", help="étape suivante d'une fonctionnalité")
     nxt.add_argument("feature")
     nxt.add_argument("--project", type=Path, default=Path.cwd())
+    dlg = sub.add_parser("delegate", help="lancer un rôle tenu par Codex ou agy")
+    dlg.add_argument("feature")
+    dlg.add_argument("ticket")
+    dlg.add_argument("--tool", help="outil de ce seul passage (sinon la table des rôles)")
+    dlg.add_argument("--model", help="modèle de ce seul passage")
+    dlg.add_argument("--project", type=Path, default=Path.cwd())
+    dlg.add_argument("--factory-root", type=Path, default=DEFAULT_FACTORY_ROOT)
     grd = sub.add_parser("guard", help="verdict du garde-fou d'un agent, sans effet")
     grd.add_argument("agent")
     grd.add_argument("feature")
@@ -92,6 +117,20 @@ def build_parser() -> argparse.ArgumentParser:
     vin.add_argument("path", type=Path, nargs="?", default=Path("~/obsidian/agentic-factory"))
     vin.add_argument("--project", type=Path, action="append", default=[])
     vsub.add_parser("path", help="afficher l'emplacement du coffre")
+    rls = sub.add_parser("roles", help="outil, modèle et effort de chaque rôle")
+    rls.add_argument("--project", type=Path)
+    rls.add_argument("--json", action="store_true")
+    rsub = rls.add_subparsers(dest="roles_command")
+    rset = rsub.add_parser("set", help="régler un rôle")
+    rset.add_argument("role")
+    rset.add_argument("tool")
+    rset.add_argument("--model")
+    rset.add_argument("--effort")
+    rset.add_argument("--timeout-minutes", type=int, default=roles.DEFAULT_TIMEOUT_MINUTES)
+    rset.add_argument("--project", type=Path, dest="set_project")
+    rrst = rsub.add_parser("reset", help="retirer le réglage d'un rôle")
+    rrst.add_argument("role")
+    rrst.add_argument("--project", type=Path, dest="set_project")
     sht = sub.add_parser("shots", help="captures mobile et bureau des pages principales")
     sht.add_argument("--project", type=Path, default=Path.cwd())
     clm = sub.add_parser("claim", help="prendre le verrou du projet")
@@ -183,6 +222,7 @@ _KIND_LABEL = {
     "launcher": "lanceur",
     "skipped": "ignoré (protégé)",
     "unlink": "lien retiré (agent supprimé)",
+    "hook": "hook posé",
 }
 
 
@@ -197,6 +237,8 @@ def _print_install(home: Path, dry_run: bool) -> int:
     for action in report.actions:
         arrow = f" → {action.source}" if action.source else ""
         print(f"  {_KIND_LABEL.get(action.kind, action.kind)} : {action.target}{arrow}")
+    for note in report.notes:
+        print(note)
     print("Relancer Claude Code pour charger les agents et les skills.")
     return 0
 
@@ -244,6 +286,9 @@ def _print_stats(feature: str, project: Path) -> int:
         for name in vars(total):
             setattr(total, name, getattr(total, name) + getattr(row, name))
     print(f"  total : {_passes_line(total)}")
+    print("Passages par outil (passages, refusés, jetons, durée) :")
+    for tool, tool_row in sorted(tool_stats(project.resolve(), feature).items()):
+        print(f"  {tool} : {_passes_line(tool_row)}")
     minutes = journal.yes_to_deploy_minutes(project.resolve(), feature)
     shown = "inconnu" if minutes is None else f"{minutes // 60} h {minutes % 60:02d} min"
     print(f"Du oui sur la maquette au déploiement : {shown}")
@@ -313,10 +358,42 @@ def _print_guard(agent: str, feature: str, ticket: str, project: Path, factory: 
     return 1
 
 
+def _drift_refusal(project: Path, feature: str) -> str | None:
+    """Raison de ne pas démarrer : une référence a changé depuis le passage refusé du ticket."""
+    planned = plan_step(project, feature)
+    before = snapshot.load(project)
+    if (
+        not isinstance(planned, Step)
+        or before is None
+        or (before.feature, before.ticket) != (feature, planned.ticket)
+    ):
+        return None
+    changed = snapshot.drifted(project, before)
+    if not changed:
+        return None
+    return (
+        f"{' ; '.join(changed)} a changé depuis le dernier passage de {feature}/{planned.ticket} : "
+        "annuler le changement, puis relancer next"
+    )
+
+
 def _print_next(project: Path, feature: str) -> int:
     project = project.resolve()
-    print(lock.describe(project))
-    result = next_step(project, feature)
+    try:
+        table = roles_store.load(project)
+    except (roles.RoleError, tomllib.TOMLDecodeError) as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
+    try:
+        refusal = _drift_refusal(project, feature)
+        if refusal:
+            print(f"Refusé : {refusal}", file=sys.stderr)
+            return 1
+        print(lock.describe(project))
+        result = next_step(project, feature)
+    except gitops.ConfigTooBig as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
     journal_path = project / journal.JOURNAL
     if journal_path.exists():
         print(f"\n--- {journal.JOURNAL} ---")
@@ -326,7 +403,12 @@ def _print_next(project: Path, feature: str) -> int:
         print(f"Rien à lancer : {result.reason}")
         return 0
     print(f"Ticket {result.ticket} — phase : {result.phase}")
-    print(f"→ Lancer : {result.agent}")
+    setting = table[role_of(result.agent)]
+    if roles.is_delegated(setting):
+        print(f"Outil: {setting.tool}/{setting.model or 'défaut'}")
+        print(f"→ Lancer : factory delegate {feature} {result.ticket}")
+    else:
+        print(f"→ Lancer : {result.agent}")
     print("→ Lire :")
     for path in result.read:
         print(f"   - {path}")
@@ -336,6 +418,25 @@ def _print_next(project: Path, feature: str) -> int:
     return 0
 
 
+def _print_delegate(args: argparse.Namespace) -> int:
+    project = args.project.resolve()
+    try:
+        prepared = delegate.prepare(
+            project, args.feature, args.ticket, args.tool, args.model, args.factory_root.resolve()
+        )
+    except delegate.DelegateRefused as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
+    delegate.start(project, prepared)
+    try:
+        launched = launch.from_env(os.environ).launch(prepared.spec)
+    finally:
+        lock.clear_delegation(project)  # aussi sur SIGTERM : le verrou n'affiche plus le passage
+    done = delegate.finish(project, prepared, launched)
+    print(done.message, file=sys.stdout if done.exit_code == 0 else sys.stderr)
+    return done.exit_code
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
@@ -343,6 +444,54 @@ def main(argv: Sequence[str] | None = None) -> int:
     except StateError as exc:
         print(f"Refusé : {exc}", file=sys.stderr)
         return 1
+
+
+def _roles(args: argparse.Namespace) -> int:
+    after = getattr(args, "set_project", None)
+    if after and args.project and after.resolve() != args.project.resolve():
+        print("Refusé : deux --project différents", file=sys.stderr)
+        return 1
+    chosen = after or args.project
+    where = chosen.resolve() if chosen else None
+    try:
+        if args.roles_command == "set":
+            setting = roles.RoleSetting(
+                args.tool, args.model, args.effort, args.timeout_minutes, "usine"
+            )
+            print(f"OK : {roles_store.set_role(args.role, setting, where)}")
+            return 0
+        if args.roles_command == "reset":
+            print(f"OK : {roles_store.reset_role(args.role, where)}")
+            return 0
+    except roles.RoleError as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
+    try:
+        table = roles_store.load(where)
+    except roles.RoleError as exc:
+        print(f"Refusé : {exc}", file=sys.stderr)
+        return 1
+    rows = [
+        {
+            "role": r,
+            "tool": s.tool,
+            "model": s.model,
+            "effort": s.effort,
+            "timeout_minutes": s.timeout_minutes,
+            "source": s.source,
+        }
+        for r, s in table.items()
+    ]
+    if args.json:
+        print(json.dumps(rows, ensure_ascii=False))
+        return 0
+    for row in rows:
+        tool = f"{row['tool']}/{row['model']}" if row["model"] else row["tool"]
+        print(
+            f"{row['role']:<18} {tool:<28} {row['effort'] or '-':<8} "
+            f"{row['timeout_minutes']:>4} min  {row['source']}"
+        )
+    return 0
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -409,6 +558,8 @@ def _run(args: argparse.Namespace) -> int:
         where = vault.location()
         print(where if where is not None else "aucun coffre configuré (factory vault init)")
         return 0 if where is not None else 1
+    if args.command == "roles":
+        return _roles(args)
     if args.command == "shots":
         try:
             taken = shots.take_shots(args.project.resolve())
@@ -429,12 +580,20 @@ def _run(args: argparse.Namespace) -> int:
     project = getattr(args, "project", None)
     if project is not None and gitops.is_repo(project):
         try:
-            lock.touch(project.resolve(), getattr(args, "tool", None), getattr(args, "model", None))
+            # --tool et --model de delegate choisissent l'outil du passage, pas l'identité du verrou
+            who = (
+                (None, None)
+                if args.command == "delegate"
+                else (getattr(args, "tool", None), getattr(args, "model", None))
+            )
+            lock.touch(project.resolve(), *who)
         except lock.LockHeld as exc:
             print(f"Refusé : {exc}", file=sys.stderr)
             return 1
     if args.command == "next":
         return _print_next(args.project, args.feature)
+    if args.command == "delegate":
+        return _print_delegate(args)
     if args.command == "advance":
         return _print_advance(
             args.feature,

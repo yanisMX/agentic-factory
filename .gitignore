@@ -17,3 +17,7 @@ __pycache__/
 projects/
 memory/
 *.jsonl
+!tests/fixtures/**/*.jsonl
+
+# Réglages locaux, rapports et flux bruts des CLI
+.factory/

@@ -6,12 +6,15 @@ Sous FACTORY_TESTING, refuse de viser le vrai dossier personnel.
 
 from __future__ import annotations
 
+import json
 import os
+import shlex
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
+from factory import gitops
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 
 PROTECTED = (
@@ -26,6 +29,10 @@ LAUNCHER = "agentic-factory-bin/factory-hook"
 # lanceur → module Python exécuté
 LAUNCHERS = {LAUNCHER: "factory.hook", "agentic-factory-bin/factory": "factory"}
 BACKUP_DIR = "agentic-factory-backup"
+# Skills et hook de Codex (`$CODEX_HOME` ou ~/.codex) et d'agy, posés si leur dossier existe.
+# Jamais touchés (menace C19) : auth.json, config.toml, réglages et jetons
+# d'agy, `~/.agents/skills`. Seuls les dossiers de skills et les deux `hooks.json` (créés
+# s'ils manquent) sont écrits.
 
 
 class InstallRefused(Exception):
@@ -34,7 +41,7 @@ class InstallRefused(Exception):
 
 @dataclass(frozen=True)
 class Action:
-    kind: str  # link, backup, unchanged, launcher, skipped, unlink
+    kind: str  # link, backup, unchanged, launcher, skipped, unlink, hook, hint
     target: Path
     source: Path | None = None
 
@@ -42,6 +49,7 @@ class Action:
 @dataclass(frozen=True)
 class InstallReport:
     actions: list[Action] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)  # à afficher : blocs et marche à suivre
 
 
 def install(
@@ -79,12 +87,129 @@ def install(
             target.parent.mkdir(parents=True, exist_ok=True)
             target.symlink_to(source)
 
+    _install_tools(home, repo, claude, backup, dry_run, python or sys.executable, report)
     report.actions.extend(_stale_agent_links(claude, repo, dry_run))
     for rel, module in LAUNCHERS.items():
         report.actions.extend(
             _launcher(claude, rel, module, repo, python or sys.executable, backup, dry_run)
         )
     return report
+
+
+def _install_tools(
+    home: Path,
+    repo: Path,
+    claude: Path,
+    backup: _Backup,
+    dry_run: bool,
+    python: str,
+    report: InstallReport,
+) -> None:
+    """Skills et hooks de Codex et d'agy, seulement si leur dossier personnel existe."""
+    skills = [(rel, src) for rel, src in plan(repo) if rel.startswith("skills/")]
+    launcher = shlex.quote(str(claude / LAUNCHER))
+    codex = gitops.codex_dir(home)
+    if codex is None:
+        report.notes.append(
+            ".codex : $CODEX_HOME est hors de --home ; l'outil est ignoré pour ne rien écrire "
+            "hors du dossier personnel visé."
+        )
+    tools = [
+        (".codex", codex, ("skills",), _codex_hook),
+        (".gemini", home / ".gemini", ("config", "skills"), _agy_hook),
+    ]
+    for label, root, parts, hook in tools:
+        if root is None or not root.is_dir():
+            continue
+        why = _unsafe(home, root, parts)
+        if why:
+            report.notes.append(
+                f"{label} : {why} ; l'outil est ignoré pour ne rien écrire hors de son dossier."
+            )
+            continue
+        skills_dir = root.joinpath(*parts)
+        for rel, source in skills:
+            name = rel.removeprefix("skills/")
+            target = skills_dir / name
+            if target.is_symlink() and target.resolve() == source.resolve():
+                report.actions.append(Action("unchanged", target, source))
+                continue
+            if target.exists() or target.is_symlink():
+                key = f"{label}/{'/'.join(parts)}/{name}"
+                report.actions.append(Action("backup", target, backup.path_for(key)))
+                if not dry_run:
+                    backup.move(target, key)
+            report.actions.append(Action("link", target, source))
+            if not dry_run:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.symlink_to(source)
+        hooks_file = root / ("hooks.json" if label == ".codex" else "config/hooks.json")
+        hook(hooks_file, launcher, dry_run, report)
+
+
+def _unsafe(home: Path, root: Path, parts: tuple[str, ...]) -> str | None:
+    """Raison d'ignorer un outil : un chemin d'écriture sortirait de son dossier (C19)."""
+    agents = (home / ".agents").resolve()
+    resolved = root.resolve()
+    if resolved == agents or agents in resolved.parents:
+        return f"son dossier se résout sous {agents}"
+    path = root
+    for part in parts:
+        path = path / part
+        if path.is_symlink():
+            return f"{path} est un lien"
+    if path.exists() and not path.is_dir():
+        return f"{path} n'est pas un dossier"
+    return None
+
+
+def agy_hooks_text(launcher: str) -> str:
+    command = f"{launcher} pre-bash factory-delegate --tool agy"
+    block = {"matcher": "run_command", "hooks": [{"type": "command", "command": command}]}
+    return json.dumps({"hooks": {"PreToolUse": [block]}}, indent=2) + "\n"
+
+
+def codex_hooks_text(launcher: str) -> str:
+    command = f"{launcher} pre-bash factory-delegate --tool codex"
+    block = {"matcher": "Bash", "hooks": [{"type": "command", "command": command}]}
+    return json.dumps({"hooks": {"PreToolUse": [block]}}, indent=2) + "\n"
+
+
+def _own_file(target: Path, text: str, dry_run: bool, report: InstallReport) -> str:
+    """Écrit un fichier de l'usine s'il manque. Rend « created », « same » ou « differs »."""
+    if target.is_symlink() or target.exists():
+        same = target.is_file() and not target.is_symlink() and target.read_text() == text
+        report.actions.append(Action("unchanged" if same else "skipped", target))
+        return "same" if same else "differs"
+    report.actions.append(Action("hook", target))
+    if not dry_run:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+    return "created"
+
+
+def _agy_hook(target: Path, launcher: str, dry_run: bool, report: InstallReport) -> None:
+    text = agy_hooks_text(launcher)
+    if _own_file(target, text, dry_run, report) == "differs":
+        report.notes.append(
+            f"{target} existe déjà et n'est pas modifié. Ajoute ce bloc au tableau "
+            f"PreToolUse de ses hooks :\n{text}"
+        )
+
+
+def _codex_hook(target: Path, launcher: str, dry_run: bool, report: InstallReport) -> None:
+    state = _own_file(target, codex_hooks_text(launcher), dry_run, report)
+    if state == "differs":
+        report.notes.append(
+            f"{target} existe déjà et n'est pas modifié. Ajoute ce bloc au tableau "
+            f"PreToolUse de ses hooks :\n{codex_hooks_text(launcher)}"
+        )
+    if state == "created":
+        report.notes.append(
+            "Codex : lance `codex` une fois et accepte le hook de l'usine quand Codex le demande "
+            "(approuver). Codex ne l'exécute pas avant ; toute modification de l'entrée "
+            "redemande l'approbation."
+        )
 
 
 def plan(repo: Path) -> list[tuple[str, Path]]:
