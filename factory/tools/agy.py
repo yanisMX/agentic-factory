@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from datetime import datetime
 
 from factory.tools.base import (
     HookReply,
@@ -95,6 +96,10 @@ class AgyAdapter:
                     continue
                 left, reset = bucket.get("remaining_fraction"), bucket.get("reset_time")
                 if isinstance(left, int | float) and left <= 0 and isinstance(reset, str):
+                    try:
+                        datetime.fromisoformat(reset)
+                    except ValueError:
+                        continue  # revue finale : texte libre refusé, comme parse_reply
                     resets.append(reset)
         return max(resets) if resets else None
 

@@ -40,10 +40,10 @@ class CodexAdapter:
             common += ["-c", f'model_reasoning_effort="{spec.setting.effort}"']
         if spec.resume_id:  # `resume` n'accepte pas -s : la sandbox passe par -c
             argv = ["codex", "exec", "resume", spec.resume_id, "--json"]
-            argv += ["-c", f'sandbox_mode="{sandbox}"', *common, "-o", spec.last_message_path, "-"]
+            argv += ["-c", f'sandbox_mode="{sandbox}"', *common, "-"]
         else:
             argv = ["codex", "exec", "--json", "-s", sandbox, "-C", spec.project, *common]
-            argv += ["-o", spec.last_message_path, "-"]
+            argv.append("-")
         return Invocation(
             tuple(argv), spec.prompt, env_set(spec), env_drop("OPENAI_API_KEY", ("CODEX_API_KEY",))
         )

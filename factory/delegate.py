@@ -20,6 +20,7 @@ from factory import (
     roles,
     roles_store,
     runner,
+    safe_io,
     snapshot,
     tools,
 )
@@ -282,7 +283,7 @@ def finish(project: Path, prepared: Prepared, result: LaunchResult) -> DelegateR
         _write_pending(project, prepared, "error", result, tokens)
         _log(prepared, project, "delegate : fin", "erreur")
         return DelegateResult(1, f"passage en erreur : {outcome.detail or 'aucun rapport'}")
-    prepared.report_path.write_text(clean_report(outcome.report), encoding="utf-8")
+    safe_io.write_text_atomic(prepared.report_path, clean_report(outcome.report))
     _write_pending(project, prepared, "ok", result, tokens)
     if outcome.conversation_id:
         spec = prepared.spec

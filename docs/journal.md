@@ -432,3 +432,5 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-11 01:16 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | tests-fix manuel (tests-fix-1) : test_critere_1_codex_ecriture_neuve exigeait -o /work/tmp/last.md ; le ticket 20 (critère 1) retire -o de l'argv de Codex. L'assertion exige maintenant l'absence de -o. | code
 - 2026-12-11 01:16 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | next : lancer factory-developer | en cours
 - 2026-12-11 01:23 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | tests-fix manuel (tests-fix-2) : test_critere_5_ticket_20_rapport_ecrit_par_remplacement_atomique : la condition "/tmp/" not in p échouait quand le dossier temporaire des tests est sous /tmp ; elle vise maintenant /delegate/tmp/, le dossier qu'elle veut exclure. | code
+- 2026-12-11 01:23 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | next : lancer factory-developer | en cours
+- 2026-12-11 01:33 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | advance accepté (green) | review

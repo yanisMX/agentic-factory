@@ -62,8 +62,15 @@ class LocalLauncher:
         project = Path(spec.project)
         last = Path(spec.last_message_path)
         last.parent.mkdir(parents=True, exist_ok=True)
-        last.unlink(missing_ok=True)
-        Path(spec.scratch_dir).mkdir(parents=True, exist_ok=True)
+        scratch = Path(spec.scratch_dir)
+        if scratch.is_symlink():  # revue finale : mkdir suivrait un lien planté
+            return LaunchResult(
+                PassOutcome("error", None, None, None, None, "dossier scratch : lien refusé"),
+                False,
+                0,
+                None,
+            )
+        scratch.mkdir(parents=True, exist_ok=True)
         log_path = last.parent.parent / f"{last.stem}.log"
         events: list[ToolEvent] = []
         # Le flux direct fait foi : jamais le journal brut, que l'agent peut écrire (revue 05-1).
@@ -84,8 +91,7 @@ class LocalLauncher:
                 0,
                 None,
             )
-        message = last.read_text(encoding="utf-8") if last.is_file() else None
-        outcome = adapter.outcome(events, run.returncode, message)
+        outcome = adapter.outcome(events, run.returncode, None)
         probe = adapter.quota_probe()
         if outcome.status == "quota" and probe is not None:
             lines: list[str] = []
