@@ -1,6 +1,6 @@
 # 20: rapport Codex lu dans le flux, sans fichier `-o`
 
-Status: in-progress
+Status: done
 Blocked by: 19
 Spec stories: 4, 6
 Security boundary: yes
