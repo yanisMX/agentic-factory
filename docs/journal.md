@@ -434,3 +434,6 @@ Format : date heure | outil/modèle | ticket | phase | action | état
 - 2026-12-11 01:23 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | tests-fix manuel (tests-fix-2) : test_critere_5_ticket_20_rapport_ecrit_par_remplacement_atomique : la condition "/tmp/" not in p échouait quand le dossier temporaire des tests est sous /tmp ; elle vise maintenant /delegate/tmp/, le dossier qu'elle veut exclure. | code
 - 2026-12-11 01:23 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | next : lancer factory-developer | en cours
 - 2026-12-11 01:33 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | code | advance accepté (green) | review
+- 2026-12-11 01:33 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | review | next : lancer factory-reviewer | en cours
+- 2026-12-11 01:37 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | review | revue docs/features/roles-multi-outils/reviews/20-1.md lue | clean
+- 2026-12-11 01:37 | claude-code/claude-opus-5-5 | roles-multi-outils/20 | review | advance accepté (review-1) | security-review
