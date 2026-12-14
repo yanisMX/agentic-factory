@@ -17,12 +17,18 @@ GUARD = (
 )
 # nom → (modèle, maxTurns, skills préchargés, hook stop, lecture seule)
 TABLE = {
-    "factory-architect": ("opus", 40, {"codebase-design", "domain-modeling"}, False, False),
+    "factory-architect": (
+        "opus",
+        40,
+        {"codebase-design", "domain-modeling", "archify"},
+        False,
+        False,
+    ),
     "factory-developer": ("sonnet", 60, {"tdd", "ponytail"}, True, False),
     "factory-reviewer": ("opus", 30, set(), True, True),
     "factory-security-reviewer": ("opus", 30, {"security-threat-model"}, True, True),
     "factory-acceptance-tester": ("sonnet", 40, set(), True, True),
-    "factory-integrator": ("sonnet", 40, {"ponytail-debt"}, False, False),
+    "factory-integrator": ("sonnet", 40, {"ponytail-debt", "archify"}, False, False),
 }
 
 
@@ -52,14 +58,14 @@ def test_les_six_agents_existent() -> None:
     assert sorted(p.stem for p in AGENTS_DIR.glob("*.md")) == sorted(TABLE)
 
 
-def test_le_validateur_accepte_les_agents(tmp_path: Path) -> None:
-    claude = tmp_path / ".claude"
-    claude.mkdir()
-    (claude / "skills").symlink_to(ROOT / "skills")
-    (claude / "agents").symlink_to(AGENTS_DIR)
+def test_le_validateur_accepte_les_agents(installed_claude: Path) -> None:
     validator = ROOT / "skills" / "authoring-skills" / "scripts" / "validate.py"
     result = subprocess.run(
-        [sys.executable, str(validator)], cwd=tmp_path, capture_output=True, text=True, check=False
+        [sys.executable, str(validator)],
+        cwd=installed_claude.parent,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stdout
 

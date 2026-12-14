@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -84,3 +85,23 @@ def fake_factory(tmp_path: Path) -> Path:
     git(usine, "add", "-A")
     git(usine, "commit", "-q", "-m", "usine")
     return usine
+
+
+@pytest.fixture
+def installed_claude(tmp_path: Path) -> Path:
+    """.claude comme après factory install : skills du dépôt et skills de vendor.json (factices)."""
+    root = Path(__file__).resolve().parent.parent
+    claude = tmp_path / ".claude"
+    skills = claude / "skills"
+    skills.mkdir(parents=True)
+    for skill in (root / "skills").iterdir():
+        if skill.is_dir():
+            (skills / skill.name).symlink_to(skill)
+    for source in json.loads((root / "vendor.json").read_text()).values():
+        for name in source["skills"]:
+            (skills / name).mkdir()
+            (skills / name / "SKILL.md").write_text(
+                f"---\nname: {name}\ndescription: Skill tierce factice. Use when testing.\n---\n"
+            )
+    (claude / "agents").symlink_to(root / "agents")
+    return claude

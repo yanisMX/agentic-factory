@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import subprocess
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-from factory.install import InstallRefused, install
+from factory.install import Action, InstallRefused, install
 
 ROOT = Path(__file__).resolve().parent.parent
 NOW = datetime(2026, 11, 17, 12, 0, 0)
@@ -178,3 +180,86 @@ def test_install_sh_refuse_le_vrai_dossier_personnel_en_test() -> None:
     )
     assert result.returncode != 0
     assert "FACTORY_TESTING" in result.stdout + result.stderr
+
+
+# Skills tierces (vendor.json) : clonées à un tag épinglé, commit vérifié, sans réseau.
+
+
+def git(cwd: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+@pytest.fixture
+def source(tmp_path: Path) -> tuple[Path, str]:
+    src = tmp_path / "archify-src"
+    for skill in ("archify", "archify-pr"):
+        (src / skill).mkdir(parents=True)
+        (src / skill / "SKILL.md").write_text(f"---\nname: {skill}\n---\n")
+    git(src, "init", "-q")
+    git(src, "add", ".")
+    git(src, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "v1")
+    git(src, "tag", "v1.0.0")
+    return src, git(src, "rev-parse", "HEAD")
+
+
+def manifest(repo: Path, src: Path, commit: str) -> None:
+    entry = {
+        "url": src.as_uri(),
+        "tag": "v1.0.0",
+        "commit": commit,
+        "skills": ["archify", "archify-pr"],
+    }
+    (repo / "vendor.json").write_text(json.dumps({"archify": entry}))
+
+
+def test_les_skills_tierces_sont_clonees_puis_reliees(
+    home: Path, repo: Path, source: tuple[Path, str]
+) -> None:
+    manifest(repo, *source)
+    report = install(home, repo=repo, now=NOW)
+    clone = home / ".claude" / "agentic-factory-vendor" / "archify-v1.0.0"
+    for skill in ("archify", "archify-pr"):
+        link = home / ".claude" / "skills" / skill
+        assert link.is_symlink() and link.resolve() == (clone / skill).resolve()
+    assert Action("vendor", clone) in report.actions
+    again = install(home, repo=repo, now=NOW)
+    assert Action("unchanged", clone) in again.actions
+    assert not {"vendor", "link", "backup"} & {a.kind for a in again.actions}
+
+
+def test_un_commit_inattendu_n_installe_rien(
+    home: Path, repo: Path, source: tuple[Path, str]
+) -> None:
+    manifest(repo, source[0], "0" * 40)
+    report = install(home, repo=repo, now=NOW)
+    assert not (home / ".claude" / "skills" / "archify").exists()
+    assert not (home / ".claude" / "agentic-factory-vendor" / "archify-v1.0.0").exists()
+    assert any("attendu" in note for note in report.notes)
+    assert (home / ".claude" / "skills" / "factory-run").is_symlink()
+
+
+def test_une_source_injoignable_est_notee_sans_bloquer(
+    home: Path, repo: Path, tmp_path: Path
+) -> None:
+    manifest(repo, tmp_path / "absent", "0" * 40)
+    report = install(home, repo=repo, now=NOW)
+    assert any("non installées" in note for note in report.notes)
+    assert (home / ".claude" / "skills" / "factory-run").is_symlink()
+
+
+def test_dry_run_ne_clone_rien(home: Path, repo: Path, source: tuple[Path, str]) -> None:
+    manifest(repo, *source)
+    before = snapshot_tree(home)
+    report = install(home, repo=repo, dry_run=True, now=NOW)
+    assert snapshot_tree(home) == before
+    assert "vendor" in {a.kind for a in report.actions}
+
+
+def test_le_manifeste_du_depot_epingle_archify() -> None:
+    entry = json.loads((ROOT / "vendor.json").read_text())["archify"]
+    assert entry["url"] == "https://github.com/tt-a1i/archify.git"
+    assert re.fullmatch(r"v\d+\.\d+\.\d+", entry["tag"])
+    assert re.fullmatch(r"[0-9a-f]{40}", entry["commit"])
+    assert entry["skills"] == ["archify", "archify-pr"]

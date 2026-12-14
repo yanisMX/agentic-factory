@@ -149,4 +149,4 @@ The factory is built with its own method: each ticket in `docs/features/agentic-
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Skills adapted from [mattpocock/skills](https://github.com/mattpocock/skills) keep their MIT license (`LICENSES/`).
+MIT, see [LICENSE](LICENSE). Skills adapted from [mattpocock/skills](https://github.com/mattpocock/skills) keep their MIT license (`LICENSES/`). The [archify](https://github.com/tt-a1i/archify) skills (Apache-2.0) are not copied: `factory install` clones the tag pinned in `vendor.json` into `~/.claude/agentic-factory-vendor/` and checks its commit. They need Node 18 or later.

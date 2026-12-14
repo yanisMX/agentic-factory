@@ -1,0 +1,8 @@
+{
+  "archify": {
+    "url": "https://github.com/tt-a1i/archify.git",
+    "tag": "v3.3.5",
+    "commit": "9045d28304f325409b5170198633bb653fc203b9",
+    "skills": ["archify", "archify-pr"]
+  }
+}

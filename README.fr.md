@@ -126,4 +126,4 @@ Architecture hexagonale : un cœur pur (machine à états, sans entrée-sortie, 
 
 ## Licence
 
-MIT, voir [LICENSE](LICENSE). Les skills reprises de [mattpocock/skills](https://github.com/mattpocock/skills) gardent leur licence MIT (`LICENSES/`).
+MIT, voir [LICENSE](LICENSE). Les skills reprises de [mattpocock/skills](https://github.com/mattpocock/skills) gardent leur licence MIT (`LICENSES/`). Les skills [archify](https://github.com/tt-a1i/archify) (Apache-2.0) ne sont pas copiées : `factory install` clone le tag épinglé dans `vendor.json` vers `~/.claude/agentic-factory-vendor/` et vérifie son commit. Elles demandent Node 18 ou plus.

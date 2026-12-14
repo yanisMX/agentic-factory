@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
-from factory import gitops
+from factory import gitops, vendor
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 
 PROTECTED = (
@@ -41,7 +41,7 @@ class InstallRefused(Exception):
 
 @dataclass(frozen=True)
 class Action:
-    kind: str  # link, backup, unchanged, launcher, skipped, unlink, hook, hint
+    kind: str  # link, backup, unchanged, launcher, skipped, unlink, hook, hint, vendor
     target: Path
     source: Path | None = None
 
@@ -70,7 +70,8 @@ def install(
     backup = _Backup(claude / BACKUP_DIR, (now or datetime.now()).strftime("%Y%m%d-%H%M%S"))
     report = InstallReport()
 
-    for rel, source in plan(repo):
+    links = plan(repo) + _vendored(repo, claude, dry_run, report)
+    for rel, source in links:
         target = claude / rel
         if is_protected(rel):
             report.actions.append(Action("skipped", target, source))
@@ -87,7 +88,8 @@ def install(
             target.parent.mkdir(parents=True, exist_ok=True)
             target.symlink_to(source)
 
-    _install_tools(home, repo, claude, backup, dry_run, python or sys.executable, report)
+    skills = [(rel, src) for rel, src in links if rel.startswith("skills/")]
+    _install_tools(home, skills, claude, backup, dry_run, python or sys.executable, report)
     report.actions.extend(_stale_agent_links(claude, repo, dry_run))
     for rel, module in LAUNCHERS.items():
         report.actions.extend(
@@ -96,9 +98,30 @@ def install(
     return report
 
 
+def _vendored(
+    repo: Path, claude: Path, dry_run: bool, report: InstallReport
+) -> list[tuple[str, Path]]:
+    """Liens des skills tierces de vendor.json ; une source en échec est notée, pas fatale."""
+    try:
+        sources = vendor.sources(repo)
+    except vendor.VendorError as exc:
+        report.notes.append(f"Skills tierces ignorées : {exc}")
+        return []
+    links: list[tuple[str, Path]] = []
+    for source in sources:
+        try:
+            done = vendor.checkout(source, claude / vendor.VENDOR_DIR, dry_run)
+        except vendor.VendorError as exc:
+            report.notes.append(f"Skills {', '.join(source.skills)} non installées : {exc}")
+            continue
+        report.actions.append(Action("vendor" if done.fetched else "unchanged", done.path))
+        links += [(f"skills/{skill}", done.path / skill) for skill in source.skills]
+    return links
+
+
 def _install_tools(
     home: Path,
-    repo: Path,
+    skills: list[tuple[str, Path]],
     claude: Path,
     backup: _Backup,
     dry_run: bool,
@@ -106,7 +129,6 @@ def _install_tools(
     report: InstallReport,
 ) -> None:
     """Skills et hooks de Codex et d'agy, seulement si leur dossier personnel existe."""
-    skills = [(rel, src) for rel, src in plan(repo) if rel.startswith("skills/")]
     launcher = shlex.quote(str(claude / LAUNCHER))
     codex = gitops.codex_dir(home)
     if codex is None:

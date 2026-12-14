@@ -223,6 +223,7 @@ _KIND_LABEL = {
     "skipped": "ignoré (protégé)",
     "unlink": "lien retiré (agent supprimé)",
     "hook": "hook posé",
+    "vendor": "source tierce clonée",
 }
 
 

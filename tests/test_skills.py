@@ -36,14 +36,13 @@ AGENTS = [
 ]
 
 
-def test_le_validateur_accepte_chaque_skill(tmp_path: Path) -> None:
-    claude = tmp_path / ".claude"
-    claude.mkdir()
-    (claude / "skills").symlink_to(SKILLS)
-    if (ROOT / "agents").is_dir():
-        (claude / "agents").symlink_to(ROOT / "agents")
+def test_le_validateur_accepte_chaque_skill(installed_claude: Path) -> None:
     result = subprocess.run(
-        [sys.executable, str(VALIDATOR)], cwd=tmp_path, capture_output=True, text=True, check=False
+        [sys.executable, str(VALIDATOR)],
+        cwd=installed_claude.parent,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stdout
     assert "ERROR" not in result.stdout
