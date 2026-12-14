@@ -79,3 +79,10 @@ def test_the_orchestrator_takes_recommended_choices_and_asks_only_for_critical_o
     assert re.search(r"only for a critical choice", stop, re.I)
     for critical in ("push", "merge", "deploy", "spec", "security"):
         assert critical in stop
+
+
+def test_archify_pr_explique_la_branche_sans_rien_joindre() -> None:
+    end = section("End of feature")
+    assert "archify-pr" in end
+    assert ".factory/archify-pr/<feature>/" in end
+    assert "Never run `pr attach`" in end

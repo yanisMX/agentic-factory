@@ -108,6 +108,7 @@ When every ticket is done, `factory next` keeps leading, on the pseudo-ticket `f
 1. Phase 5: `factory next` names `factory-security-reviewer` on the full feature diff; write its findings verbatim to `reviews/final-security.md`, then `factory advance <feature> final`.
 2. Phase 6: `factory next` names `factory-acceptance-tester`; write its verdict (`Status: pass | fail` and the evidence) to `qa-report.md`, then `factory advance <feature> final`.
 3. `factory next` names `factory-integrator`; write its verdict (`Status: ready | blocked`, the notes and the proposed commands) to `integration-report.md`, then `factory advance <feature> final`. Show the user the merge and push commands it proposes, and run them only after the user says yes.
+4. Before you show those commands, if `node` is on the PATH, explain the feature branch with the archify-pr skill: the three-dot diff from its base, built under `.factory/archify-pr/<feature>/`. Give the user the path of the walkthrough with the commands. Never run `pr attach`: there is no pull request, and it writes to the forge. A failed build is a note in your summary, never a reason to stop.
 
 A blocking final security finding, a failed acceptance or a blocked integration stops the feature: `factory next` asks for a new ticket. Write it yourself from the recommended fix, commit it as `docs(<feature>): ticket NN`, run `factory next` again, and tell the user in your summary; ask first only if the fix is a critical choice (see « Stop and ask »). The loop then builds it, and phase 5 starts again.
 
