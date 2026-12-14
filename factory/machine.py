@@ -29,6 +29,7 @@ class Progress:
     security_cycles: int = 0
     attempts: int = 0
     blocked_reason: str | None = None
+    blocked_from: str | None = None  # phase reprise par factory unblock
     light: bool = False  # profil light de la fonctionnalité (ticket 50)
 
 
@@ -70,7 +71,13 @@ def transition(state: Progress, event: Event) -> Progress:
 def _attempt_failed(state: Progress) -> Progress:
     attempts = state.attempts + 1
     if attempts >= MAX_ATTEMPTS:
-        return replace(state, phase="blocked", attempts=attempts, blocked_reason="attempts")
+        return replace(
+            state,
+            phase="blocked",
+            attempts=attempts,
+            blocked_reason="attempts",
+            blocked_from=state.phase,
+        )
     return replace(state, attempts=attempts)
 
 
@@ -97,9 +104,16 @@ def _review_read(state: Progress, event: ReviewRead) -> Progress:
         raise InvalidTransition(f"verdict inconnu : {event.verdict!r}")
     field = "review_cycles" if event.kind == "review" else "security_cycles"
     cycles = getattr(state, field) + 1
-    if cycles >= MAX_CYCLES:
-        return replace(state, phase="blocked", blocked_reason=field, attempts=0, **{field: cycles})
     phase = "tests-fix" if event.targets_tests else "code"
+    if cycles >= MAX_CYCLES:
+        return replace(
+            state,
+            phase="blocked",
+            blocked_reason=field,
+            blocked_from=phase,
+            attempts=0,
+            **{field: cycles},
+        )
     return replace(state, phase=phase, attempts=0, **{field: cycles})
 
 

@@ -35,6 +35,7 @@ from factory.reviews import (
 )
 from factory.snapshot import DEFAULT_FACTORY_ROOT
 from factory.state import (
+    CLOSED,
     FeatureState,
     effective_feature_phase,
     load_state,
@@ -256,7 +257,7 @@ def _advance_feature(
 ) -> AdvanceResult:
     fdir = feature_dir(project, feature)
     state = load_state(fdir, load_tickets(fdir))
-    if not all(rec.progress.phase == "done" for rec in state.tickets.values()):
+    if not all(rec.progress.phase in CLOSED for rec in state.tickets.values()):
         return AdvanceResult(False, "?", ["des tickets ne sont pas terminés : pas de phase finale"])
     phase = effective_feature_phase(state)
     agent = FEATURE_AGENTS.get(phase)

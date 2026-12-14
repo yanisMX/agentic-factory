@@ -9,7 +9,7 @@ from pathlib import Path
 from factory import journal, mockup, snapshot
 from factory.gitops import git_dir, latest_red
 from factory.machine import ARCHITECT, ARCHITECT_KINDS, FEATURE_AGENTS, agent_for
-from factory.state import effective_feature_phase, load_state
+from factory.state import CLOSED, effective_feature_phase, load_state
 from factory.tickets import Ticket, load_tickets
 
 _IN_FLIGHT = ("tests-fix", "code", "review", "security-review")
@@ -49,7 +49,11 @@ def plan_step(project: Path, feature: str) -> Step | Stop:
 
     blocked = [num for num, phase in phases.items() if phase == "blocked"]
     if blocked:
-        return Stop(f"ticket(s) bloqué(s) : {', '.join(blocked)} — décision humaine requise")
+        return Stop(
+            f"ticket(s) bloqué(s) : {', '.join(blocked)} — décision humaine requise "
+            f'(factory unblock {feature} <ticket> "<décision>", '
+            f'ou factory abandon {feature} <ticket> "<raison>")'
+        )
 
     by_num = {t.num: t for t in tickets}
     chosen = next((n for n, ph in phases.items() if ph in _IN_FLIGHT), None)
@@ -63,7 +67,7 @@ def plan_step(project: Path, feature: str) -> Step | Stop:
             None,
         )
     if chosen is None:
-        if all(phase == "done" for phase in phases.values()):
+        if all(phase in CLOSED for phase in phases.values()):
             return _feature_step(project, fdir, feature, effective_feature_phase(state))
         return Stop("aucun ticket disponible : dépendances non terminées ou tickets en draft")
 
@@ -171,6 +175,7 @@ def _brief(project: Path, fdir: Path, ticket_path: Path, num: str) -> list[str]:
     paths = [p for p in (fdir / "spec.md", fdir / "architecture.md") if p.exists()]
     paths.append(ticket_path)
     paths.extend(sorted((fdir / "reviews").glob(f"{num}-*.md")))
+    paths.extend(sorted((fdir / "decisions").glob(f"{num}-*.md")))
     return [str(p.relative_to(project)) for p in paths]
 
 

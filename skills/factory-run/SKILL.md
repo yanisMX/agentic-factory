@@ -99,6 +99,8 @@ Stop the loop and ask the user, with one question and your recommendation, only 
 - an agent reports `needs-input` with no recommended answer, or the recommended answers disagree;
 - `factory next` reports a `blocked` ticket and no recommended way out exists.
 
+A `blocked` ticket waits for the user's decision. Ask the user, then pass their words verbatim: `factory unblock <feature> <ticket> "<decision>"` writes `decisions/NN-k.md` (read by the next agent), puts the ticket back in its phase before the block with one more cycle, and commits. `factory abandon <feature> <ticket> "<reason>"` closes the ticket without delivering it; it refuses while another open ticket depends on it. Never choose either one yourself.
+
 Do not stop for minor findings, for open questions that only concern minor findings, or for a document left in `draft` that the user will read later: list them in your summary and keep the loop going. The machine already decided they do not block.
 
 ## End of feature
