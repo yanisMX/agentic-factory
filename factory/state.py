@@ -12,7 +12,14 @@ from factory.tickets import Ticket, feature_profile
 STATE_FILE = "state.json"
 
 # Phase initiale d'un ticket absent de state.json, selon son statut.
-_INITIAL_PHASE = {"draft": "draft", "ready": "ready", "done": "done", "blocked": "blocked"}
+_INITIAL_PHASE = {
+    "draft": "draft",
+    "ready": "ready",
+    "done": "done",
+    "blocked": "blocked",
+    "abandoned": "abandoned",
+}
+CLOSED = ("done", "abandoned")  # phases qui ferment un ticket
 
 
 class StateError(Exception):
@@ -56,6 +63,7 @@ def _record(raw: dict[str, object], ticket: Ticket, light: bool) -> TicketRecord
         security_cycles=num("security_cycles"),
         attempts=num("attempts"),
         blocked_reason=text("blocked_reason"),
+        blocked_from=text("blocked_from"),
         light=light,
     )
     return TicketRecord(
@@ -99,7 +107,7 @@ def load_state(feature_dir: Path, tickets: list[Ticket]) -> FeatureState:
 
 def status_for(phase: str) -> str:
     """Statut lisible du ticket correspondant à une phase."""
-    return phase if phase in ("draft", "ready", "done", "blocked") else "in-progress"
+    return phase if phase in ("draft", "ready", "done", "blocked", "abandoned") else "in-progress"
 
 
 def save_state(feature_dir: Path, state: FeatureState) -> Path:
@@ -115,6 +123,8 @@ def save_state(feature_dir: Path, state: FeatureState) -> Path:
         }
         if p.blocked_reason:
             entry["blocked_reason"] = p.blocked_reason
+        if p.blocked_from:
+            entry["blocked_from"] = p.blocked_from
         if rec.red_commit:
             entry["red_commit"] = rec.red_commit
         tickets[num] = entry

@@ -147,6 +147,15 @@ def build_parser() -> argparse.ArgumentParser:
     tfx.add_argument("--tool", help="outil qui écrit (sinon FACTORY_TOOL)")
     tfx.add_argument("--model", help="modèle qui écrit (sinon FACTORY_MODEL)")
     tfx.add_argument("--project", type=Path, default=Path.cwd())
+    for name, text, what in (
+        ("unblock", "débloquer un ticket par une décision de l'utilisateur", "decision"),
+        ("abandon", "abandonner un ticket, sur décision de l'utilisateur", "reason"),
+    ):
+        dec = sub.add_parser(name, help=text)
+        dec.add_argument("feature")
+        dec.add_argument("ticket")
+        dec.add_argument(what, help="texte de l'utilisateur, en un seul argument")
+        dec.add_argument("--project", type=Path, default=Path.cwd())
     mck = sub.add_parser("mockup", help="maquette d'un site")
     mck_sub = mck.add_subparsers(dest="mockup_command", required=True)
     mrd = mck_sub.add_parser("redo", help="refaire la maquette refusée, avant la validation")
@@ -623,6 +632,21 @@ def _run(args: argparse.Namespace) -> int:
         )
         print(f"{'OK' if fix.ok else 'Refusé'} : {fix.message}")
         return 0 if fix.ok else 1
+    if args.command in ("unblock", "abandon"):
+        from factory import decisions
+
+        project = args.project.resolve()
+        if args.command == "unblock":
+            refused = decisions.unblock(project, args.feature, args.ticket, args.decision)
+        else:
+            refused = decisions.abandon(project, args.feature, args.ticket, args.reason)
+        if refused:
+            print(f"Refusé : {refused}", file=sys.stderr)
+            return 1
+        print(
+            f"OK : ticket {args.ticket} {'débloqué' if args.command == 'unblock' else 'abandonné'}."
+        )
+        return 0
     if args.command == "mockup":
         from factory import mockup
         from factory.next_step import feature_dir
