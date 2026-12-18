@@ -4,6 +4,41 @@
 
 A local, test-driven software factory for [Claude Code](https://claude.com/claude-code). Each ticket goes through a TDD cycle run by specialised agents: failing tests, code, review. **The machine decides, the LLM executes**: transitions, verdicts and commits come from tested Python code, never from an agent's good will.
 
+> **Status: finished project (December 2026).** The factory is no longer developed. The repository stays public as a write-up: see [Retrospective](#retrospective).
+
+## Retrospective
+
+I built this factory to answer one question: can mechanical guardrails make agent-driven development reliable? After two versions and three real projects (factory-essai, kanban-agent and the factory itself), the answer is yes, but not at a cost that fits my use.
+
+### What worked
+
+- **The guardrails hold.** All 11 bypass attempts were refused, by the hook and by `advance` ([checklist](docs/features/agentic-factory/essai/controle.md)).
+- **Enforced TDD finds real defects.** On kanban-agent, reviews found 28 blocking defects in tests, 9 bugs and 8 gaps against the spec.
+- **The core stays small and tested.** The state machine is pure, with no I/O. The suite has 1,371 tests.
+- **The log makes work readable.** Another LLM can pick up a project by reading `docs/journal.md`.
+
+### What did not work
+
+- **Time cost.** On kanban-agent, a ticket took about 30 active minutes. A 24-ticket feature took 12 active hours.
+- **Friction.** Of 50 refused passes, about 22 came from form, not substance: review format, test skeletons, orchestration mistakes.
+- **Rigidity.** Tests from the red commit are locked. When a test was wrong, it needed a manual fix. On the last feature (roles-multi-outils, 20 tickets), the log shows 31 manual test fixes for 129 accepted passes.
+- **Context.** Six agents and about twenty skills loaded in every session weigh on the agent's context, even outside the factory.
+
+v2 ([spec](docs/features/v2/spec.md)) removed part of the weight: light profile, a single final review, simpler guards. The goal of a live site in about 2 hours was never measured on a pilot site.
+
+### Decision
+
+I am stopping the factory. I keep its principles and drop the machinery:
+
+- TDD and a green `make check` before each commit;
+- human review before any merge, push or deploy;
+- one log per project;
+- short instructions in `CLAUDE.md` instead of agents and a state machine.
+
+### Main lesson
+
+More agents do not give a better result. A mechanical guarantee has a price: it pays off at a security boundary, not on every ticket. I now start with the simplest system, measure, and add a guardrail only when a real failure calls for it.
+
 ## Why
 
 A single agent that "writes the code and the tests" can weaken a test to make it pass, commit unfinished work, or let the docs drift. Instructions are not enough: an agent needs guardrails it cannot bypass.
