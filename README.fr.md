@@ -4,6 +4,41 @@
 
 Usine logicielle agentique locale pour [Claude Code](https://claude.com/claude-code). Chaque ticket traverse un cycle TDD mené par des agents spécialisés : tests rouges, code vert, review, sécurité, acceptation, intégration. **La machine décide, le LLM exécute** : les transitions, les verdicts et les commits sont produits par du code testé, jamais par la bonne volonté d'un agent.
 
+> **Statut : projet terminé (décembre 2026).** L'usine n'évolue plus. Le dépôt reste public comme retour d'expérience : voir [Retour d'expérience](#retour-dexpérience).
+
+## Retour d'expérience
+
+J'ai construit cette usine pour une question : des garde-fous mécaniques peuvent-ils rendre fiable un développement mené par des agents ? Après deux versions et trois projets réels (factory-essai, kanban-agent et l'usine elle-même), la réponse est oui, mais pas à un coût acceptable pour mon usage.
+
+### Ce qui a marché
+
+- **Les garde-fous tiennent.** Les 11 tentatives de contournement ont toutes été refusées, par le hook et par `advance` ([liste de contrôle](docs/features/agentic-factory/essai/controle.md)).
+- **Le TDD imposé trouve de vrais défauts.** Sur kanban-agent, les revues ont trouvé 28 défauts bloquants sur les tests, 9 bugs et 8 écarts à la spec.
+- **Le cœur reste petit et testé.** La machine à états est pure, sans I/O. La suite compte 1 371 tests.
+- **Le journal rend le travail lisible.** Un autre LLM peut reprendre un projet en lisant `docs/journal.md`.
+
+### Ce qui n'a pas marché
+
+- **Le coût en temps.** Sur kanban-agent, un ticket prenait environ 30 minutes actives. Une fonctionnalité de 24 tickets prenait 12 heures actives.
+- **La friction.** Sur 50 passages refusés, environ 22 venaient de la forme, pas du fond : format de revue, squelettes de tests, erreurs d'orchestration.
+- **La rigidité.** Les tests du commit rouge sont intouchables. Quand un test était faux, il fallait une correction manuelle. Sur la dernière fonctionnalité (roles-multi-outils, 20 tickets), le journal compte 31 corrections manuelles de tests pour 129 passages acceptés.
+- **Le contexte.** Six agents et une vingtaine de skills chargés dans chaque session alourdissent le contexte de l'agent, même hors de l'usine.
+
+La v2 ([spec](docs/features/v2/spec.md)) a retiré une partie du poids : profil light, une seule revue finale, gardes simplifiées. L'objectif d'un site en ligne en 2 heures environ n'a pas été mesuré sur un site pilote.
+
+### Décision
+
+J'arrête l'usine. Je garde ses principes et je retire la machinerie :
+
+- TDD et `make check` vert avant chaque commit ;
+- revue humaine avant toute fusion, tout push et tout déploiement ;
+- un journal par projet ;
+- des consignes courtes dans `CLAUDE.md` à la place des agents et de la machine à états.
+
+### Leçon principale
+
+Plus d'agents ne donne pas un meilleur résultat. Une garantie mécanique a un prix : elle se justifie pour une frontière de sécurité, pas pour chaque ticket. Je commence maintenant par le système le plus simple, je mesure, et je n'ajoute un garde-fou que quand un échec réel le demande.
+
 ## Pourquoi
 
 Un agent seul qui « écrit le code et les tests » peut affaiblir un test pour le faire passer, commiter du travail incomplet ou laisser la documentation dériver. Les consignes ne suffisent pas : il faut des garde-fous qu'il ne peut pas contourner.
